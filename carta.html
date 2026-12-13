@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Carta · Las Brisas del Güero</title>
+  <meta name="description" content="Carta completa de Las Brisas del Güero: cócteles, aguachiles, camarones, pulpos, pescados, caldos, tacos, carnes, menú infantil, postres y bebidas.">
+  <meta name="theme-color" content="#0B1622">
+
+  <link rel="preload" href="assets/fonts/fraunces-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+
+  <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
+</head>
+<body>
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <header class="encabezado">
+    <div class="contenedor">
+      <a href="index.html" aria-label="Las Brisas del Güero, ir al inicio">
+        <picture>
+          <source srcset="assets/img/logo-brisas.webp" type="image/webp">
+          <img src="assets/img/logo-brisas.png" alt="" width="64" height="64">
+        </picture>
+      </a>
+
+      <nav aria-label="Principal">
+        <ul>
+          <li><a href="index.html">Inicio</a></li>
+          <!-- aria-current marca la página en la que estás -->
+          <li><a href="carta.html" aria-current="page">Carta</a></li>
+          <li><a href="index.html#sucursales">Sucursales</a></li>
+          <li><a href="index.html#resenas">Reseñas</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <!-- Paso 3: los filtros y la carta se llenan con JavaScript desde data/carta.json -->
+    <section class="contenedor">
+      <p class="etiqueta">Nuestra carta</p>
+      <h1>Del mar a tu <span class="acento">mesa</span></h1>
+    </section>
+  </main>
+
+  <footer>
+    <div class="contenedor">
+      <p>© 2026 Las Brisas del Güero</p>
+    </div>
+  </footer>
+</body>
+</html>

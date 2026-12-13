@@ -1,0 +1,114 @@
+/* ==========================================================================
+   tokens.css — Las decisiones de diseño en un solo lugar
+   --------------------------------------------------------------------------
+   Un "token" es una variable con un valor de diseño: un color, un tamaño,
+   una curva de animación. Si mañana el dueño quiere otro coral, se cambia
+   AQUÍ y se actualiza todo el sitio.
+
+   Las variables CSS se declaran en :root (la raíz del documento) con dos
+   guiones (--nombre) y se usan con var(--nombre).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Fuentes (guardadas en el proyecto, no en Google Fonts)
+   Así el sitio no le manda datos del visitante a otro servidor y carga
+   aunque Google Fonts falle. Licencia: SIL Open Font License (ver README).
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: "Fraunces";
+  src: url("../assets/fonts/fraunces-variable.woff2") format("woff2");
+  font-weight: 600 800;          /* fuente variable: un archivo, varios grosores */
+  font-style: normal;
+  font-display: swap;             /* muestra texto de inmediato y cambia al cargar */
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/inter-variable.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Caveat Brush";
+  src: url("../assets/fonts/caveat-brush.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- Colores ----------
+     Inspirados en el logo: azul del pez vela, rojo del listón y el sol. */
+  --color-abismo: #0B1622;        /* fondo principal oscuro */
+  --color-oceano: #13243A;        /* tarjetas sobre fondo oscuro */
+  --color-oceano-claro: #1F3A5E;  /* brillos y degradados */
+  --color-coral: #F0714B;         /* acción principal (color camarón) */
+  --color-coral-hover: #F58C6B;
+  --color-rojo: #C8302C;          /* rojo del logo: insignias, banquetes */
+  --color-dorado: #E3B062;        /* acentos, foco, estrellas */
+  --color-crema: #F6EEDF;         /* texto claro / fondo de la carta */
+  --color-crema-suave: #D9CFBE;   /* texto secundario sobre oscuro */
+  --color-arena: #B9B0A2;         /* texto terciario sobre oscuro */
+  --color-papel: #FFFDF8;         /* tarjetas de la carta */
+  --color-tinta: #22170F;         /* texto sobre fondos claros */
+  --color-tinta-suave: #6B5A47;   /* texto secundario sobre claro */
+  --color-linea-clara: #E2D5BF;   /* separadores en la carta */
+  --color-texto-boton: #1A0D07;   /* texto encima del coral (contraste 6.5:1) */
+
+  /* ---------- Tipografía ---------- */
+  --fuente-titulos: "Fraunces", Georgia, "Times New Roman", serif;
+  --fuente-texto: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fuente-acento: "Caveat Brush", "Comic Sans MS", cursive;
+
+  /* clamp(mínimo, ideal, máximo): el tamaño crece con la pantalla
+     pero nunca baja del mínimo ni pasa del máximo. */
+  --texto-h1: clamp(2.75rem, 6vw, 4.75rem);   /* 44px → 76px */
+  --texto-h2: clamp(2.25rem, 4.5vw, 3.5rem);  /* 36px → 56px */
+  --texto-h3: 1.5rem;                          /* 24px */
+  --texto-grande: 1.1875rem;                   /* 19px */
+  --texto-base: 1rem;                          /* 16px */
+  --texto-chico: 0.875rem;                     /* 14px */
+  --texto-etiqueta: 0.8125rem;                 /* 13px */
+
+  --interlineado-titulo: 1.05;
+  --interlineado-texto: 1.6;
+  --espaciado-etiqueta: 0.22em;   /* letras separadas en las etiquetas */
+
+  /* ---------- Espacios (escala de 4 en 4 px) ---------- */
+  --espacio-1: 0.25rem;   /*  4px */
+  --espacio-2: 0.5rem;    /*  8px */
+  --espacio-3: 0.75rem;   /* 12px */
+  --espacio-4: 1rem;      /* 16px */
+  --espacio-5: 1.5rem;    /* 24px */
+  --espacio-6: 2rem;      /* 32px */
+  --espacio-7: 3rem;      /* 48px */
+  --espacio-8: 4.5rem;    /* 72px */
+  --espacio-9: 6rem;      /* 96px */
+
+  --ancho-maximo: 80rem;  /* 1280px: ancho del contenido */
+  --margen-lateral: var(--espacio-5);
+
+  /* ---------- Bordes redondeados ---------- */
+  --radio-chico: 0.875rem;  /* 14px: campos de texto */
+  --radio-tarjeta: 1.375rem;/* 22px: tarjetas */
+  --radio-pildora: 999px;   /* botones y filtros */
+
+  /* ---------- Movimiento ----------
+     Solo animamos transform y opacity: el navegador las mueve con la
+     tarjeta de video, sin recalcular el acomodo de la página. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);       /* entradas y hover */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* cosas que se deslizan */
+  --duracion-hover: 150ms;
+  --duracion-presion: 160ms;
+  --duracion-tarjeta: 200ms;
+  --duracion-entrada: 240ms;
+
+  /* ---------- Capas (z-index) ---------- */
+  --capa-filtros: 4;
+  --capa-navegacion: 5;
+
+  /* ---------- Sombras ---------- */
+  --sombra-tarjeta: 0 1.875rem 5rem rgba(0, 0, 0, 0.35);
+}

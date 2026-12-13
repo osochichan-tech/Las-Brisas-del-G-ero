@@ -1,0 +1,169 @@
+/* ==========================================================================
+   base.css — Reglas generales para todo el sitio
+   --------------------------------------------------------------------------
+   1. Reinicio: quita las diferencias entre navegadores.
+   2. Estilos por defecto de texto, enlaces e imágenes.
+   3. Accesibilidad: foco visible, enlace para saltar al contenido.
+   4. Utilidades: contenedor y texto solo para lectores de pantalla.
+   5. Movimiento reducido.
+   ========================================================================== */
+
+/* ---------- 1. Reinicio ---------- */
+
+/* box-sizing: border-box hace que el padding y el borde se cuenten DENTRO
+   del ancho. Así un elemento de 300px mide 300px aunque tenga padding. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  /* Evita que el celular agrande el texto solo al girar la pantalla */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Desplazamiento suave al usar enlaces como #sucursales,
+   solo si la persona no pidió reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  min-height: 100vh;
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-base);
+  line-height: var(--interlineado-texto);
+  color: var(--color-crema);
+  background-color: var(--color-abismo);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 2. Texto, enlaces e imágenes ---------- */
+
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  line-height: var(--interlineado-titulo);
+  letter-spacing: -0.02em;
+  text-wrap: balance;   /* reparte las palabras para que no quede una sola abajo */
+}
+
+h1 { font-size: var(--texto-h1); }
+h2 { font-size: var(--texto-h2); }
+h3 { font-size: var(--texto-h3); font-weight: 700; }
+
+p {
+  text-wrap: pretty;    /* evita una palabra sola en la última línea */
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;      /* una imagen nunca se sale de su contenedor */
+  height: auto;
+}
+
+button,
+input {
+  font: inherit;        /* los formularios usan la misma fuente que el sitio */
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* ---------- 3. Accesibilidad ---------- */
+
+/* :focus-visible solo muestra el anillo cuando se navega con teclado,
+   no cuando se toca con el dedo o se da clic con el mouse. */
+:focus-visible {
+  outline: 3px solid var(--color-dorado);
+  outline-offset: 3px;
+}
+
+/* Enlace "Saltar al contenido": invisible hasta que se navega con Tab.
+   Ayuda a quien usa teclado a no recorrer todo el menú en cada página. */
+.saltar-contenido {
+  position: absolute;
+  top: var(--espacio-2);
+  left: var(--espacio-2);
+  z-index: 10;
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: var(--radio-pildora);
+  background: var(--color-crema);
+  color: var(--color-abismo);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.saltar-contenido:focus-visible {
+  transform: translateY(0);
+}
+
+/* ---------- 4. Utilidades ---------- */
+
+/* Centra el contenido y le da margen a los lados */
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-maximo);
+  margin-inline: auto;
+  padding-inline: var(--margen-lateral);
+}
+
+/* Etiqueta pequeña en mayúsculas ("Favoritos de la casa") */
+.etiqueta {
+  font-size: var(--texto-etiqueta);
+  font-weight: 700;
+  letter-spacing: var(--espaciado-etiqueta);
+  text-transform: uppercase;
+  color: var(--color-dorado);
+}
+
+/* La palabra en letra de pincel dentro de un título ("saben a casa") */
+.acento {
+  font-family: var(--fuente-acento);
+  font-weight: 400;
+  font-size: 1.12em;
+  letter-spacing: 0;
+  color: var(--color-coral);
+}
+
+/* Texto que leen los lectores de pantalla pero no se ve */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 5. Movimiento reducido ----------
+   Si la persona activó "reducir movimiento" en su teléfono o computadora,
+   quitamos desplazamientos y escalas: solo quedan fundidos y cambios de color. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
