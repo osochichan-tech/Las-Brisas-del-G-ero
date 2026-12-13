@@ -37,7 +37,7 @@ _Se agregarán al terminar el paso 5._
 ├── js/
 │   ├── main.js         Barra que se esconde al bajar en celular
 │   └── carta.js        Dibuja la carta desde el JSON y maneja los filtros
-├── data/carta.json     Los 151 platillos y sus precios (se editan solo aquí)
+├── data/carta.json     Los 150 platillos y sus precios (se editan solo aquí)
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
     └── img/            Logo y fotos
