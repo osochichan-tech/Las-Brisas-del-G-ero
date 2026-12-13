@@ -11,31 +11,37 @@
   <meta name="description" content="Marisquería con dos sucursales, Cubitos y Plutarco. Cócteles, filetes, mojarras y buffet de mariscos de viernes a domingo. Abierto todos los días de 9 am a 7 pm.">
   <meta name="theme-color" content="#0B1622">
 
-  <!-- Precarga la fuente de los títulos para que no "brinque" el texto al cargar -->
+  <!-- Precarga la fuente de los títulos y la foto de portada: son lo primero que se ve -->
   <link rel="preload" href="assets/fonts/fraunces-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/img/portada-ostiones.webp" as="image" type="image/webp">
 
-  <!-- El orden importa: primero las variables, luego la base -->
+  <!-- El orden importa: variables → base → componentes → páginas -->
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
 
   <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
+
+  <!-- defer: el script se descarga en paralelo y corre cuando el HTML ya terminó de leerse -->
+  <script src="js/main.js" defer></script>
 </head>
 <body>
   <!-- Primer elemento al presionar Tab: salta el menú y va directo al contenido -->
   <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
 
-  <!-- header = encabezado del sitio (logo y menú) -->
-  <header class="encabezado">
-    <div class="contenedor">
-      <a href="index.html" aria-label="Las Brisas del Güero, ir al inicio">
+  <!-- ===================== ENCABEZADO ===================== -->
+  <header class="encabezado" data-encabezado>
+    <div class="encabezado__fila contenedor">
+      <a class="encabezado__logo" href="index.html" aria-label="Las Brisas del Güero, ir al inicio">
         <picture>
           <source srcset="assets/img/logo-brisas.webp" type="image/webp">
-          <img src="assets/img/logo-brisas.png" alt="" width="64" height="64">
+          <img src="assets/img/logo-brisas.png" alt="" width="900" height="486">
         </picture>
       </a>
 
       <!-- nav = navegación principal. aria-label la distingue de otros menús -->
-      <nav aria-label="Principal">
+      <nav class="encabezado__menu" aria-label="Principal">
         <ul>
           <li><a href="index.html" aria-current="page">Inicio</a></li>
           <li><a href="carta.html">Carta</a></li>
@@ -43,20 +49,287 @@
           <li><a href="#resenas">Reseñas</a></li>
         </ul>
       </nav>
+
+      <a class="boton boton--coral boton--chico encabezado__accion" href="https://wa.me/527712211301">
+        Pedir por WhatsApp
+      </a>
     </div>
   </header>
 
   <!-- main = el contenido principal. Solo debe haber uno por página -->
   <main id="contenido">
-    <!-- Paso 2: aquí van portada, lo más pedido, buffet, sucursales y reseñas -->
-    <section class="contenedor">
-      <p class="etiqueta">Marisquería · Cubitos y Plutarco</p>
-      <h1>Mariscos frescos que saben a <span class="acento">casa</span></h1>
+
+    <!-- ===================== PORTADA ===================== -->
+    <section class="portada" aria-labelledby="titulo-portada">
+      <picture>
+        <source srcset="assets/img/portada-ostiones.webp" type="image/webp">
+        <img class="portada__foto" src="assets/img/portada-ostiones.jpg"
+             alt="Plato de ostiones frescos en su concha con salsa"
+             width="1308" height="1276" fetchpriority="high">
+      </picture>
+
+      <div class="portada__contenido contenedor">
+        <p class="etiqueta">Restaurante · Marisquería</p>
+        <h1 id="titulo-portada">Mariscos frescos que saben a <span class="acento">casa</span></h1>
+        <p class="portada__texto">
+          Cócteles, aguachiles, filetes y pulpos preparados al momento,
+          con el sazón de siempre de Las Brisas del Güero.
+        </p>
+
+        <div class="grupo-botones">
+          <a class="boton boton--coral" href="carta.html">Ver la carta <span aria-hidden="true">→</span></a>
+          <a class="boton boton--contorno" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
+        </div>
+
+        <ul class="portada__confianza">
+          <li>
+            <!-- Las estrellas son decorativas; el texto oculto es lo que lee el lector de pantalla -->
+            <span class="estrellas" aria-hidden="true">★★★★☆</span>
+            <strong>4.3</strong>
+            <span><span class="solo-lector">de 5 estrellas, </span>378 opiniones en Google</span>
+          </li>
+          <li>2 sucursales · Abierto todos los días, 9&nbsp;am a 7&nbsp;pm</li>
+        </ul>
+      </div>
+
+      <p class="portada__credito">Foto temporal: reseña de cliente en Google</p>
+    </section>
+
+    <!-- ===================== LO MÁS PEDIDO ===================== -->
+    <section class="seccion contenedor" aria-labelledby="titulo-pedido">
+      <header class="seccion__encabezado seccion__encabezado--centro">
+        <p class="etiqueta">Favoritos de la casa</p>
+        <h2 id="titulo-pedido">Lo más <span class="acento">pedido</span></h2>
+        <p class="seccion__texto">Lo que nuestros clientes piden una y otra vez.</p>
+      </header>
+
+      <!-- Cada platillo es un <article>: un bloque que tiene sentido por sí solo.
+           En el paso 3 estas tarjetas se podrán generar desde data/carta.json -->
+      <div class="rejilla-platillos">
+        <article class="platillo">
+          <div class="platillo__foto">
+            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
+            <span class="insignia">#1 más pedido</span>
+          </div>
+          <div class="platillo__cuerpo">
+            <p class="platillo__categoria">Filetes</p>
+            <h3>Filete a las brisas</h3>
+            <p class="platillo__detalle">El favorito de la casa. Con ensalada, espagueti, arroz y papas fritas.</p>
+            <div class="platillo__pie">
+              <p class="precio">$165</p>
+              <a class="boton boton--coral boton--chico"
+                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20un%20Filete%20a%20las%20brisas">
+                Pedir<span class="solo-lector"> Filete a las brisas</span>
+              </a>
+            </div>
+            <a class="enlace-flecha" href="carta.html#filetes">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="platillo">
+          <div class="platillo__foto">
+            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
+            <span class="insignia">Favorito</span>
+          </div>
+          <div class="platillo__cuerpo">
+            <p class="platillo__categoria">Cócteles</p>
+            <h3>Cóctel de camarón grande</h3>
+            <p class="platillo__detalle">También en chico y mediano. Combinado con pulpo por $25 más.</p>
+            <div class="platillo__pie">
+              <p class="precio">$175</p>
+              <a class="boton boton--coral boton--chico"
+                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20un%20C%C3%B3ctel%20de%20camar%C3%B3n%20grande">
+                Pedir<span class="solo-lector"> Cóctel de camarón grande</span>
+              </a>
+            </div>
+            <a class="enlace-flecha" href="carta.html#cocteles">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="platillo">
+          <div class="platillo__foto">
+            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
+            <span class="insignia">Favorito</span>
+          </div>
+          <div class="platillo__cuerpo">
+            <p class="platillo__categoria">Mojarras</p>
+            <h3>Mojarra al mojo de ajo</h3>
+            <p class="platillo__detalle">Con ensalada, espagueti, arroz y papas fritas.</p>
+            <div class="platillo__pie">
+              <p class="precio">$210</p>
+              <a class="boton boton--coral boton--chico"
+                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20una%20Mojarra%20al%20mojo%20de%20ajo">
+                Pedir<span class="solo-lector"> Mojarra al mojo de ajo</span>
+              </a>
+            </div>
+            <a class="enlace-flecha" href="carta.html#pescados">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+          </div>
+        </article>
+
+        <article class="platillo">
+          <div class="platillo__foto">
+            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
+            <span class="insignia">Para niños</span>
+          </div>
+          <div class="platillo__cuerpo">
+            <p class="platillo__categoria">Menú infantil</p>
+            <h3>Pescaditos fritos</h3>
+            <p class="platillo__detalle">En harina, con ensalada, espagueti, arroz y papas. Los favoritos de los niños.</p>
+            <div class="platillo__pie">
+              <p class="precio">$115</p>
+              <a class="boton boton--coral boton--chico"
+                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20unos%20Pescaditos%20fritos">
+                Pedir<span class="solo-lector"> Pescaditos fritos</span>
+              </a>
+            </div>
+            <a class="enlace-flecha" href="carta.html#infantil">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== BUFFET ===================== -->
+    <section class="buffet" aria-labelledby="titulo-buffet">
+      <div class="buffet__contenido contenedor">
+        <div>
+          <p class="etiqueta">Fin de semana</p>
+          <h2 id="titulo-buffet">Buffet de mariscos <span class="acento">$290</span></h2>
+          <p class="buffet__texto">Viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre.</p>
+        </div>
+        <a class="boton boton--claro"
+           href="https://wa.me/527712211301?text=Hola%2C%20quiero%20informes%20del%20buffet">
+          Preguntar por el buffet
+        </a>
+      </div>
+    </section>
+
+    <!-- ===================== SUCURSALES ===================== -->
+    <section class="seccion contenedor" id="sucursales" aria-labelledby="titulo-sucursales">
+      <header class="seccion__encabezado">
+        <p class="etiqueta">Dónde estamos</p>
+        <h2 id="titulo-sucursales">Dos sucursales, el mismo <span class="acento">sazón</span></h2>
+      </header>
+
+      <div class="rejilla-sucursales">
+        <article class="sucursal">
+          <h3 class="sucursal__nombre">
+            <!-- Ícono de ubicación dibujado con SVG: pesa casi nada y se ve nítido en cualquier pantalla -->
+            <svg class="sucursal__icono" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 22s7-7.75 7-13a7 7 0 1 0-14 0c0 5.25 7 13 7 13z"/>
+              <circle cx="12" cy="9" r="2.5"/>
+            </svg>
+            Sucursal Cubitos
+          </h3>
+          <!-- dl = lista de definiciones: perfecta para pares "dato: valor" -->
+          <dl class="sucursal__datos">
+            <div><dt>Horario</dt><dd>Todos los días · 9:00 am a 7:00 pm</dd></div>
+            <div><dt>Teléfono</dt><dd>771 221 1301</dd></div>
+            <div><dt>Pago</dt><dd>Efectivo y tarjeta</dd></div>
+          </dl>
+          <div class="grupo-botones">
+            <a class="boton boton--coral boton--chico" href="https://share.google/a6SjXTYroZj8ovK1i"
+               target="_blank" rel="noopener">Cómo llegar<span class="solo-lector"> a Cubitos (abre Google Maps)</span></a>
+            <a class="boton boton--contorno boton--chico" href="tel:+527712211301">Llamar</a>
+          </div>
+        </article>
+
+        <article class="sucursal">
+          <h3 class="sucursal__nombre">
+            <svg class="sucursal__icono" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 22s7-7.75 7-13a7 7 0 1 0-14 0c0 5.25 7 13 7 13z"/>
+              <circle cx="12" cy="9" r="2.5"/>
+            </svg>
+            Sucursal Plutarco
+          </h3>
+          <dl class="sucursal__datos">
+            <div><dt>Horario</dt><dd>Todos los días · 9:00 am a 7:00 pm</dd></div>
+            <div><dt>Teléfono</dt><dd>771 221 1301</dd></div>
+            <div><dt>Pago</dt><dd>Efectivo y tarjeta</dd></div>
+          </dl>
+          <div class="grupo-botones">
+            <a class="boton boton--coral boton--chico" href="https://maps.app.goo.gl/vTStLx5PfbgFiuQC9"
+               target="_blank" rel="noopener">Cómo llegar<span class="solo-lector"> a Plutarco (abre Google Maps)</span></a>
+            <a class="boton boton--contorno boton--chico" href="tel:+527712211301">Llamar</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== RESEÑAS ===================== -->
+    <section class="resenas" id="resenas" aria-labelledby="titulo-resenas">
+      <div class="seccion contenedor">
+        <header class="resenas__encabezado">
+          <div>
+            <p class="etiqueta">Lo que dicen</p>
+            <h2 id="titulo-resenas">Nuestros clientes <span class="acento">opinan</span></h2>
+          </div>
+          <div class="calificacion">
+            <p class="calificacion__numero">4.3</p>
+            <div>
+              <span class="estrellas" aria-hidden="true">★★★★☆</span>
+              <p><span class="solo-lector">de 5 estrellas, </span>378 opiniones en Google</p>
+            </div>
+          </div>
+        </header>
+
+        <!-- figure + blockquote + figcaption: la forma correcta de marcar una cita con su autor -->
+        <div class="rejilla-resenas">
+          <figure class="resena">
+            <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
+            <blockquote>“Este será mi nuevo lugar favorito de mariscos. Todo muy rico, platillos variados. Atención muy amable y rápida.”</blockquote>
+            <figcaption>
+              <span class="resena__inicial" aria-hidden="true">M</span>
+              <span><strong>María E.</strong> Reseña en Google</span>
+            </figcaption>
+          </figure>
+
+          <figure class="resena">
+            <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
+            <blockquote>“¡Delicioso! La comida es muy rica y la presentación de los platillos excelente. Muy buenos precios.”</blockquote>
+            <figcaption>
+              <span class="resena__inicial" aria-hidden="true">J</span>
+              <span><strong>Javier F.</strong> Recomienda el arroz marinero</span>
+            </figcaption>
+          </figure>
+
+          <figure class="resena">
+            <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
+            <blockquote>“Súper recomendado, el bufet muy completo. El agua de maracuyá es buenísima.”</blockquote>
+            <figcaption>
+              <span class="resena__inicial" aria-hidden="true">C</span>
+              <span><strong>Charly T.</strong> Reseña en Google</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CIERRE ===================== -->
+    <section class="seccion contenedor cierre" aria-labelledby="titulo-cierre">
+      <h2 id="titulo-cierre">¿Listo para <span class="acento">pedir</span>?</h2>
+      <p class="seccion__texto">
+        Pide por WhatsApp al 771 221 1301. También cotizamos banquetes por tiempo o tipo buffet.
+      </p>
+      <div class="grupo-botones">
+        <a class="boton boton--coral" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
+        <a class="boton boton--contorno"
+           href="https://wa.me/527712211301?text=Hola%2C%20quiero%20cotizar%20un%20banquete">Cotizar un banquete</a>
+      </div>
     </section>
   </main>
 
-  <footer>
-    <div class="contenedor">
+  <!-- ===================== PIE ===================== -->
+  <footer class="pie">
+    <div class="pie__fila contenedor">
+      <picture>
+        <source srcset="assets/img/logo-brisas.webp" type="image/webp">
+        <img class="pie__logo" src="assets/img/logo-brisas.png" alt="Las Brisas del Güero" width="900" height="486" loading="lazy">
+      </picture>
+      <ul class="pie__enlaces">
+        <li><a href="https://www.facebook.com/share/1523o1KZ4C3/" target="_blank" rel="noopener">Facebook</a></li>
+        <li><a href="https://www.tiktok.com/@las.brisas.del.ge" target="_blank" rel="noopener">TikTok</a></li>
+        <li>Para llevar: +$5 por platillo</li>
+      </ul>
       <p>© 2026 Las Brisas del Güero</p>
     </div>
   </footer>

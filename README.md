@@ -7,7 +7,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 > 🚧 En construcción. Avance por pasos:
 >
 > - [x] Paso 1: estructura, tokens de diseño y estilos base
-> - [ ] Paso 2: página de inicio
+> - [x] Paso 2: página de inicio
 > - [ ] Paso 3: carta con filtros (datos en `data/carta.json`)
 > - [ ] Paso 4: movimiento e interacciones
 > - [ ] Paso 5: revisión de accesibilidad y celular
@@ -32,9 +32,9 @@ _Se agregarán al terminar el paso 5._
 ├── css/
 │   ├── tokens.css      Colores, fuentes, tamaños y tiempos (se cambian en un solo lugar)
 │   ├── base.css        Reinicio y estilos generales
-│   ├── components.css  Botones, tarjetas, filtros (próximamente)
-│   └── pages.css       Estilos propios de cada página (próximamente)
-├── js/                 Scripts (próximamente)
+│   ├── components.css  Encabezado, botones y tarjetas
+│   └── pages.css       Secciones propias de cada página
+├── js/main.js          Barra que se esconde al bajar en celular
 ├── data/carta.json     Platillos y precios (próximamente)
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)

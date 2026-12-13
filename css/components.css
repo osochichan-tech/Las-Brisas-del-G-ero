@@ -1,0 +1,349 @@
+/* ==========================================================================
+   components.css — Piezas que se repiten en varias páginas
+   --------------------------------------------------------------------------
+   Nombres al estilo BEM:  bloque__elemento--variante
+     .boton            → el bloque
+     .boton--coral     → una variante del bloque
+     .platillo__foto   → un elemento dentro del bloque
+   Así, con solo leer la clase, sabes a qué pertenece cada cosa.
+
+   Mobile-first: los estilos "sueltos" son para celular y los
+   @media (min-width: ...) agregan cambios para pantallas más grandes.
+
+   Movimiento: TODO lo de hover va dentro de
+   @media (hover: hover) and (pointer: fine), porque en el celular no hay
+   "pasar el mouse" y el hover se quedaría pegado después de tocar.
+   ========================================================================== */
+
+
+/* ---------- Encabezado (logo + menú + WhatsApp) ---------- */
+
+.encabezado {
+  position: sticky;          /* se queda pegado arriba al hacer scroll */
+  top: 0;
+  z-index: var(--capa-navegacion);
+  background: rgb(11 22 34 / 0.92);
+  backdrop-filter: blur(10px);   /* desenfoca lo que pasa por detrás */
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgb(246 238 223 / 0.08);
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 200ms ease,
+    visibility 200ms;
+}
+
+/* js/main.js pone esta clase al bajar en celular: la barra sube y se esconde */
+.encabezado--oculto {
+  transform: translateY(-100%);
+  visibility: hidden;
+}
+
+.encabezado__fila {
+  display: flex;
+  flex-wrap: wrap;           /* en celular el menú baja a su propia fila */
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-4);
+  padding-block: var(--espacio-2);
+}
+
+.encabezado__logo img {
+  width: auto;
+  height: 2.75rem;           /* 44px en celular */
+}
+
+.encabezado__accion {
+  margin-left: auto;         /* empuja el botón hasta la derecha */
+}
+
+.encabezado__menu {
+  order: 3;                  /* en celular va al final: debajo del logo y el botón */
+  width: 100%;
+  overflow-x: auto;          /* si no cabe, se desliza de lado en vez de romperse */
+  scrollbar-width: none;
+}
+
+.encabezado__menu ul {
+  display: flex;
+  gap: var(--espacio-5);
+  padding: 0;
+  list-style: none;
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.encabezado__menu a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;       /* 44px: área cómoda para el dedo */
+  border-bottom: 2px solid transparent;
+  transition: color var(--duracion-hover) ease;
+}
+
+/* aria-current="page" marca la página actual: la usamos también para el estilo */
+.encabezado__menu a[aria-current="page"] {
+  color: var(--color-dorado);
+  border-bottom-color: var(--color-dorado);
+}
+
+@media (min-width: 48rem) {   /* 768px en adelante: todo en una sola fila */
+  .encabezado__fila {
+    flex-wrap: nowrap;
+    gap: var(--espacio-6);
+    padding-block: var(--espacio-3);
+  }
+  .encabezado__logo img { height: 3.5rem; }
+  .encabezado__menu { order: 0; width: auto; }
+  .encabezado__menu ul { gap: var(--espacio-6); font-size: 0.9375rem; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .encabezado__menu a:hover { color: var(--color-dorado); }
+}
+
+/* Con movimiento reducido la barra solo se desvanece, no se desliza */
+@media (prefers-reduced-motion: reduce) {
+  .encabezado { transition: opacity 200ms ease, visibility 200ms; }
+  .encabezado--oculto { transform: none; opacity: 0; }
+}
+
+
+/* ---------- Botones ---------- */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: 3rem;          /* 48px: tamaño cómodo para el dedo */
+  padding: 0 var(--espacio-5);
+  border: 1px solid transparent;
+  border-radius: var(--radio-pildora);
+  font-weight: 700;
+  font-size: var(--texto-base);
+  line-height: 1.2;
+  text-align: center;
+  /* El color cambia rápido y parejo (ease); la presión usa ease-out
+     para que el botón responda al instante y se frene suave */
+  transition:
+    background-color var(--duracion-hover) ease,
+    border-color var(--duracion-hover) ease,
+    color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+/* Al presionar, el botón se "hunde" un poquito: se siente físico */
+.boton:active {
+  transform: scale(0.97);
+}
+
+.boton--chico {
+  min-height: 2.75rem;       /* 44px: el mínimo recomendado para tocar */
+  padding: 0 var(--espacio-4);
+  font-size: var(--texto-chico);
+}
+
+.boton--coral {
+  background: var(--color-coral);
+  color: var(--color-texto-boton);
+}
+
+.boton--contorno {
+  border-color: rgb(246 238 223 / 0.45);
+  color: var(--color-crema);
+  font-weight: 600;
+}
+
+.boton--claro {
+  background: #FFF4E6;
+  color: #5A1A10;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton--coral:hover    { background: var(--color-coral-hover); }
+  .boton--contorno:hover { background: rgb(246 238 223 / 0.12); }
+  .boton--claro:hover    { background: #FFFFFF; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton:active { transform: none; }
+}
+
+.grupo-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+}
+
+
+/* ---------- Encabezado de sección (etiqueta + título + texto) ---------- */
+
+.seccion {
+  padding-block: var(--espacio-8);
+}
+
+@media (min-width: 48rem) {
+  .seccion { padding-block: var(--espacio-9); }
+}
+
+.seccion__encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+  margin-bottom: var(--espacio-7);
+}
+
+.seccion__encabezado--centro {
+  align-items: center;
+  text-align: center;
+}
+
+.seccion__texto {
+  max-width: 34rem;
+  font-size: 1.0625rem;
+  color: var(--color-arena);
+}
+
+
+/* ---------- Estrellas, insignias y precios ---------- */
+
+.estrellas {
+  color: var(--color-dorado);
+  letter-spacing: 2px;
+}
+
+.insignia {
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-pildora);
+  background: var(--color-rojo);
+  color: #FFF4EC;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.precio {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 1.625rem;
+  /* tabular-nums: todos los números miden lo mismo, los precios se alinean */
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ---------- Tarjeta de platillo ---------- */
+
+.platillo {
+  position: relative;
+  isolation: isolate;        /* crea su propia "capa" para que la sombra ::after quede detrás */
+  display: flex;
+  flex-direction: column;
+  background: var(--color-oceano);
+  border: 1px solid rgb(246 238 223 / 0.08);
+  border-radius: var(--radio-tarjeta);
+  transition:
+    transform var(--duracion-tarjeta) var(--ease-out),
+    border-color var(--duracion-tarjeta) ease;
+}
+
+/* La sombra grande vive en ::after y solo cambiamos su opacidad.
+   Animar box-shadow directamente obliga al navegador a repintar en cada
+   cuadro; animar opacity es mucho más ligero. */
+.platillo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: var(--sombra-tarjeta);
+  opacity: 0;
+  transition: opacity var(--duracion-tarjeta) var(--ease-out);
+  pointer-events: none;
+}
+
+.platillo:active {
+  transform: scale(0.98);
+}
+
+/* Mientras no hay fotos: degradado con el logo como marca de agua */
+.platillo__foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+  background: radial-gradient(circle at 50% 45%, var(--color-oceano-claro) 0%, var(--color-oceano) 70%);
+}
+
+.platillo__foto img {
+  width: 58%;
+  opacity: 0.55;
+}
+
+.platillo__foto .insignia {
+  position: absolute;
+  top: var(--espacio-3);
+  left: var(--espacio-3);
+}
+
+.platillo__cuerpo {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;              /* así todas las tarjetas de una fila miden lo mismo */
+  gap: var(--espacio-2);
+  padding: var(--espacio-5);
+}
+
+.platillo__categoria {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-dorado);
+}
+
+.platillo__detalle {
+  flex-grow: 1;              /* empuja el precio hasta abajo */
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-arena);
+}
+
+.platillo__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-2);
+}
+
+.enlace-flecha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  align-self: flex-start;
+  min-height: 2.75rem;
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  color: var(--color-dorado);
+}
+
+.flecha {
+  display: inline-block;
+  transition: transform var(--duracion-tarjeta) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .platillo:hover {
+    transform: translateY(-4px);
+    border-color: rgb(227 176 98 / 0.55);
+  }
+  .platillo:hover::after { opacity: 1; }
+  .platillo:hover .flecha { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platillo:hover,
+  .platillo:active,
+  .platillo:hover .flecha { transform: none; }
+}
