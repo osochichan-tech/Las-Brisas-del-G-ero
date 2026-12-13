@@ -4,7 +4,7 @@ Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos
 
 Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
-**Ver en línea:** <https://osochichan-tech.github.io/las-brisas-del-g-ero/>
+**Ver en línea:** <https://osochichan-tech.github.io/Las-Brisas-del-G-ero/>
 
 > Avance por pasos:
 >
@@ -69,8 +69,8 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
 1. Clona el repositorio:
    ```bash
-   git clone https://github.com/osochichan-tech/las-brisas-del-g-ero.git
-   cd las-brisas-del-g-ero
+   git clone https://github.com/osochichan-tech/Las-Brisas-del-G-ero.git
+   cd Las-Brisas-del-G-ero
    ```
 2. Levanta un servidor local (la carta se carga con `fetch`, que no funciona abriendo el archivo con doble clic):
    ```bash
