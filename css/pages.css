@@ -37,9 +37,9 @@
   background: linear-gradient(
     to top,
     var(--color-abismo) 0%,
-    rgb(11 22 34 / 0.92) 50%,
-    rgb(11 22 34 / 0.6) 80%,
-    rgb(11 22 34 / 0.4) 100%
+    rgb(11 22 34 / 0.92) 55%,
+    rgb(11 22 34 / 0.9) 78%,
+    rgb(11 22 34 / 0.45) 100%
   );
 }
 
@@ -55,6 +55,11 @@
 
 .portada__contenido > * {
   max-width: 38rem;
+}
+
+.portada .etiqueta {
+  width: fit-content;        /* su caja mide lo que mide el texto */
+  color: #F2CB8A;            /* dorado más claro: aquí cae sobre la parte clara de la foto */
 }
 
 .portada__contenido > .portada__confianza {
@@ -108,7 +113,7 @@
       linear-gradient(
         to right,
         rgb(11 22 34 / 0.97) 0%,
-        rgb(11 22 34 / 0.88) 38%,
+        rgb(11 22 34 / 0.92) 40%,
         rgb(11 22 34 / 0.35) 75%,
         rgb(11 22 34 / 0.2) 100%
       );
@@ -143,8 +148,17 @@
 /* ---------- Buffet ---------- */
 
 .buffet {
-  background: linear-gradient(120deg, var(--color-vino) 0%, var(--color-rojo) 55%, var(--color-coral) 100%);
+  /* En celular la banda es alta y el degradado diagonal llegaba al coral (un color
+     claro) justo detrás del texto: el contraste bajaba a 3.2:1. Aquí solo vino → rojo. */
+  background: linear-gradient(160deg, var(--color-vino) 0%, var(--color-rojo) 100%);
   color: #FFF7EE;
+}
+
+@media (min-width: 48rem) {
+  /* En pantalla ancha el coral queda a la derecha, detrás del botón y no del texto */
+  .buffet {
+    background: linear-gradient(120deg, var(--color-vino) 0%, var(--color-rojo) 55%, var(--color-coral) 100%);
+  }
 }
 
 .buffet__contenido {
@@ -156,7 +170,7 @@
   padding-block: var(--espacio-8);
 }
 
-.buffet .etiqueta { color: #FFE2C4; }
+.buffet .etiqueta { color: #FFEBD6; }
 .buffet .acento   { color: #FFD9A0; font-size: 1em; }
 
 .buffet h2 {
@@ -165,7 +179,7 @@
 
 .buffet__texto {
   font-size: 1.0625rem;
-  color: #FFE9DA;
+  color: #FFF1E6;
 }
 
 
@@ -640,13 +654,14 @@
   padding-block: var(--espacio-1);
   font-size: 0.6875rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--color-tinta-suave);
 }
 
+/* Mismo ancho que .renglon__precio: así cada encabezado queda sobre su columna */
 .categoria__tamanos span {
-  width: 3.25rem;
+  width: 3.75rem;
   text-align: right;
 }
 
@@ -687,7 +702,7 @@
 
 .renglon__precio {
   flex-shrink: 0;
-  min-width: 3.25rem;
+  min-width: 3.75rem;
   text-align: right;
   font-family: var(--fuente-titulos);
   font-weight: 700;

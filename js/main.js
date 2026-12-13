@@ -98,6 +98,13 @@ function prepararEntradas() {
 
   for (const seccion of document.querySelectorAll("[data-seccion-entrada]")) {
     observador.observe(seccion);
+
+    // Red de seguridad: si el foco del teclado cae dentro de una sección que aún
+    // no aparece, la mostramos de inmediato. Nunca debe haber foco en algo invisible.
+    seccion.addEventListener("focusin", () => {
+      seccion.classList.add("entrada-visible");
+      observador.unobserve(seccion);
+    }, { once: true });
   }
 }
 

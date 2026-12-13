@@ -4,18 +4,40 @@ Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos
 
 Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
-> 🚧 En construcción. Avance por pasos:
+**Ver en línea:** <https://osochichan-tech.github.io/las-brisas-del-g-ero/>
+
+> Avance por pasos:
 >
 > - [x] Paso 1: estructura, tokens de diseño y estilos base
 > - [x] Paso 2: página de inicio
 > - [x] Paso 3: carta con filtros (datos en `data/carta.json`)
 > - [x] Paso 4: movimiento e interacciones
-> - [ ] Paso 5: revisión de accesibilidad y celular
+> - [x] Paso 5: revisión de accesibilidad y celular
 > - [ ] Publicación en GitHub Pages
 
 ## Capturas
 
-_Se agregarán al terminar el paso 5._
+| Inicio | Carta |
+|---|---|
+| ![Página de inicio en computadora](docs/capturas/inicio-escritorio.webp) | ![Carta en computadora con filtros](docs/capturas/carta-escritorio.webp) |
+
+<p>
+  <img src="docs/capturas/inicio-celular.webp" alt="Inicio en celular" width="260">
+  &nbsp;
+  <img src="docs/capturas/carta-celular.webp" alt="Carta en celular con el filtro Cócteles y aguachiles" width="260">
+</p>
+
+## Accesibilidad
+
+Revisado en celular (390 px y 320 px) y en computadora (1440 px):
+
+- **0 errores** con [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.2 AA) en las dos páginas.
+- **Contraste medido sobre la foto y los degradados**, que axe no puede revisar: todo el texto pasa 4.5:1 (o 3:1 en títulos grandes).
+- **Navegable solo con teclado**: enlace "Saltar al contenido", anillo de foco dorado de 3 px y orden lógico.
+- Botones y enlaces de al menos **44 px** de alto para tocar con el dedo.
+- Filtros con `aria-pressed` y resumen con `aria-live`: el lector de pantalla anuncia el cambio.
+- Respeta **"reducir movimiento"**: sin desplazamientos ni escalas, solo fundidos.
+- Sin desbordes horizontales a 320 px (equivale a 400 % de zoom).
 
 ## Tecnologías
 
@@ -47,8 +69,8 @@ _Se agregarán al terminar el paso 5._
 
 1. Clona el repositorio:
    ```bash
-   git clone https://github.com/osochichan-tech/Las-Brisas-del-G-ero.git
-   cd Las-Brisas-del-G-ero
+   git clone https://github.com/osochichan-tech/las-brisas-del-g-ero.git
+   cd las-brisas-del-g-ero
    ```
 2. Levanta un servidor local (la carta se carga con `fetch`, que no funciona abriendo el archivo con doble clic):
    ```bash

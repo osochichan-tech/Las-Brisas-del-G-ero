@@ -28,13 +28,10 @@ html {
   text-size-adjust: 100%;
 }
 
-/* Desplazamiento suave al usar enlaces como #sucursales,
-   solo si la persona no pidió reducir el movimiento. */
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
+/* Nota: NO usamos "scroll-behavior: smooth" en todo el sitio. Esa regla también
+   suaviza el salto al navegar con Tab, y en la carta (que es muy larga) cada
+   Tab tardaba hasta 1.5 s en llegar. Donde el desplazamiento suave sí ayuda
+   (al cambiar de filtro), carta.js lo pide de forma explícita. */
 
 body {
   min-height: 100vh;
