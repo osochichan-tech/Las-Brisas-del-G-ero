@@ -9,6 +9,9 @@
   <meta name="theme-color" content="#0B1622">
 
   <link rel="preload" href="assets/fonts/fraunces-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Pedimos los datos de la carta desde el inicio, en paralelo con todo lo demás -->
+  <link rel="preload" href="data/carta.json" as="fetch" type="application/json" crossorigin>
+
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
@@ -16,11 +19,15 @@
 
   <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
 
-  <script src="js/main.js" defer></script>
+  <!-- type="module": cada archivo JS tiene su propio espacio de variables (no chocan
+       entre sí) y, como "defer", corre cuando el HTML ya terminó de leerse -->
+  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/carta.js"></script>
 </head>
-<body>
+<body class="pagina-carta">
   <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
 
+  <!-- ===================== ENCABEZADO ===================== -->
   <header class="encabezado" data-encabezado>
     <div class="encabezado__fila contenedor">
       <a class="encabezado__logo" href="index.html" aria-label="Las Brisas del Güero, ir al inicio">
@@ -47,15 +54,93 @@
   </header>
 
   <main id="contenido">
-    <!-- Paso 3: los filtros y la carta se llenan con JavaScript desde data/carta.json -->
-    <section class="seccion contenedor">
-      <p class="etiqueta">Nuestra carta</p>
-      <h1>Del mar a tu <span class="acento">mesa</span></h1>
+
+    <!-- ===================== PORTADA DE LA CARTA ===================== -->
+    <section class="carta-portada" aria-labelledby="titulo-carta">
+      <picture>
+        <source srcset="assets/img/portada-ostiones.webp" type="image/webp">
+        <img class="carta-portada__foto" src="assets/img/portada-ostiones.jpg" alt=""
+             width="1308" height="1276">
+      </picture>
+      <div class="carta-portada__contenido contenedor">
+        <p class="etiqueta">Nuestra carta</p>
+        <h1 id="titulo-carta">Todo se prepara al <span class="acento">momento</span></h1>
+        <p class="carta-portada__texto">
+          Cada platillo tarda de 10 a 25 minutos según lo que pidas.
+          Si eres alérgico a algún ingrediente, avísale a tu mesero.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== FILTROS =====================
+         El marcador de 1px avisa a carta.js cuándo la barra ya quedó
+         pegada arriba (solo entonces debe subir junto con el menú). -->
+    <div class="filtros__marcador" data-marcador-filtros aria-hidden="true"></div>
+    <div class="filtros" data-barra-filtros>
+      <div class="contenedor">
+        <!-- role="group" + aria-pressed en cada botón: el lector de pantalla
+             anuncia "Pescados, botón, presionado" -->
+        <div class="filtros__lista" role="group" aria-label="Filtrar la carta" data-filtros>
+          <span class="filtros__indicador" data-indicador aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== CATEGORÍAS ===================== -->
+    <section class="carta contenedor" aria-label="Platillos">
+      <!-- aria-live="polite": cuando cambia este texto, el lector de pantalla lo lee
+           (así una persona ciega sabe que el filtro funcionó) -->
+      <p class="carta__resumen" data-resumen aria-live="polite"></p>
+
+      <div class="carta__categorias" data-carta aria-busy="true">
+        <p class="carta__mensaje">Cargando la carta…</p>
+      </div>
+
+      <!-- Si JavaScript está apagado, al menos damos una salida -->
+      <noscript>
+        <p class="carta__mensaje">
+          Para ver la carta necesitas activar JavaScript.
+          También puedes pedirla por WhatsApp al <a href="https://wa.me/527712211301">771 221 1301</a>.
+        </p>
+      </noscript>
+    </section>
+
+    <!-- ===================== AVISOS ===================== -->
+    <section class="avisos contenedor" aria-labelledby="titulo-avisos">
+      <h2 class="solo-lector" id="titulo-avisos">Antes de pedir</h2>
+      <div class="avisos__rejilla">
+        <div class="aviso">
+          <h3>Para llevar</h3>
+          <p>Todo producto para llevar genera un costo de $5 por platillo.</p>
+        </div>
+        <div class="aviso">
+          <h3>Cancelaciones</h3>
+          <p>Un platillo que ya se está preparando en cocina no se puede cancelar.</p>
+        </div>
+        <div class="aviso">
+          <h3>Alimentos crudos</h3>
+          <p>Su consumo es responsabilidad de quien lo consume. Avísanos de cualquier alergia.</p>
+        </div>
+        <div class="aviso aviso--rojo">
+          <h3>Banquetes</h3>
+          <p>Por tiempo o tipo buffet. Pide tu cotización al <a href="https://wa.me/527712211301?text=Hola%2C%20quiero%20cotizar%20un%20banquete">771 221 1301</a>.</p>
+        </div>
+      </div>
     </section>
   </main>
 
+  <!-- ===================== PIE ===================== -->
   <footer class="pie">
     <div class="pie__fila contenedor">
+      <picture>
+        <source srcset="assets/img/logo-brisas.webp" type="image/webp">
+        <img class="pie__logo" src="assets/img/logo-brisas.png" alt="Las Brisas del Güero" width="900" height="486" loading="lazy">
+      </picture>
+      <ul class="pie__enlaces">
+        <li><a href="https://www.facebook.com/share/1523o1KZ4C3/" target="_blank" rel="noopener">Facebook</a></li>
+        <li><a href="https://www.tiktok.com/@las.brisas.del.ge" target="_blank" rel="noopener">TikTok</a></li>
+        <li>Para llevar: +$5 por platillo</li>
+      </ul>
       <p>© 2026 Las Brisas del Güero</p>
     </div>
   </footer>

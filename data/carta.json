@@ -1,0 +1,1228 @@
+{
+  "actualizado": "2026-12-13",
+  "moneda": "MXN",
+  "grupos": [
+    {
+      "id": "entradas",
+      "nombre": "Entradas"
+    },
+    {
+      "id": "cocteles-y-aguachiles",
+      "nombre": "Cócteles y aguachiles"
+    },
+    {
+      "id": "camarones",
+      "nombre": "Camarones"
+    },
+    {
+      "id": "pulpos",
+      "nombre": "Pulpos"
+    },
+    {
+      "id": "pescados",
+      "nombre": "Pescados"
+    },
+    {
+      "id": "tacos",
+      "nombre": "Tacos"
+    },
+    {
+      "id": "caldos",
+      "nombre": "Caldos"
+    },
+    {
+      "id": "arroz-y-espagueti",
+      "nombre": "Arroz y espagueti"
+    },
+    {
+      "id": "carnes-y-parrilla",
+      "nombre": "Carnes y parrilla"
+    },
+    {
+      "id": "infantil",
+      "nombre": "Infantil"
+    },
+    {
+      "id": "paquetes",
+      "nombre": "Paquetes"
+    },
+    {
+      "id": "postres",
+      "nombre": "Postres"
+    },
+    {
+      "id": "bebidas",
+      "nombre": "Bebidas"
+    }
+  ],
+  "categorias": [
+    {
+      "id": "entradas",
+      "grupo": "entradas",
+      "nombre": "Entradas",
+      "platillos": [
+        {
+          "nombre": "Empanada de camarón",
+          "detalle": "Por pieza",
+          "precios": [
+            48
+          ]
+        },
+        {
+          "nombre": "Empanada Brisas",
+          "detalle": "Camarón, jaiba y calamar",
+          "precios": [
+            98
+          ]
+        },
+        {
+          "nombre": "Quesadilla de pescado",
+          "detalle": "Por pieza",
+          "precios": [
+            30
+          ]
+        },
+        {
+          "nombre": "Orden de quesadillas",
+          "detalle": "3 piezas",
+          "precios": [
+            75
+          ]
+        },
+        {
+          "nombre": "Tostada de calamar, abulón, surimi o camarón",
+          "precios": [
+            58
+          ]
+        },
+        {
+          "nombre": "Tostada a la diabla, al mojo o a las brisas",
+          "precios": [
+            65
+          ]
+        },
+        {
+          "nombre": "Tostada de pulpo",
+          "precios": [
+            80
+          ]
+        },
+        {
+          "nombre": "Tostada de camarón con pulpo",
+          "precios": [
+            70
+          ]
+        },
+        {
+          "nombre": "Tostada de pulpo a la diabla o a las brisas",
+          "precios": [
+            85
+          ]
+        },
+        {
+          "nombre": "Tostada de camarón con pulpo",
+          "detalle": "A las brisas, al mojo o a la diabla",
+          "precios": [
+            80
+          ]
+        },
+        {
+          "nombre": "Taza de caldo chico",
+          "precios": [
+            30
+          ]
+        },
+        {
+          "nombre": "Taza de caldo grande",
+          "precios": [
+            45
+          ]
+        },
+        {
+          "nombre": "Ensalada Doña Bety",
+          "precios": [
+            90
+          ]
+        },
+        {
+          "nombre": "Torre de mariscos",
+          "precios": [
+            260
+          ]
+        },
+        {
+          "nombre": "Ostiones en su concha",
+          "detalle": "Fines de semana",
+          "precios": [
+            85
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cremas",
+      "grupo": "entradas",
+      "nombre": "Cremas",
+      "platillos": [
+        {
+          "nombre": "Almeja",
+          "precios": [
+            100
+          ]
+        },
+        {
+          "nombre": "Camarón",
+          "precios": [
+            120
+          ]
+        },
+        {
+          "nombre": "Salmón",
+          "precios": [
+            150
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aguachiles-rojo-y-verde",
+      "grupo": "cocteles-y-aguachiles",
+      "nombre": "Aguachiles rojo y verde",
+      "nota": "Estilo Las Brisas",
+      "platillos": [
+        {
+          "nombre": "Camarón",
+          "precios": [
+            215
+          ]
+        },
+        {
+          "nombre": "Pulpo",
+          "precios": [
+            255
+          ]
+        },
+        {
+          "nombre": "Combinado",
+          "precios": [
+            240
+          ]
+        },
+        {
+          "nombre": "Divorciado",
+          "detalle": "Rojo y verde",
+          "precios": [
+            265
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cocteles",
+      "grupo": "cocteles-y-aguachiles",
+      "nombre": "Cócteles",
+      "nota": "Combinado con pulpo +$25",
+      "tamanos": [
+        "Chico",
+        "Mediano",
+        "Grande"
+      ],
+      "platillos": [
+        {
+          "nombre": "Camarón",
+          "precios": [
+            105,
+            135,
+            175
+          ]
+        },
+        {
+          "nombre": "Ostión",
+          "precios": [
+            105,
+            135,
+            175
+          ]
+        },
+        {
+          "nombre": "Campechano",
+          "precios": [
+            105,
+            135,
+            175
+          ]
+        },
+        {
+          "nombre": "Abulón",
+          "precios": [
+            105,
+            135,
+            175
+          ]
+        },
+        {
+          "nombre": "Surimi",
+          "precios": [
+            105,
+            135,
+            175
+          ]
+        },
+        {
+          "nombre": "Calamar",
+          "precios": [
+            105,
+            135,
+            175
+          ]
+        },
+        {
+          "nombre": "Vuelve a la vida",
+          "precios": [
+            115,
+            140,
+            180
+          ]
+        },
+        {
+          "nombre": "Pulpo",
+          "precios": [
+            155,
+            185,
+            225
+          ]
+        },
+        {
+          "nombre": "A la marinera",
+          "precios": [
+            115,
+            145,
+            185
+          ]
+        },
+        {
+          "nombre": "A la maggie",
+          "precios": [
+            115,
+            145,
+            185
+          ]
+        },
+        {
+          "nombre": "A las brisas",
+          "precios": [
+            115,
+            145,
+            185
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camarones",
+      "grupo": "camarones",
+      "nombre": "Camarones",
+      "nota": "Incluye ensalada, espagueti, arroz y papas fritas",
+      "platillos": [
+        {
+          "nombre": "A la diabla, a las brisas, al mojo de ajo, a la mantequilla, a la veracruzana o a la maggie",
+          "precios": [
+            185
+          ]
+        },
+        {
+          "nombre": "Empapelado",
+          "precios": [
+            220
+          ]
+        },
+        {
+          "nombre": "Empanizado",
+          "precios": [
+            180
+          ]
+        },
+        {
+          "nombre": "Hawaiano o al ajillo",
+          "precios": [
+            210
+          ]
+        },
+        {
+          "nombre": "A las finas hierbas",
+          "precios": [
+            180
+          ]
+        },
+        {
+          "nombre": "Campesinos gratinados",
+          "precios": [
+            225
+          ]
+        },
+        {
+          "nombre": "Al coco",
+          "precios": [
+            250
+          ]
+        },
+        {
+          "nombre": "Mixto de camarón",
+          "precios": [
+            290
+          ]
+        },
+        {
+          "nombre": "Momia",
+          "precios": [
+            280
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pulpos",
+      "grupo": "pulpos",
+      "nombre": "Pulpos",
+      "nota": "Incluye ensalada, espagueti, arroz y papas fritas",
+      "platillos": [
+        {
+          "nombre": "A la diabla, a las brisas, al mojo de ajo, a la mantequilla, a la maggi o enamorados",
+          "precios": [
+            255
+          ]
+        },
+        {
+          "nombre": "A la veracruzana, al ajillo o campesino gratinado",
+          "precios": [
+            285
+          ]
+        },
+        {
+          "nombre": "Tipo Las Brazas",
+          "detalle": "Pulpo entero",
+          "precios": [
+            340
+          ]
+        },
+        {
+          "nombre": "Plato Falcón",
+          "detalle": "Camarón y pulpo",
+          "precios": [
+            235
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salmon",
+      "grupo": "pescados",
+      "nombre": "Salmón",
+      "nota": "Incluye ensalada, espagueti, arroz y papas fritas",
+      "platillos": [
+        {
+          "nombre": "A la diabla, a las brisas, frito en aceite de oliva o al mojo de ajo",
+          "precios": [
+            275
+          ]
+        },
+        {
+          "nombre": "En crema de nuez",
+          "precios": [
+            320
+          ]
+        },
+        {
+          "nombre": "Empapelado a las hierbas",
+          "precios": [
+            275
+          ]
+        },
+        {
+          "nombre": "Al ajillo",
+          "precios": [
+            300
+          ]
+        },
+        {
+          "nombre": "En crema de chipotle con champiñones",
+          "precios": [
+            300
+          ]
+        },
+        {
+          "nombre": "Frito con ensalada Doña Bety",
+          "precios": [
+            300
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mojarras",
+      "grupo": "pescados",
+      "nombre": "Mojarras",
+      "nota": "Incluye ensalada, espagueti, arroz y papas fritas",
+      "platillos": [
+        {
+          "nombre": "Al mojo de ajo",
+          "precios": [
+            210
+          ]
+        },
+        {
+          "nombre": "A la diabla",
+          "precios": [
+            220
+          ]
+        },
+        {
+          "nombre": "A las brisas",
+          "precios": [
+            220
+          ]
+        },
+        {
+          "nombre": "Frita",
+          "precios": [
+            210
+          ]
+        },
+        {
+          "nombre": "A la veracruzana",
+          "precios": [
+            255
+          ]
+        },
+        {
+          "nombre": "Empapelada",
+          "detalle": "30 min aprox.",
+          "precios": [
+            275
+          ]
+        },
+        {
+          "nombre": "Rellena de mariscos",
+          "detalle": "30 min aprox.",
+          "precios": [
+            305
+          ]
+        },
+        {
+          "nombre": "Aguacamoli",
+          "precios": [
+            260
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atun",
+      "grupo": "pescados",
+      "nombre": "Atún",
+      "platillos": [
+        {
+          "nombre": "Volcán de atún",
+          "precios": [
+            185
+          ]
+        },
+        {
+          "nombre": "Medallón de atún a la plancha",
+          "precios": [
+            240
+          ]
+        },
+        {
+          "nombre": "Al mojo de ajo, a la diabla o a las brisas",
+          "precios": [
+            250
+          ]
+        },
+        {
+          "nombre": "Tostadas de atún rasurado",
+          "detalle": "Orden de 3",
+          "precios": [
+            215
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filetes",
+      "grupo": "pescados",
+      "nombre": "Filetes",
+      "nota": "Incluye ensalada, espagueti, arroz y papas fritas",
+      "platillos": [
+        {
+          "nombre": "A la diabla",
+          "precios": [
+            165
+          ]
+        },
+        {
+          "nombre": "A las brisas",
+          "precios": [
+            165
+          ]
+        },
+        {
+          "nombre": "Al mojo de ajo",
+          "precios": [
+            155
+          ]
+        },
+        {
+          "nombre": "Empapelado",
+          "precios": [
+            200
+          ]
+        },
+        {
+          "nombre": "Empanizado",
+          "precios": [
+            155
+          ]
+        },
+        {
+          "nombre": "A la mantequilla",
+          "precios": [
+            165
+          ]
+        },
+        {
+          "nombre": "A la veracruzana",
+          "precios": [
+            200
+          ]
+        },
+        {
+          "nombre": "A la maggi",
+          "precios": [
+            170
+          ]
+        },
+        {
+          "nombre": "Hawaiano",
+          "precios": [
+            170
+          ]
+        },
+        {
+          "nombre": "Al ajillo",
+          "precios": [
+            195
+          ]
+        },
+        {
+          "nombre": "A la plancha",
+          "precios": [
+            155
+          ]
+        },
+        {
+          "nombre": "A las finas hierbas",
+          "precios": [
+            160
+          ]
+        },
+        {
+          "nombre": "Campesino gratinado",
+          "precios": [
+            195
+          ]
+        },
+        {
+          "nombre": "Capeado",
+          "precios": [
+            185
+          ]
+        },
+        {
+          "nombre": "Al coco",
+          "precios": [
+            195
+          ]
+        },
+        {
+          "nombre": "Frito relleno de queso",
+          "precios": [
+            205
+          ]
+        },
+        {
+          "nombre": "Aguacamoli",
+          "precios": [
+            205
+          ]
+        },
+        {
+          "nombre": "Mixto de filete",
+          "precios": [
+            255
+          ]
+        },
+        {
+          "nombre": "Relleno de mariscos",
+          "precios": [
+            255
+          ]
+        },
+        {
+          "nombre": "En costra de chicharrón",
+          "precios": [
+            185
+          ]
+        },
+        {
+          "nombre": "Rockefeller",
+          "precios": [
+            195
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tacos",
+      "grupo": "tacos",
+      "nombre": "Tacos",
+      "nota": "Orden de 3",
+      "platillos": [
+        {
+          "nombre": "Don Ernesto",
+          "precios": [
+            155
+          ]
+        },
+        {
+          "nombre": "Camarón con tocino",
+          "precios": [
+            155
+          ]
+        },
+        {
+          "nombre": "Carnitas de atún",
+          "precios": [
+            195
+          ]
+        },
+        {
+          "nombre": "Pulpo",
+          "detalle": "Estilo Las Brisas",
+          "precios": [
+            215
+          ]
+        },
+        {
+          "nombre": "Pescado",
+          "detalle": "Capeado, con ensalada de col",
+          "precios": [
+            160
+          ]
+        },
+        {
+          "nombre": "Camarón",
+          "detalle": "Capeado, con ensalada de col",
+          "precios": [
+            160
+          ]
+        },
+        {
+          "nombre": "Rosy",
+          "detalle": "Camarón empanizado relleno de queso Philadelphia",
+          "precios": [
+            165
+          ]
+        }
+      ]
+    },
+    {
+      "id": "caldos",
+      "grupo": "caldos",
+      "nombre": "Caldos",
+      "platillos": [
+        {
+          "nombre": "Camarón",
+          "precios": [
+            110
+          ]
+        },
+        {
+          "nombre": "Camarón pelado",
+          "precios": [
+            125
+          ]
+        },
+        {
+          "nombre": "De pescado",
+          "precios": [
+            110
+          ]
+        },
+        {
+          "nombre": "Combinado",
+          "detalle": "Camarón con pescado",
+          "precios": [
+            125
+          ]
+        },
+        {
+          "nombre": "Sopa de mariscos",
+          "precios": [
+            170
+          ]
+        },
+        {
+          "nombre": "Cazuela de mariscos",
+          "detalle": "Con queso Oaxaca",
+          "precios": [
+            185
+          ]
+        }
+      ]
+    },
+    {
+      "id": "arroz-y-o-espagueti",
+      "grupo": "arroz-y-espagueti",
+      "nombre": "Arroz y/o espagueti",
+      "platillos": [
+        {
+          "nombre": "Con camarón",
+          "precios": [
+            170
+          ]
+        },
+        {
+          "nombre": "Con pulpo",
+          "precios": [
+            200
+          ]
+        },
+        {
+          "nombre": "Marinero",
+          "detalle": "Camarón, pulpo y surimi",
+          "precios": [
+            180
+          ]
+        },
+        {
+          "nombre": "Paella",
+          "detalle": "Orden de 300 g",
+          "precios": [
+            95
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carnes",
+      "grupo": "carnes-y-parrilla",
+      "nombre": "Carnes",
+      "platillos": [
+        {
+          "nombre": "Pechuga a la plancha",
+          "precios": [
+            165
+          ]
+        },
+        {
+          "nombre": "Pechuga empanizada",
+          "precios": [
+            165
+          ]
+        },
+        {
+          "nombre": "Pechuga Cordon Bleu",
+          "precios": [
+            185
+          ]
+        },
+        {
+          "nombre": "Milanesa de res",
+          "precios": [
+            175
+          ]
+        },
+        {
+          "nombre": "Arrachera",
+          "precios": [
+            225
+          ]
+        },
+        {
+          "nombre": "Rib Eye",
+          "detalle": "210 g",
+          "precios": [
+            250
+          ]
+        },
+        {
+          "nombre": "New York",
+          "detalle": "210 g",
+          "precios": [
+            250
+          ]
+        },
+        {
+          "nombre": "T-bone",
+          "detalle": "250 g",
+          "precios": [
+            265
+          ]
+        },
+        {
+          "nombre": "Picaña",
+          "detalle": "220 g",
+          "precios": [
+            250
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alambres",
+      "grupo": "carnes-y-parrilla",
+      "nombre": "Alambres",
+      "platillos": [
+        {
+          "nombre": "De camarón",
+          "precios": [
+            210
+          ]
+        },
+        {
+          "nombre": "De mariscos",
+          "precios": [
+            230
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parrilladas",
+      "grupo": "carnes-y-parrilla",
+      "nombre": "Parrilladas",
+      "platillos": [
+        {
+          "nombre": "Mariscos",
+          "precios": [
+            265
+          ]
+        },
+        {
+          "nombre": "Tierra y mar",
+          "precios": [
+            360
+          ]
+        }
+      ]
+    },
+    {
+      "id": "menu-infantil",
+      "grupo": "infantil",
+      "nombre": "Menú infantil",
+      "platillos": [
+        {
+          "nombre": "Fajitas de pescado",
+          "detalle": "Empanizado. Incluye ensalada, espagueti, arroz y papas fritas",
+          "precios": [
+            105
+          ]
+        },
+        {
+          "nombre": "Pescaditos fritos",
+          "detalle": "En harina. Incluye ensalada, espagueti, arroz y papas fritas",
+          "precios": [
+            115
+          ]
+        },
+        {
+          "nombre": "Nuggets de pollo",
+          "detalle": "Orden de 6. Incluye ensalada, espagueti, arroz y papas fritas",
+          "precios": [
+            95
+          ]
+        },
+        {
+          "nombre": "Papas a la francesa con queso",
+          "precios": [
+            85
+          ]
+        },
+        {
+          "nombre": "Hamburguesa de sirloin",
+          "detalle": "Con papas fritas",
+          "precios": [
+            120
+          ]
+        }
+      ]
+    },
+    {
+      "id": "giorgie-especial",
+      "grupo": "paquetes",
+      "nombre": "Giorgie Especial",
+      "platillos": [
+        {
+          "nombre": "Paquete Giorgie",
+          "detalle": "Cerveza con clamato, 1 pescadilla, 2 filetes capeados, 2 tostaditas de calamar a la diabla, papas fritas, 3 camarones al mojo y calamar Falcón",
+          "precios": [
+            260
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cubetazo",
+      "grupo": "paquetes",
+      "nombre": "Cubetazo",
+      "platillos": [
+        {
+          "nombre": "Cubetazo",
+          "detalle": "6 cervezas, 2 pescadillas, 2 tazas de caldo grande y 2 vuelve a la vida chicos",
+          "precios": [
+            550
+          ]
+        }
+      ]
+    },
+    {
+      "id": "postres",
+      "grupo": "postres",
+      "nombre": "Postres",
+      "platillos": [
+        {
+          "nombre": "Flan napolitano",
+          "precios": [
+            70
+          ]
+        },
+        {
+          "nombre": "Duraznos en almíbar con crema",
+          "precios": [
+            70
+          ]
+        },
+        {
+          "nombre": "Duraznos en almíbar con rompope",
+          "precios": [
+            90
+          ]
+        },
+        {
+          "nombre": "Copa de helado",
+          "precios": [
+            70
+          ]
+        },
+        {
+          "nombre": "Banana split",
+          "precios": [
+            99
+          ]
+        },
+        {
+          "nombre": "Plátanos fritos",
+          "precios": [
+            65
+          ]
+        },
+        {
+          "nombre": "Plátanos fritos con helado",
+          "precios": [
+            105
+          ]
+        },
+        {
+          "nombre": "Crepas",
+          "detalle": "Nutella, Philadelphia, lechera, fresa o zarzamora",
+          "precios": [
+            95
+          ]
+        },
+        {
+          "nombre": "Crème brûlée",
+          "precios": [
+            75
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aguas",
+      "grupo": "bebidas",
+      "nombre": "Aguas",
+      "tamanos": [
+        "Vaso",
+        "Jarra"
+      ],
+      "platillos": [
+        {
+          "nombre": "Fruta de temporada",
+          "precios": [
+            55,
+            105
+          ]
+        },
+        {
+          "nombre": "Horchata",
+          "detalle": "Fin de semana",
+          "precios": [
+            55,
+            105
+          ]
+        },
+        {
+          "nombre": "Jamaica",
+          "detalle": "Fin de semana",
+          "precios": [
+            55,
+            105
+          ]
+        },
+        {
+          "nombre": "Limón, pepino o pepino con limón",
+          "precios": [
+            55,
+            105
+          ]
+        },
+        {
+          "nombre": "Naranja",
+          "precios": [
+            68,
+            115
+          ]
+        },
+        {
+          "nombre": "Naranjada",
+          "precios": [
+            75,
+            140
+          ]
+        },
+        {
+          "nombre": "Limonada",
+          "precios": [
+            75,
+            140
+          ]
+        },
+        {
+          "nombre": "Frutos rojos",
+          "precios": [
+            75,
+            140
+          ]
+        },
+        {
+          "nombre": "Botella de agua natural",
+          "precios": [
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refrescos",
+      "grupo": "bebidas",
+      "nombre": "Refrescos",
+      "platillos": [
+        {
+          "nombre": "Refresco",
+          "precios": [
+            32
+          ]
+        },
+        {
+          "nombre": "Refresco de 600 ml",
+          "precios": [
+            40
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cerveza",
+      "grupo": "bebidas",
+      "nombre": "Cerveza",
+      "platillos": [
+        {
+          "nombre": "Cerveza",
+          "precios": [
+            48
+          ]
+        }
+      ]
+    },
+    {
+      "id": "micheladas",
+      "grupo": "bebidas",
+      "nombre": "Micheladas",
+      "platillos": [
+        {
+          "nombre": "Clamato sin cerveza",
+          "precios": [
+            55
+          ]
+        },
+        {
+          "nombre": "Clamato preparado con cerveza",
+          "precios": [
+            58
+          ]
+        },
+        {
+          "nombre": "Preparado con camarón y/u ostión",
+          "precios": [
+            95
+          ]
+        }
+      ]
+    },
+    {
+      "id": "malteadas",
+      "grupo": "bebidas",
+      "nombre": "Malteadas",
+      "platillos": [
+        {
+          "nombre": "Fresa, chocolate o vainilla",
+          "precios": [
+            75
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cafe",
+      "grupo": "bebidas",
+      "nombre": "Café",
+      "platillos": [
+        {
+          "nombre": "Capuchino",
+          "precios": [
+            70
+          ]
+        },
+        {
+          "nombre": "Expreso",
+          "precios": [
+            60
+          ]
+        },
+        {
+          "nombre": "Americano",
+          "precios": [
+            60
+          ]
+        },
+        {
+          "nombre": "Café",
+          "precios": [
+            40
+          ]
+        }
+      ]
+    }
+  ]
+}

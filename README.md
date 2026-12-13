@@ -8,7 +8,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 >
 > - [x] Paso 1: estructura, tokens de diseño y estilos base
 > - [x] Paso 2: página de inicio
-> - [ ] Paso 3: carta con filtros (datos en `data/carta.json`)
+> - [x] Paso 3: carta con filtros (datos en `data/carta.json`)
 > - [ ] Paso 4: movimiento e interacciones
 > - [ ] Paso 5: revisión de accesibilidad y celular
 > - [ ] Publicación en GitHub Pages
@@ -34,8 +34,10 @@ _Se agregarán al terminar el paso 5._
 │   ├── base.css        Reinicio y estilos generales
 │   ├── components.css  Encabezado, botones y tarjetas
 │   └── pages.css       Secciones propias de cada página
-├── js/main.js          Barra que se esconde al bajar en celular
-├── data/carta.json     Platillos y precios (próximamente)
+├── js/
+│   ├── main.js         Barra que se esconde al bajar en celular
+│   └── carta.js        Dibuja la carta desde el JSON y maneja los filtros
+├── data/carta.json     Los 151 platillos y sus precios (se editan solo aquí)
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
     └── img/            Logo y fotos
@@ -54,6 +56,17 @@ _Se agregarán al terminar el paso 5._
    ```
    También sirve la extensión **Live Server** de VS Code.
 3. Abre <http://localhost:8000> en el navegador.
+
+## Cómo cambiar un precio
+
+Todo está en `data/carta.json`. Cada platillo se ve así:
+
+```json
+{ "nombre": "A las brisas", "precios": [165] }
+```
+
+Cambia el número, guarda y recarga la página. Los platillos con varios tamaños
+(cócteles, aguas) tienen un precio por tamaño, en el mismo orden que `"tamanos"`.
 
 ## Créditos
 

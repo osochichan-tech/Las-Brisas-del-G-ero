@@ -23,8 +23,9 @@
 
   <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
 
-  <!-- defer: el script se descarga en paralelo y corre cuando el HTML ya terminó de leerse -->
-  <script src="js/main.js" defer></script>
+  <!-- type="module": cada archivo JS tiene su propio espacio de variables (no chocan
+       entre sí) y, como "defer", corre cuando el HTML ya terminó de leerse -->
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
   <!-- Primer elemento al presionar Tab: salta el menú y va directo al contenido -->
@@ -162,7 +163,7 @@
                 Pedir<span class="solo-lector"> Mojarra al mojo de ajo</span>
               </a>
             </div>
-            <a class="enlace-flecha" href="carta.html#pescados">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+            <a class="enlace-flecha" href="carta.html#mojarras">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
           </div>
         </article>
 
@@ -182,7 +183,7 @@
                 Pedir<span class="solo-lector"> Pescaditos fritos</span>
               </a>
             </div>
-            <a class="enlace-flecha" href="carta.html#infantil">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+            <a class="enlace-flecha" href="carta.html#menu-infantil">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
           </div>
         </article>
       </div>

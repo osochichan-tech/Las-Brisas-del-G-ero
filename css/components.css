@@ -23,6 +23,7 @@
   top: 0;
   z-index: var(--capa-navegacion);
   background: rgb(11 22 34 / 0.92);
+  color: var(--color-crema);     /* propio: no hereda el texto oscuro de la carta */
   backdrop-filter: blur(10px);   /* desenfoca lo que pasa por detrás */
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid rgb(246 238 223 / 0.08);
@@ -32,8 +33,9 @@
     visibility 200ms;
 }
 
-/* js/main.js pone esta clase al bajar en celular: la barra sube y se esconde */
-.encabezado--oculto {
+/* js/main.js pone la clase "encabezado-oculto" en <html> al bajar en celular:
+   la barra sube y se esconde */
+.encabezado-oculto .encabezado {
   transform: translateY(-100%);
   visibility: hidden;
 }
@@ -104,7 +106,7 @@
 /* Con movimiento reducido la barra solo se desvanece, no se desliza */
 @media (prefers-reduced-motion: reduce) {
   .encabezado { transition: opacity 200ms ease, visibility 200ms; }
-  .encabezado--oculto { transform: none; opacity: 0; }
+  .encabezado-oculto .encabezado { transform: none; opacity: 0; }
 }
 
 

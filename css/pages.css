@@ -143,7 +143,7 @@
 /* ---------- Buffet ---------- */
 
 .buffet {
-  background: linear-gradient(120deg, #7A2A1C 0%, var(--color-rojo) 55%, var(--color-coral) 100%);
+  background: linear-gradient(120deg, var(--color-vino) 0%, var(--color-rojo) 55%, var(--color-coral) 100%);
   color: #FFF7EE;
 }
 
@@ -361,6 +361,7 @@
 /* ---------- Pie de página ---------- */
 
 .pie {
+  background: var(--color-abismo);   /* oscuro también en la carta, que tiene fondo claro */
   border-top: 1px solid rgb(246 238 223 / 0.1);
   font-size: var(--texto-chico);
   color: var(--color-arena);
@@ -399,4 +400,342 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pie__enlaces a:hover { color: var(--color-dorado); }
+}
+
+
+/* ============================ CARTA ============================ */
+
+/* La carta tiene fondo claro: se lee como un menú impreso */
+.pagina-carta {
+  background: var(--color-crema);
+  color: var(--color-tinta);
+}
+
+/* ---------- Portada de la carta ---------- */
+
+.carta-portada {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-abismo);
+  color: var(--color-crema);
+}
+
+.carta-portada__foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 40%;
+  opacity: 0.45;
+}
+
+.carta-portada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    var(--color-abismo) 0%,
+    rgb(11 22 34 / 0.85) 45%,
+    rgb(11 22 34 / 0.4) 100%
+  );
+}
+
+.carta-portada__contenido {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  padding-block: var(--espacio-8) var(--espacio-7);
+}
+
+.carta-portada__texto {
+  max-width: 37.5rem;
+  font-size: 1.0625rem;
+  color: var(--color-crema-suave);
+}
+
+/* ---------- Barra de filtros ---------- */
+
+.filtros__marcador {
+  height: 1px;
+  margin-bottom: -1px;       /* no ocupa lugar: solo sirve para medir */
+}
+
+.filtros {
+  position: sticky;
+  /* Se pega justo debajo del menú. main.js mide el menú y guarda su altura */
+  top: var(--alto-encabezado, 0px);
+  z-index: var(--capa-filtros);
+  background: rgb(246 238 223 / 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-linea-clara);
+  transition: transform 300ms var(--ease-out);
+}
+
+/* Menú escondido + barra pegada → la barra sube a ocupar su lugar */
+.encabezado-oculto .filtros--pegada {
+  transform: translateY(calc(-1 * var(--alto-encabezado, 0px)));
+}
+
+.filtros__lista {
+  position: relative;        /* el indicador se acomoda respecto a esta caja */
+  display: flex;
+  gap: var(--espacio-2);
+  padding-block: var(--espacio-3) var(--espacio-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filtros__lista::-webkit-scrollbar {
+  display: none;
+}
+
+/* En computadora caben en dos renglones: mejor verlos todos que deslizar */
+@media (min-width: 64rem) {
+  .filtros__lista {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.filtro {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1.5px solid #CDBDA3;
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-tinta);
+  transition:
+    background-color var(--duracion-tarjeta) var(--ease-in-out),
+    color var(--duracion-tarjeta) var(--ease-in-out),
+    border-color var(--duracion-tarjeta) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.filtro:active {
+  transform: scale(0.97);
+}
+
+/* Estado activo: lo decide aria-pressed, el mismo dato que oye el lector de pantalla */
+.filtro[aria-pressed="true"] {
+  border-color: var(--color-abismo);
+  background: var(--color-abismo);
+  color: var(--color-crema);
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .filtro[aria-pressed="false"]:hover {
+    border-color: var(--color-abismo);
+    background: #EADFCB;
+  }
+}
+
+/* Línea vino que se desliza debajo del filtro activo */
+.filtros__indicador {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;                /* carta.js la estira con scaleX al ancho del botón */
+  height: 3px;
+  background: var(--color-vino);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.filtros__indicador--listo {
+  transition: transform var(--duracion-tarjeta) var(--ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filtros,
+  .filtros__indicador--listo { transition: none; }
+  .filtro:active { transform: none; }
+}
+
+/* ---------- Lista de categorías ---------- */
+
+.carta {
+  padding-block: var(--espacio-7) var(--espacio-6);
+}
+
+.carta__resumen {
+  margin-bottom: var(--espacio-5);
+  font-size: var(--texto-chico);
+  color: var(--color-tinta-suave);
+  /* al subir con scrollIntoView, deja espacio para el menú y los filtros */
+  scroll-margin-top: calc(var(--alto-encabezado, 0px) + var(--alto-filtros, 4.5rem) + 1rem);
+}
+
+.carta__mensaje {
+  padding-block: var(--espacio-7);
+  color: var(--color-tinta-suave);
+}
+
+.carta__mensaje a {
+  color: #A3341F;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* columns: el navegador acomoda las tarjetas en tantas columnas de ~360px
+   como quepan (1 en celular, 2 en tablet, 3 en computadora), sin huecos */
+.carta__categorias {
+  columns: 22.5rem;
+  column-gap: 1.75rem;
+  transition: opacity var(--duracion-hover) ease;
+}
+
+.carta__categorias--cambiando {
+  opacity: 0;
+}
+
+.categoria {
+  break-inside: avoid;       /* una tarjeta nunca se parte entre dos columnas */
+  margin-bottom: 1.75rem;
+  padding: 1.625rem 1.625rem 1.125rem;
+  border: 1px solid #E8DCC6;
+  border-radius: 1.25rem;
+  background: var(--color-papel);
+  scroll-margin-top: calc(var(--alto-encabezado, 0px) + var(--alto-filtros, 4.5rem) + 1rem);
+}
+
+.categoria h2 {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--color-abismo);
+}
+
+/* Rayita coral debajo del título */
+.categoria__encabezado::after {
+  content: "";
+  display: block;
+  width: 2.5rem;
+  height: 3px;
+  margin: var(--espacio-4) 0 var(--espacio-2);
+  border-radius: 2px;
+  background: var(--color-coral);
+}
+
+.categoria__nota {
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #A3341F;
+}
+
+.categoria__tamanos {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  padding-block: var(--espacio-1);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-tinta-suave);
+}
+
+.categoria__tamanos span {
+  width: 3.25rem;
+  text-align: right;
+}
+
+.categoria__platillos {
+  padding: 0;
+  list-style: none;
+}
+
+.renglon {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  padding-block: 0.5625rem;
+  border-bottom: 1px dashed var(--color-linea-clara);
+}
+
+.renglon:last-child {
+  border-bottom: 0;
+}
+
+.renglon__texto {
+  flex: 1 1 auto;
+  min-width: 0;              /* deja que el texto largo se parta en vez de empujar los precios */
+}
+
+.renglon__nombre {
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.renglon__detalle {
+  padding-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-tinta-suave);
+}
+
+.renglon__precio {
+  flex-shrink: 0;
+  min-width: 3.25rem;
+  text-align: right;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-size: 1.03125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-abismo);
+}
+
+/* ---------- Avisos ---------- */
+
+.avisos {
+  padding-bottom: var(--espacio-8);
+}
+
+.avisos__rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--espacio-4);
+}
+
+.aviso {
+  padding: 1.375rem;
+  border-radius: 1.125rem;
+  background: var(--color-abismo);
+  color: var(--color-crema-suave);
+  font-size: var(--texto-chico);
+  line-height: 1.55;
+}
+
+.aviso h3 {
+  margin-bottom: 0.375rem;
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-base);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-dorado);
+}
+
+.aviso a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.aviso--rojo {
+  background: var(--color-rojo);
+  color: #FFF7EE;
+}
+
+.aviso--rojo h3 {
+  color: #FFF7EE;
 }
