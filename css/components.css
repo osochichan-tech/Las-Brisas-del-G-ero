@@ -349,3 +349,54 @@
   .platillo:active,
   .platillo:hover .flecha { transform: none; }
 }
+
+
+/* ---------- Entrada de secciones al hacer scroll ----------
+   Una sola vez por visita. Cada sección tiene un "reparto":
+     deco → la etiqueta dorada: solo aparece, no se mueve
+     0    → el título (protagonista): sube 8px, empieza primero
+     1    → el texto de apoyo: sube 6px, 50ms después
+     2    → las tarjetas o botones: suben 4px, 90ms después
+   Todos terminan juntos a los 240ms: se lee como UN solo gesto (una ola),
+   no como una fila de cosas esperando su turno.
+
+   Solo se oculta si <html> tiene la clase "con-entradas" (la pone un script en
+   el <head>). Sin JavaScript, todo se ve normal desde el principio. */
+
+[data-entrada]           { --retraso: 0ms;  --duracion: 240ms; --sube: 8px; }
+[data-entrada="deco"]    { --sube: 0px; }
+[data-entrada="1"]       { --retraso: 50ms; --duracion: 190ms; --sube: 6px; }
+[data-entrada="2"]       { --retraso: 90ms; --duracion: 150ms; --sube: 4px; }
+
+.con-entradas [data-entrada] {
+  opacity: 0;
+}
+
+.con-entradas .entrada-visible [data-entrada] {
+  /* "both": antes de empezar ya está en el estado inicial (invisible), y al terminar
+     se queda en el final. Sin esto, los elementos con retraso parpadearían. */
+  animation: entrar var(--duracion) var(--ease-out) var(--retraso) both;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sube));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Movimiento reducido: todo aparece junto y sin moverse, solo un fundido */
+@keyframes entrar-fundido {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .con-entradas .entrada-visible [data-entrada] {
+    animation: entrar-fundido 240ms ease both;
+  }
+}

@@ -70,3 +70,35 @@ if (encabezado) {
 
   new ResizeObserver(medirEncabezado).observe(encabezado);
 }
+
+
+/* ==========================================================================
+   Entrada de secciones
+   --------------------------------------------------------------------------
+   IntersectionObserver avisa cuando un elemento entra a la pantalla, sin
+   tener que revisar la posición en cada scroll (es mucho más eficiente).
+   Al entrar, la sección recibe "entrada-visible" y el CSS hace la animación.
+   ========================================================================== */
+
+function prepararEntradas() {
+  if (!raiz.classList.contains("con-entradas")) return;
+
+  const observador = new IntersectionObserver(
+    (entradas) => {
+      for (const entrada of entradas) {
+        if (!entrada.isIntersecting) continue;
+        entrada.target.classList.add("entrada-visible");
+        // Una sola vez: dejamos de vigilarla para que no se repita al subir y bajar
+        observador.unobserve(entrada.target);
+      }
+    },
+    // Se activa cuando la sección ya asomó un poco (60px dentro de la pantalla)
+    { rootMargin: "0px 0px -60px 0px" }
+  );
+
+  for (const seccion of document.querySelectorAll("[data-seccion-entrada]")) {
+    observador.observe(seccion);
+  }
+}
+
+prepararEntradas();

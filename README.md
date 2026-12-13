@@ -9,7 +9,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 > - [x] Paso 1: estructura, tokens de diseño y estilos base
 > - [x] Paso 2: página de inicio
 > - [x] Paso 3: carta con filtros (datos en `data/carta.json`)
-> - [ ] Paso 4: movimiento e interacciones
+> - [x] Paso 4: movimiento e interacciones
 > - [ ] Paso 5: revisión de accesibilidad y celular
 > - [ ] Publicación en GitHub Pages
 

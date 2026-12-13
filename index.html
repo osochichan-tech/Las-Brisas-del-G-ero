@@ -23,6 +23,21 @@
 
   <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
 
+  <!-- Este script va en línea y ANTES de pintar la página: si las secciones se van a
+       animar, las oculta desde el primer cuadro (si no, se verían y luego desaparecerían).
+       Solo la primera vez por visita: sessionStorage se borra al cerrar la pestaña. -->
+  <script>
+    try {
+      const clave = "entradas-vistas:" + location.pathname;
+      if (!sessionStorage.getItem(clave) && "IntersectionObserver" in window) {
+        document.documentElement.classList.add("con-entradas");
+        sessionStorage.setItem(clave, "1");
+      }
+    } catch (error) {
+      // Si el navegador bloquea sessionStorage (modo privado estricto), no animamos: todo se ve igual
+    }
+  </script>
+
   <!-- type="module": cada archivo JS tiene su propio espacio de variables (no chocan
        entre sí) y, como "defer", corre cuando el HTML ya terminó de leerse -->
   <script type="module" src="js/main.js"></script>
@@ -97,16 +112,16 @@
     </section>
 
     <!-- ===================== LO MÁS PEDIDO ===================== -->
-    <section class="seccion contenedor" aria-labelledby="titulo-pedido">
+    <section class="seccion contenedor" aria-labelledby="titulo-pedido" data-seccion-entrada>
       <header class="seccion__encabezado seccion__encabezado--centro">
-        <p class="etiqueta">Favoritos de la casa</p>
-        <h2 id="titulo-pedido">Lo más <span class="acento">pedido</span></h2>
-        <p class="seccion__texto">Lo que nuestros clientes piden una y otra vez.</p>
+        <p class="etiqueta" data-entrada="deco">Favoritos de la casa</p>
+        <h2 data-entrada="0" id="titulo-pedido">Lo más <span class="acento">pedido</span></h2>
+        <p class="seccion__texto" data-entrada="1">Lo que nuestros clientes piden una y otra vez.</p>
       </header>
 
       <!-- Cada platillo es un <article>: un bloque que tiene sentido por sí solo.
            En el paso 3 estas tarjetas se podrán generar desde data/carta.json -->
-      <div class="rejilla-platillos">
+      <div class="rejilla-platillos" data-entrada="2">
         <article class="platillo">
           <div class="platillo__foto">
             <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
@@ -190,14 +205,14 @@
     </section>
 
     <!-- ===================== BUFFET ===================== -->
-    <section class="buffet" aria-labelledby="titulo-buffet">
+    <section class="buffet" aria-labelledby="titulo-buffet" data-seccion-entrada>
       <div class="buffet__contenido contenedor">
         <div>
-          <p class="etiqueta">Fin de semana</p>
-          <h2 id="titulo-buffet">Buffet de mariscos <span class="acento">$290</span></h2>
-          <p class="buffet__texto">Viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre.</p>
+          <p class="etiqueta" data-entrada="deco">Fin de semana</p>
+          <h2 data-entrada="0" id="titulo-buffet">Buffet de mariscos <span class="acento">$290</span></h2>
+          <p class="buffet__texto" data-entrada="1">Viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre.</p>
         </div>
-        <a class="boton boton--claro"
+        <a class="boton boton--claro" data-entrada="2"
            href="https://wa.me/527712211301?text=Hola%2C%20quiero%20informes%20del%20buffet">
           Preguntar por el buffet
         </a>
@@ -205,13 +220,13 @@
     </section>
 
     <!-- ===================== SUCURSALES ===================== -->
-    <section class="seccion contenedor" id="sucursales" aria-labelledby="titulo-sucursales">
+    <section class="seccion contenedor" id="sucursales" aria-labelledby="titulo-sucursales" data-seccion-entrada>
       <header class="seccion__encabezado">
-        <p class="etiqueta">Dónde estamos</p>
-        <h2 id="titulo-sucursales">Dos sucursales, el mismo <span class="acento">sazón</span></h2>
+        <p class="etiqueta" data-entrada="deco">Dónde estamos</p>
+        <h2 data-entrada="0" id="titulo-sucursales">Dos sucursales, el mismo <span class="acento">sazón</span></h2>
       </header>
 
-      <div class="rejilla-sucursales">
+      <div class="rejilla-sucursales" data-entrada="2">
         <article class="sucursal">
           <h3 class="sucursal__nombre">
             <!-- Ícono de ubicación dibujado con SVG: pesa casi nada y se ve nítido en cualquier pantalla -->
@@ -257,14 +272,14 @@
     </section>
 
     <!-- ===================== RESEÑAS ===================== -->
-    <section class="resenas" id="resenas" aria-labelledby="titulo-resenas">
+    <section class="resenas" id="resenas" aria-labelledby="titulo-resenas" data-seccion-entrada>
       <div class="seccion contenedor">
         <header class="resenas__encabezado">
-          <div>
+          <div data-entrada="0">
             <p class="etiqueta">Lo que dicen</p>
             <h2 id="titulo-resenas">Nuestros clientes <span class="acento">opinan</span></h2>
           </div>
-          <div class="calificacion">
+          <div class="calificacion" data-entrada="1">
             <p class="calificacion__numero">4.3</p>
             <div>
               <span class="estrellas" aria-hidden="true">★★★★☆</span>
@@ -274,7 +289,7 @@
         </header>
 
         <!-- figure + blockquote + figcaption: la forma correcta de marcar una cita con su autor -->
-        <div class="rejilla-resenas">
+        <div class="rejilla-resenas" data-entrada="2">
           <figure class="resena">
             <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
             <blockquote>“Este será mi nuevo lugar favorito de mariscos. Todo muy rico, platillos variados. Atención muy amable y rápida.”</blockquote>
@@ -306,12 +321,12 @@
     </section>
 
     <!-- ===================== CIERRE ===================== -->
-    <section class="seccion contenedor cierre" aria-labelledby="titulo-cierre">
-      <h2 id="titulo-cierre">¿Listo para <span class="acento">pedir</span>?</h2>
-      <p class="seccion__texto">
+    <section class="seccion contenedor cierre" aria-labelledby="titulo-cierre" data-seccion-entrada>
+      <h2 data-entrada="0" id="titulo-cierre">¿Listo para <span class="acento">pedir</span>?</h2>
+      <p class="seccion__texto" data-entrada="1">
         Pide por WhatsApp al 771 221 1301. También cotizamos banquetes por tiempo o tipo buffet.
       </p>
-      <div class="grupo-botones">
+      <div class="grupo-botones" data-entrada="2">
         <a class="boton boton--coral" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
         <a class="boton boton--contorno"
            href="https://wa.me/527712211301?text=Hola%2C%20quiero%20cotizar%20un%20banquete">Cotizar un banquete</a>
