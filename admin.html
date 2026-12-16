@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Panel de la carta · Las Brisas del Güero</title>
+  <!-- noindex: que Google no muestre esta página en sus resultados.
+       OJO: esto NO es la protección. La protección es el login + las
+       reglas de la base de datos (supabase/migraciones). -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0B1622">
+
+  <link rel="preload" href="assets/fonts/fraunces-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fyvfotjzyuhtqjreghuz.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/admin.css">
+
+  <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
+
+  <script type="module" src="js/admin.js"></script>
+</head>
+<body class="pagina-admin">
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <header class="encabezado">
+    <div class="encabezado__fila contenedor">
+      <a class="encabezado__logo" href="index.html" aria-label="Las Brisas del Güero, ir al inicio">
+        <picture>
+          <source srcset="assets/img/logo-brisas.webp" type="image/webp">
+          <img src="assets/img/logo-brisas.png" alt="" width="900" height="486">
+        </picture>
+      </a>
+      <a class="boton boton--contorno boton--chico" href="carta.html">Ver la carta</a>
+    </div>
+  </header>
+
+  <!-- El panel tiene cuatro "vistas" y solo una se ve a la vez.
+       admin.js decide cuál mostrar quitándole el atributo hidden. -->
+  <main id="contenido" class="admin contenedor">
+
+    <!-- 1. Mientras revisamos si ya había una sesión abierta -->
+    <section class="admin__vista" data-vista="cargando" aria-live="polite">
+      <p class="admin__cargando">Revisando tu sesión…</p>
+    </section>
+
+    <!-- 2. Iniciar sesión -->
+    <section class="admin__vista admin__tarjeta" data-vista="login" aria-labelledby="titulo-login" hidden>
+      <p class="etiqueta">Solo para el equipo</p>
+      <h1 id="titulo-login" tabindex="-1">Panel de la carta</h1>
+      <p class="admin__texto">Entra con tu cuenta para cambiar precios y platillos.</p>
+
+      <form class="formulario" data-formulario-login>
+        <div class="campo">
+          <label for="correo">Correo</label>
+          <!-- autocomplete ayuda a que el celular ofrezca la cuenta guardada -->
+          <input id="correo" name="correo" type="email" autocomplete="username"
+                 inputmode="email" required>
+        </div>
+
+        <div class="campo">
+          <label for="contrasena">Contraseña</label>
+          <div class="campo__con-boton">
+            <input id="contrasena" name="contrasena" type="password"
+                   autocomplete="current-password" required>
+            <!-- aria-pressed: el lector de pantalla dice "Mostrar, botón, no presionado" -->
+            <button class="campo__boton" type="button" aria-pressed="false"
+                    aria-controls="contrasena" data-mostrar-contrasena>Mostrar</button>
+          </div>
+        </div>
+
+        <!-- role="alert" (dentro de aria-live): los errores se leen en voz alta al aparecer -->
+        <p class="formulario__mensaje" data-mensaje-login role="alert" aria-live="assertive"></p>
+
+        <button class="boton boton--coral formulario__enviar" type="submit" data-boton-entrar>Entrar</button>
+      </form>
+    </section>
+
+    <!-- 3. Tiene cuenta, pero no está en la lista de administradores -->
+    <section class="admin__vista admin__tarjeta" data-vista="sin-permiso" aria-labelledby="titulo-sin-permiso" hidden>
+      <h1 id="titulo-sin-permiso" tabindex="-1">Sin permiso</h1>
+      <p class="admin__texto">
+        Esta cuenta no tiene permiso para editar la carta.
+        Si crees que es un error, pídele a quien administra la página que te agregue.
+      </p>
+      <button class="boton boton--contorno" type="button" data-cerrar-sesion>Cerrar sesión</button>
+    </section>
+
+    <!-- 4. El panel (los precios se agregan en el siguiente paso) -->
+    <section class="admin__vista" data-vista="panel" aria-labelledby="titulo-panel" hidden>
+      <div class="admin__barra">
+        <div>
+          <h1 id="titulo-panel" tabindex="-1">Panel de la carta</h1>
+          <p class="admin__sesion">Sesión: <span data-correo-sesion></span></p>
+        </div>
+        <button class="boton boton--contorno boton--chico" type="button" data-cerrar-sesion>Cerrar sesión</button>
+      </div>
+      <p class="admin__texto" data-contenido-panel>Aquí vas a poder cambiar los precios de la carta.</p>
+    </section>
+
+    <noscript>
+      <p class="admin__texto">El panel necesita JavaScript activado.</p>
+    </noscript>
+  </main>
+</body>
+</html>

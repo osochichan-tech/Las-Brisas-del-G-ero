@@ -90,15 +90,15 @@
 
 **Antes de empezar:** Christian crea la cuenta del dueño y desactiva el registro de usuarios nuevos. Claude agrega su `user_id` a `administradores`.
 
-- [ ] **Paso 1:** escribir la prueba, con estos casos:
+- [x] **Paso 1:** escribir la prueba, con estos casos:
   - `admin.html` tiene `meta robots noindex` y no aparece en el menú;
   - una contraseña equivocada muestra «Correo o contraseña incorrectos»;
   - con sesión simulada de un usuario que no es admin, se ve «Esta cuenta no tiene permiso para editar la carta»;
   - cuando la sesión expira, regresa al login con un aviso.
-- [ ] **Paso 2:** correrla. Esperado: FALLA.
-- [ ] **Paso 3:** implementar. Va el formulario con `<label>`; el botón se desactiva mientras se espera la respuesta; se escucha `onAuthStateChange` para detectar la sesión expirada; y el aspecto sigue los tokens del sitio.
-- [ ] **Paso 4:** correr la prueba y axe. Esperado: ✓.
-- [ ] **Paso 5:** commit.
+- [x] **Paso 2:** correrla. Esperado: FALLA.
+- [x] **Paso 3:** implementar. Va el formulario con `<label>`; el botón se desactiva mientras se espera la respuesta; se escucha `onAuthStateChange` para detectar la sesión expirada; y el aspecto sigue los tokens del sitio.
+- [x] **Paso 4:** correr la prueba y axe. Esperado: ✓.
+- [x] **Paso 5:** commit.
 
 ### Tarea 4: Editar precios
 

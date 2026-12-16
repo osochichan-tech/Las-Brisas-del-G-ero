@@ -83,6 +83,9 @@ input {
 
 button {
   cursor: pointer;
+  /* El navegador les pone fondo gris a los <button>. Lo quitamos: cada
+     botón (.boton, .filtro...) define su propio fondo. */
+  background-color: transparent;
 }
 
 /* ---------- 3. Accesibilidad ---------- */
