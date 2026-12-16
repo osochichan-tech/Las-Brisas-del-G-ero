@@ -54,13 +54,16 @@ Copia la forma actual de `data/carta.json`:
 | Tabla | Columnas |
 |---|---|
 | `grupos` | `id` text PK, `nombre`, `orden` int |
-| `categorias` | `id` text PK, `grupo_id` → grupos, `nombre`, `tamanos` text[] o null, `orden` int |
+| `categorias` | `id` text PK, `grupo_id` → grupos, `nombre`, `tamanos` text[] o null, `nota` text o null, `orden` int |
 | `platillos` | `id` bigint identity PK, `categoria_id` → categorias, `nombre`, `detalle` o null, `precios` integer[], `orden` int, `actualizado` timestamptz |
 | `administradores` | `user_id` uuid PK → auth.users |
 
-- `precios` tiene un número por tamaño de la categoría (o uno solo si la
-  categoría no tiene tamaños). La base de datos revisa que los precios sean
-  mayores a 0.
+- `precios` tiene un número por tamaño de la categoría, o uno solo (si la
+  categoría no tiene tamaños, o si el platillo se vende en un solo tamaño,
+  como la "Botella de agua natural" en Aguas). La base de datos revisa esto y
+  que los precios sean mayores a 0.
+- La función `es_admin()` vive en un esquema `privado` que la API de Supabase
+  no publica (sugerencia del revisor de seguridad de Supabase).
 - El SQL vive en el repo (`supabase/migraciones/`), así el portafolio muestra
   cómo se armó la base de datos. Los 150 platillos se cargan con un script
   generado desde `carta.json`.
