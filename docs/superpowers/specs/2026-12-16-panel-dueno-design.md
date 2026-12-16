@@ -12,7 +12,6 @@ sube o un platillo se acaba, la página pública debe reflejarlo en segundos.
 
 - Iniciar sesión con correo y contraseña. Solo existe la cuenta del dueño.
 - Cambiar el precio (o los precios por tamaño) de cualquier platillo.
-- Marcar o desmarcar un platillo como **Agotado**.
 - **Agregar** un platillo a una categoría existente.
 - **Eliminar** un platillo, con confirmación antes de borrar.
 - Corregir nombre y detalle de un platillo *(decisión de Claude: hace falta
@@ -26,6 +25,8 @@ sube o un platillo se acaba, la página pública debe reflejarlo en segundos.
 - Cambiar el orden de los platillos (los nuevos van al final de su categoría).
 - Fotos de platillos, historial de cambios y deshacer.
 - Editar el buffet, los horarios u otros textos del inicio.
+- Marcar platillos como agotados. *(Decisión de Christian: cambia durante el
+  día y los dueños se lo avisan a cada cliente por WhatsApp.)*
 
 ## Lo que haría que fallara aunque "funcione"
 
@@ -54,7 +55,7 @@ Copia la forma actual de `data/carta.json`:
 |---|---|
 | `grupos` | `id` text PK, `nombre`, `orden` int |
 | `categorias` | `id` text PK, `grupo_id` → grupos, `nombre`, `tamanos` text[] o null, `orden` int |
-| `platillos` | `id` bigint identity PK, `categoria_id` → categorias, `nombre`, `detalle` o null, `precios` integer[], `agotado` bool (default false), `orden` int, `actualizado` timestamptz |
+| `platillos` | `id` bigint identity PK, `categoria_id` → categorias, `nombre`, `detalle` o null, `precios` integer[], `orden` int, `actualizado` timestamptz |
 | `administradores` | `user_id` uuid PK → auth.users |
 
 - `precios` tiene un número por tamaño de la categoría (o uno solo si la
@@ -101,7 +102,7 @@ Copia la forma actual de `data/carta.json`:
 │ ENTRADAS          [+ Agregar]│
 │ Empanada de camarón          │
 │ Por pieza                    │
-│ $ [ 48 ]   Agotado [ ○ ]     │
+│ $ [ 48 ]                     │
 │ [Guardar]  [Editar] [Borrar] │
 │ ──────────────────────────── │
 │ ...                          │
@@ -111,7 +112,6 @@ Copia la forma actual de `data/carta.json`:
 - Pensado primero para celular: campos y botones de al menos 44 px.
 - Cada platillo se guarda por separado y muestra "Guardado ✓" o el error en
   palabras claras ("No se pudo guardar, revisa tu internet").
-- El interruptor de Agotado guarda al tocarlo.
 - **Agregar**: formulario con nombre, detalle (opcional) y un precio por cada
   tamaño de la categoría.
 - **Borrar**: pide confirmar con el nombre del platillo a la vista.
@@ -124,9 +124,7 @@ Copia la forma actual de `data/carta.json`:
   JSON, así el resto del código no cambia.
 - Si Supabase no responde, usa `data/carta.json` como respaldo. *(Nota: el
   respaldo puede tener precios viejos; aceptable para una falla temporal.)*
-- Los platillos agotados se muestran con la etiqueta "Agotado" y el precio
-  tachado, en lugar de ocultarse *(decisión de Claude: el cliente sabe que el
-  platillo existe y que vuelve)*.
+- La carta pública se ve igual que hoy; solo cambia de dónde salen los datos.
 
 ## Cómo se construye (decisiones de Claude)
 
@@ -143,7 +141,7 @@ Copia la forma actual de `data/carta.json`:
   1. Base de datos, reglas y carga de los 150 platillos.
   2. Carta pública leyendo de Supabase (con respaldo).
   3. Login y cierre de sesión.
-  4. Editar precio y agotado.
+  4. Editar precios.
   5. Agregar, editar y borrar platillos.
   6. Pruebas de seguridad (intentar escribir sin sesión), accesibilidad y README.
 
