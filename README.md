@@ -96,5 +96,5 @@ Cambia el número, guarda y recarga la página. Los platillos con varios tamaño
   [Fraunces](https://fonts.google.com/specimen/Fraunces) para títulos,
   [Inter](https://fonts.google.com/specimen/Inter) para texto y
   [Caveat Brush](https://fonts.google.com/specimen/Caveat+Brush) para la palabra de acento.
-- **Foto de portada** (ostiones): temporal, tomada de una reseña de cliente en Google. Se reemplazará por fotos propias del restaurante.
+- **Fotos** de las sucursales Cubitos y Plutarco: © Las Brisas del Güero, usadas con permiso del negocio.
 - Logo y contenido de la carta: © Las Brisas del Güero.

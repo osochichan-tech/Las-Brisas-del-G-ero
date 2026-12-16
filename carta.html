@@ -57,10 +57,13 @@
 
     <!-- ===================== PORTADA DE LA CARTA ===================== -->
     <section class="carta-portada" aria-labelledby="titulo-carta">
+      <!-- alt="" porque aquí la foto es solo ambiente detrás del título -->
       <picture>
-        <source srcset="assets/img/portada-ostiones.webp" type="image/webp">
-        <img class="carta-portada__foto" src="assets/img/portada-ostiones.jpg" alt=""
-             width="1308" height="1276">
+        <source type="image/webp"
+                srcset="assets/img/local-cubitos-800.webp 800w, assets/img/local-cubitos-1400.webp 1400w"
+                sizes="100vw">
+        <img class="carta-portada__foto" src="assets/img/local-cubitos.jpg" alt=""
+             width="1400" height="1050">
       </picture>
       <div class="carta-portada__contenido contenedor">
         <p class="etiqueta">Nuestra carta</p>

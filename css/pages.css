@@ -25,7 +25,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 60% 30%;
+  object-position: 55% 12%;  /* la parte de arriba: luces colgantes y pared de colores */
 }
 
 /* Degradado oscuro encima de la foto para que el texto se lea.
@@ -100,14 +100,6 @@
   font-size: 1.0625rem;
 }
 
-.portada__credito {
-  position: absolute;
-  right: var(--margen-lateral);
-  bottom: var(--espacio-3);
-  z-index: 1;
-  font-size: 0.6875rem;
-  color: rgb(246 238 223 / 0.6);
-}
 
 @media (min-width: 48rem) {
   .portada {
@@ -126,7 +118,7 @@
         rgb(11 22 34 / 0.2) 100%
       );
   }
-  .portada__foto { object-position: 70% 50%; }
+  .portada__foto { object-position: 50% 22%; }
   .portada__contenido { gap: var(--espacio-5); }
   .portada__logo img { width: min(60%, 22rem); }
   .portada__texto { font-size: var(--texto-grande); }
@@ -232,8 +224,7 @@
 .sucursal {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-5);
-  padding: var(--espacio-5);
+  overflow: hidden;          /* las fotos respetan las esquinas redondeadas */
   background: var(--color-oceano);
   border: 1px solid rgb(246 238 223 / 0.1);
   border-radius: var(--radio-tarjeta);
@@ -241,8 +232,48 @@
   transition: border-color var(--duracion-tarjeta) ease;
 }
 
+/* Fotos: una grande 16:9 y una fila de miniaturas.
+   aspect-ratio reserva el espacio antes de que cargue la foto,
+   así el texto de abajo no "brinca" cuando aparece. */
+.sucursal__foto {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.sucursal__foto--cubitos  { object-position: 50% 40%; }
+.sucursal__foto--plutarco { object-position: 50% 62%; }
+
+.sucursal__miniaturas {
+  display: grid;
+  grid-auto-flow: column;    /* tantas columnas como miniaturas haya (3 o 2) */
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding-top: 4px;
+  /* La fila mide siempre lo mismo de alto (1/4 de su ancho), tenga 2 o 3 fotos:
+     así las dos tarjetas quedan alineadas */
+  aspect-ratio: 4 / 1;
+  grid-template-rows: 100%;
+}
+
+.sucursal__miniaturas img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;             /* en grid, una celda no se encoge por debajo de su contenido
+                                a menos que se lo permitamos; sin esto, las fotos verticales
+                                estiraban la fila */
+  object-fit: cover;
+}
+
+.sucursal__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  padding: var(--espacio-5);
+}
+
 @media (min-width: 48rem) {
-  .sucursal { padding: var(--espacio-6); }
+  .sucursal__cuerpo { padding: var(--espacio-6); }
 }
 
 @media (hover: hover) and (pointer: fine) {

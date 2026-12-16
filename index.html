@@ -13,7 +13,9 @@
 
   <!-- Precarga la fuente de los títulos y la foto de portada: son lo primero que se ve -->
   <link rel="preload" href="assets/fonts/fraunces-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/img/portada-ostiones.webp" as="image" type="image/webp">
+  <link rel="preload" as="image" type="image/webp"
+        imagesrcset="assets/img/local-plutarco-700.webp 700w, assets/img/local-plutarco-1050.webp 1050w"
+        imagesizes="100vw">
 
   <!-- El orden importa: variables → base → componentes → páginas -->
   <link rel="stylesheet" href="css/tokens.css">
@@ -77,11 +79,15 @@
 
     <!-- ===================== PORTADA ===================== -->
     <section class="portada" aria-labelledby="titulo-portada">
+      <!-- srcset + sizes: le damos al navegador dos tamaños de la misma foto y él
+           elige. Un celular descarga la de 700px (116 KB) en vez de la de 1050px. -->
       <picture>
-        <source srcset="assets/img/portada-ostiones.webp" type="image/webp">
-        <img class="portada__foto" src="assets/img/portada-ostiones.jpg"
-             alt="Plato de ostiones frescos en su concha con salsa"
-             width="1308" height="1276" fetchpriority="high">
+        <source type="image/webp"
+                srcset="assets/img/local-plutarco-700.webp 700w, assets/img/local-plutarco-1050.webp 1050w"
+                sizes="100vw">
+        <img class="portada__foto" src="assets/img/local-plutarco.jpg"
+             alt="Comedor de la sucursal Plutarco con luces colgantes, plantas y la mesa del buffet"
+             width="1050" height="1400" fetchpriority="high">
       </picture>
 
       <div class="portada__contenido contenedor">
@@ -116,7 +122,6 @@
         </ul>
       </div>
 
-      <p class="portada__credito">Foto temporal: reseña de cliente en Google</p>
     </section>
 
     <!-- ===================== LO MÁS PEDIDO ===================== -->
@@ -236,6 +241,21 @@
 
       <div class="rejilla-sucursales" data-entrada="2">
         <article class="sucursal">
+          <!-- Fotos de la sucursal: una grande y miniaturas debajo.
+               loading="lazy": se descargan solo cuando la persona baja hasta aquí -->
+          <div class="sucursal__fotos">
+            <picture>
+              <source type="image/webp" srcset="assets/img/local-cubitos-800.webp 800w, assets/img/local-cubitos-1400.webp 1400w" sizes="(min-width: 48rem) 40rem, 100vw">
+              <img class="sucursal__foto sucursal__foto--cubitos" src="assets/img/local-cubitos.jpg" alt="Letrero de Las Brisas del Güero con lámpara en forma de pez y luces, sucursal Cubitos"
+                   width="800" height="600" loading="lazy">
+            </picture>
+            <div class="sucursal__miniaturas">
+              <img src="assets/img/cubitos-lampara-480.webp" alt="Lámpara tejida en forma de pez" width="480" height="360" loading="lazy">
+              <img src="assets/img/cubitos-letrero-480.webp" alt="Letrero del restaurante en una pared turquesa" width="480" height="640" loading="lazy">
+              <img src="assets/img/cubitos-logo-pared-480.webp" alt="Logo de Las Brisas del Güero pintado en la pared" width="480" height="640" loading="lazy">
+            </div>
+          </div>
+          <div class="sucursal__cuerpo">
           <h3 class="sucursal__nombre">
             <!-- Ícono de ubicación dibujado con SVG: pesa casi nada y se ve nítido en cualquier pantalla -->
             <svg class="sucursal__icono" viewBox="0 0 24 24" aria-hidden="true">
@@ -255,9 +275,24 @@
                target="_blank" rel="noopener">Cómo llegar<span class="solo-lector"> a Cubitos (abre Google Maps)</span></a>
             <a class="boton boton--contorno boton--chico" href="tel:+527712211301">Llamar</a>
           </div>
+          </div>
         </article>
 
         <article class="sucursal">
+          <!-- Fotos de la sucursal: una grande y miniaturas debajo.
+               loading="lazy": se descargan solo cuando la persona baja hasta aquí -->
+          <div class="sucursal__fotos">
+            <picture>
+              <source type="image/webp" srcset="assets/img/local-plutarco-700.webp 700w, assets/img/local-plutarco-1050.webp 1050w" sizes="(min-width: 48rem) 40rem, 100vw">
+              <img class="sucursal__foto sucursal__foto--plutarco" src="assets/img/local-plutarco.jpg" alt="Comedor de la sucursal Plutarco con luces, plantas y el letrero de Las Brisas del Güero"
+                   width="800" height="600" loading="lazy">
+            </picture>
+            <div class="sucursal__miniaturas">
+              <img src="assets/img/plutarco-pez-vela-480.webp" alt="Pez vela azul de decoración" width="480" height="360" loading="lazy">
+              <img src="assets/img/plutarco-timon-480.webp" alt="Timón de barco con el letrero del restaurante" width="480" height="360" loading="lazy">
+            </div>
+          </div>
+          <div class="sucursal__cuerpo">
           <h3 class="sucursal__nombre">
             <svg class="sucursal__icono" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 22s7-7.75 7-13a7 7 0 1 0-14 0c0 5.25 7 13 7 13z"/>
@@ -274,6 +309,7 @@
             <a class="boton boton--coral boton--chico" href="https://maps.app.goo.gl/vTStLx5PfbgFiuQC9"
                target="_blank" rel="noopener">Cómo llegar<span class="solo-lector"> a Plutarco (abre Google Maps)</span></a>
             <a class="boton boton--contorno boton--chico" href="tel:+527712211301">Llamar</a>
+          </div>
           </div>
         </article>
       </div>
