@@ -1,20 +1,20 @@
 /* ==========================================================================
-   carta.js — Dibuja la carta desde data/carta.json y maneja los filtros
+   carta.js — Dibuja la carta y maneja los filtros
    --------------------------------------------------------------------------
    Flujo:
-     1. cargarCarta()       → pide el JSON con fetch
+     1. iniciarCarta()      → pide los datos (Supabase o respaldo, ver datos-carta.js)
      2. dibujarFiltros()    → un botón por grupo (Todo, Entradas, ...)
      3. dibujarCategorias() → una tarjeta por categoría, con sus platillos
      4. elegirGrupo()       → al tocar un filtro, oculta lo que no corresponde
 
-   ¿Por qué un JSON y no escribir la carta en el HTML?
-   Porque así los precios viven en UN solo lugar. En la etapa 3, este mismo
-   código podrá leer la carta desde la base de datos cambiando solo RUTA_DATOS.
+   Este archivo no sabe de dónde vienen los datos: solo los dibuja.
+   Separar "conseguir datos" de "mostrarlos" permitió cambiar el JSON por la
+   base de datos sin tocar nada de lo que dibuja la carta.
    ========================================================================== */
 
 // Se carga como módulo (type="module"): ver la nota al inicio de main.js.
+import { cargarCarta } from "./datos-carta.js";
 
-const RUTA_DATOS = "data/carta.json";
 const DURACION_FUNDIDO = 150; // ms; igual que en .carta__categorias (pages.css)
 
 // Elementos del HTML que vamos a usar. Los buscamos por atributos data-*
@@ -36,7 +36,7 @@ const formatoPrecio = new Intl.NumberFormat("es-MX", {
   maximumFractionDigits: 0,
 });
 
-let carta = null;          // los datos del JSON, cuando lleguen
+let carta = null;          // los datos de la carta, cuando lleguen
 let grupoActivo = "todo";
 
 
@@ -54,16 +54,18 @@ function crear(etiqueta, clase, texto) {
 
 /* ---------- 1. Cargar los datos ---------- */
 
-async function cargarCarta() {
+async function iniciarCarta() {
   try {
-    const respuesta = await fetch(RUTA_DATOS);
-    // fetch solo marca error si no hay red; un 404 hay que revisarlo a mano
-    if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-    carta = await respuesta.json();
+    carta = await cargarCarta();
   } catch (error) {
+    // Solo llega aquí si fallaron Supabase Y el respaldo
     mostrarError(error);
     return;
   }
+
+  // data-origen dice de dónde salieron los datos ("supabase" o "respaldo").
+  // No cambia nada visible; sirve para revisar y para las pruebas.
+  contenedor.dataset.origen = carta.origen;
 
   dibujarFiltros();
   dibujarCategorias();
@@ -283,4 +285,4 @@ function irAlAncla() {
 
 window.addEventListener("scroll", revisarSiEstaPegada, { passive: true });
 revisarSiEstaPegada();
-cargarCarta();
+iniciarCarta();

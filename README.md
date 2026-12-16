@@ -57,9 +57,15 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── components.css  Encabezado, botones y tarjetas
 │   └── pages.css       Secciones propias de cada página
 ├── js/
-│   ├── main.js         Barra que se esconde al bajar en celular
-│   └── carta.js        Dibuja la carta desde el JSON y maneja los filtros
-├── data/carta.json     Los 150 platillos y sus precios (se editan solo aquí)
+│   ├── main.js             Barra que se esconde al bajar en celular
+│   ├── carta.js            Dibuja la carta y maneja los filtros
+│   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
+│   └── supabase-config.js  URL y clave PÚBLICA de Supabase
+├── data/carta.json     Respaldo de la carta, por si Supabase no responde
+├── supabase/
+│   ├── migraciones/    SQL de las tablas y reglas de acceso (RLS)
+│   └── generar-semilla.py  Carga inicial de los 150 platillos desde el JSON
+├── pruebas/            Pruebas de las reglas de acceso y de la carta
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
     └── img/            Logo y fotos
@@ -81,14 +87,17 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
 ## Cómo cambiar un precio
 
-Todo está en `data/carta.json`. Cada platillo se ve así:
+La carta vive en una base de datos de **Supabase** (tabla `platillos`).
+Pronto los dueños la editarán desde un panel con su propia cuenta; mientras
+tanto se cambia en Supabase → Table Editor → `platillos`.
 
-```json
-{ "nombre": "A las brisas", "precios": [165] }
-```
+Cada platillo guarda sus precios como una lista: `{165}` si tiene uno solo,
+o `{105,135,175}` si tiene un precio por tamaño (cócteles, aguas), en el mismo
+orden que los `tamanos` de su categoría.
 
-Cambia el número, guarda y recarga la página. Los platillos con varios tamaños
-(cócteles, aguas) tienen un precio por tamaño, en el mismo orden que `"tamanos"`.
+`data/carta.json` es solo un **respaldo**: la página lo usa si Supabase no
+responde en 5 segundos. Si cambias precios en Supabase, el respaldo se queda
+con los viejos hasta que se actualice.
 
 ## Créditos
 

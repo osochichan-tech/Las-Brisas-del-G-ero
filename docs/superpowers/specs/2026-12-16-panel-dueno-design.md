@@ -10,7 +10,8 @@ sube o un platillo se acaba, la página pública debe reflejarlo en segundos.
 
 ## Metas
 
-- Iniciar sesión con correo y contraseña. Solo existe la cuenta del dueño.
+- Iniciar sesión con correo y contraseña. Puede haber varios administradores:
+  Christian (para probar y dar soporte) y los dueños. No hay registro público.
 - Cambiar el precio (o los precios por tamaño) de cualquier platillo.
 - **Agregar** un platillo a una categoría existente.
 - **Eliminar** un platillo, con confirmación antes de borrar.
@@ -74,9 +75,9 @@ Copia la forma actual de `data/carta.json`:
   - Cualquiera puede **leer** `grupos`, `categorias` y `platillos`.
   - Solo un usuario que esté en `administradores` puede **insertar, cambiar o
     borrar** platillos. La regla la revisa el servidor, no el JavaScript.
-- Registro de usuarios **desactivado** en Supabase. La cuenta del dueño la crea
-  Christian a mano en el panel de Supabase. La contraseña nunca pasa por el
-  chat ni por el código.
+- Registro de usuarios **desactivado** en Supabase. Cada cuenta de
+  administrador (Christian y los dueños) se crea a mano en el panel de
+  Supabase. La contraseña nunca pasa por el chat ni por el código.
 - La **clave pública** (publishable/anon) y la URL del proyecto van en
   `js/supabase-config.js` y **sí se suben a GitHub**: están hechas para estar
   en el navegador, y lo que protege los datos es RLS.

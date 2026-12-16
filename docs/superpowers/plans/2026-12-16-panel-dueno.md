@@ -70,16 +70,16 @@
 - Usa: `SUPABASE_URL` y `SUPABASE_CLAVE_PUBLICA`.
 - Produce: `cargarCarta(): Promise<{ grupos, categorias, origen: "supabase" | "respaldo" }>`, con la misma forma que `carta.json` (las categorías llevan `platillos: [{ id, nombre, detalle?, precios }]` en orden).
 
-- [ ] **Paso 1:** escribir la prueba con dos casos:
+- [x] **Paso 1:** escribir la prueba con dos casos:
   - normal: la carta muestra 150 platillos y `origen` es `supabase`;
   - con las peticiones a `*.supabase.co` bloqueadas: siguen siendo 150 platillos.
-- [ ] **Paso 2:** correrla. Esperado: el primer caso FALLA.
-- [ ] **Paso 3:** implementar `cargarCarta()`:
+- [x] **Paso 2:** correrla. Esperado: el primer caso FALLA.
+- [x] **Paso 3:** implementar `cargarCarta()`:
   - tres `fetch` en paralelo con `Promise.all`;
   - límite de 5 s con `AbortController`, y si falla usa el respaldo;
   - `carta.js` deja de leer `carta.json` directamente.
-- [ ] **Paso 4:** correr la prueba y las de antes (axe y contraste). Esperado: todo ✓.
-- [ ] **Paso 5:** commit.
+- [x] **Paso 4:** correr la prueba y las de antes (axe y contraste). Esperado: todo ✓.
+- [x] **Paso 5:** commit.
 
 ### Tarea 3: Login y cierre de sesión
 
