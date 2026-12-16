@@ -1,6 +1,6 @@
 # Las Brisas del Güero 🦐
 
-Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos más pedidos, el buffet de fin de semana, las sucursales y reseñas de clientes.
+Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos más pedidos, el buffet de fin de semana, las sucursales y reseñas de clientes. Los dueños cambian precios y platillos desde un panel con su propia cuenta.
 
 Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
@@ -14,6 +14,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 > - [x] Paso 4: movimiento e interacciones
 > - [x] Paso 5: revisión de accesibilidad y celular
 > - [x] Publicación en GitHub Pages
+> - [x] Etapa 3: base de datos (Supabase) y panel del dueño
 
 ## Capturas
 
@@ -43,7 +44,9 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
 - **HTML5** semántico (`header`, `nav`, `main`, `section`, `footer`).
 - **CSS** con variables (tokens de diseño), `clamp()` para tipografía fluida y diseño *mobile-first*.
-- **JavaScript** puro para los filtros de la carta y las animaciones.
+- **JavaScript** puro (módulos ES) para los filtros de la carta, las animaciones y el panel.
+- **Supabase** (PostgreSQL) para la carta y el inicio de sesión, con reglas de acceso (RLS).
+- **Playwright** y **axe-core** para las pruebas automáticas y de accesibilidad.
 - **Git y GitHub Pages** para control de versiones y hospedaje gratuito.
 
 ## Estructura
@@ -93,19 +96,87 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
    También sirve la extensión **Live Server** de VS Code.
 3. Abre <http://localhost:8000> en el navegador.
 
-## Cómo cambiar un precio
+## Panel del dueño
 
-La carta vive en una base de datos de **Supabase** (tabla `platillos`).
-Pronto los dueños la editarán desde un panel con su propia cuenta; mientras
-tanto se cambia en Supabase → Table Editor → `platillos`.
+Los dueños entran a [`admin.html`](https://osochichan-tech.github.io/Las-Brisas-del-G-ero/admin.html)
+con su correo y contraseña. Ahí pueden:
 
-Cada platillo guarda sus precios como una lista: `{165}` si tiene uno solo,
-o `{105,135,175}` si tiene un precio por tamaño (cócteles, aguas), en el mismo
-orden que los `tamanos` de su categoría.
+- **Cambiar precios**: eligen un grupo, escriben el precio y tocan *Guardar*.
+- **Agregar** un platillo (va al final de su categoría), **editar** su nombre o
+  descripción y **borrarlo** (pide confirmación).
 
-`data/carta.json` es solo un **respaldo**: la página lo usa si Supabase no
-responde en 5 segundos. Si cambias precios en Supabase, el respaldo se queda
-con los viejos hasta que se actualice.
+Los clientes ven los cambios al instante en la carta. La página del panel no
+aparece en el menú y tiene `noindex` para que Google no la muestre, pero eso
+**no** es lo que la protege: la protegen el inicio de sesión y las reglas de abajo.
+
+### ¿Cómo se protege la carta?
+
+La seguridad vive en la base de datos, no en el JavaScript. Cada tabla tiene
+reglas de **RLS** (*Row Level Security*, seguridad por fila) en
+[`supabase/migraciones/`](supabase/migraciones):
+
+| Quién | Leer la carta | Cambiar la carta |
+|---|---|---|
+| Cualquier visitante | ✓ | ✗ |
+| Alguien con cuenta que no es administrador | ✓ | ✗ |
+| Alguien de la tabla `administradores` | ✓ | ✓ |
+
+Aunque alguien modificara el JavaScript del panel en su navegador, la base de
+datos rechazaría sus cambios. Además, el registro de cuentas nuevas está
+**desactivado**: solo se crean cuentas desde Supabase.
+
+### ¿Por qué la clave de Supabase está en el código?
+
+`js/supabase-config.js` tiene la clave **pública** (`sb_publishable_…`). Está
+hecha para ir en el navegador: con ella solo se puede hacer lo que permiten las
+reglas de RLS. La clave **secreta** (`sb_secret_…`) se salta esas reglas, por
+eso nunca está en el repositorio.
+
+### Agregar otro administrador
+
+1. En Supabase → **Authentication → Users → Add user → Create new user**: escribe
+   su correo y una contraseña temporal (que la persona cambie después).
+2. Copia el **User UID** de la nueva cuenta.
+3. En **SQL Editor** corre:
+   ```sql
+   insert into public.administradores (user_id) values ('pega-aquí-el-uid');
+   ```
+
+Para quitarle el permiso: `delete from public.administradores where user_id = '…';`
+
+### Precios guardados
+
+Cada platillo guarda sus precios como una lista: `{165}` si tiene uno solo, o
+`{105,135,175}` si tiene un precio por tamaño, en el mismo orden que los
+`tamanos` de su categoría. La base de datos acepta un precio, o uno por tamaño.
+
+`data/carta.json` es solo un **respaldo**: la carta pública lo usa si Supabase
+no responde en 5 segundos. Puede tener precios viejos; el panel nunca lo usa.
+
+## Pruebas
+
+Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
+
+| Prueba | Qué revisa |
+|---|---|
+| `node pruebas/rls.mjs` | Las reglas de acceso: sin permiso no se puede cambiar nada |
+| `node pruebas/carta-datos.js` | La carta carga de Supabase y, si falla, del respaldo |
+| `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
+| `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
+| `node pruebas/admin-platillos.js` | Agregar, editar y borrar platillos |
+
+Las pruebas del panel necesitan **dos cuentas de prueba** (una administradora y
+otra sin permiso). Sus contraseñas **no** van en el repositorio: se pasan como
+variables de entorno, por ejemplo desde un archivo `pruebas.env` fuera del proyecto:
+
+```bash
+set -a; . ~/pruebas.env; set +a     # PRUEBA_ADMIN_CORREO, PRUEBA_ADMIN_CLAVE,
+node pruebas/admin-precios.js       # PRUEBA_SINPERMISO_CORREO, PRUEBA_SINPERMISO_CLAVE
+```
+
+Las cuentas se crean como en *Agregar otro administrador* (la segunda sin el
+último paso) y conviene borrarlas al terminar. Las pruebas que cambian datos
+regresan todo como estaba (precio original, 150 platillos).
 
 ## Créditos
 

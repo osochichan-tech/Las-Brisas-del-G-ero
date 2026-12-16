@@ -147,10 +147,10 @@
 
 ### Tarea 6: Cierre (seguridad, accesibilidad, README)
 
-- [ ] **Paso 1:** correr todas las pruebas:
+- [x] **Paso 1:** correr todas las pruebas:
   - `rls.mjs` otra vez, ahora también con una sesión de un usuario que no es admin: no puede escribir;
   - axe en las tres páginas, en celular y escritorio;
   - recorrido con Tab por el panel.
-- [ ] **Paso 2:** buscar en el repo con `git grep` la clave secreta y la contraseña. Esperado: 0 resultados.
-- [ ] **Paso 3:** actualizar el README: etapa 3, cómo funciona RLS, cómo agregar otro administrador y por qué la clave pública puede estar en el código.
-- [ ] **Paso 4:** commit y push. Revisar en el sitio publicado.
+- [x] **Paso 2:** buscar en el repo con `git grep` la clave secreta y la contraseña. Esperado: 0 resultados.
+- [x] **Paso 3:** actualizar el README: etapa 3, cómo funciona RLS, cómo agregar otro administrador y por qué la clave pública puede estar en el código.
+- [x] **Paso 4:** commit y push. Revisar en el sitio publicado.
