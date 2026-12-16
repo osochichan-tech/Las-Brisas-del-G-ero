@@ -15,17 +15,46 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
 import { SUPABASE_URL, SUPABASE_CLAVE_PUBLICA } from "./supabase-config.js";
 
-// El cliente guarda la sesión en localStorage: al recargar, sigues dentro.
-export const cliente = createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA);
+/* ---------- "Recordarme" ----------
+   Supabase guarda la sesión donde le digamos. Le damos un "almacén" que
+   elige entre dos lugares del navegador:
+     · localStorage   → dura aunque cierres el navegador (Recordarme ✓)
+     · sessionStorage → se borra al cerrar la pestaña  (computadora compartida)
+   La elección se guarda para que, al renovar la sesión, siga en el mismo lugar. */
+const CLAVE_RECORDARME = "brisas-recordarme";
+const quiereRecordar = () => localStorage.getItem(CLAVE_RECORDARME) !== "no";
+
+const almacenSesion = {
+  getItem: (clave) => localStorage.getItem(clave) ?? sessionStorage.getItem(clave),
+  setItem: (clave, valor) => {
+    const [usar, limpiar] = quiereRecordar() ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
+    usar.setItem(clave, valor);
+    limpiar.removeItem(clave);
+  },
+  removeItem: (clave) => {
+    localStorage.removeItem(clave);
+    sessionStorage.removeItem(clave);
+  },
+};
+
+export const cliente = createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA, {
+  auth: { storage: almacenSesion },
+});
 
 const vistas = document.querySelectorAll("[data-vista]");
 const formulario = document.querySelector("[data-formulario-login]");
 const campoCorreo = document.querySelector("#correo");
 const campoContrasena = document.querySelector("#contrasena");
+const casillaRecordarme = document.querySelector("[data-recordarme]");
 const botonEntrar = document.querySelector("[data-boton-entrar]");
+const textoEntrar = document.querySelector("[data-texto-entrar]");
 const botonMostrar = document.querySelector("[data-mostrar-contrasena]");
+const botonOlvide = document.querySelector("[data-olvide]");
+const ayudaContrasena = document.querySelector("#ayuda-contrasena");
 const mensajeLogin = document.querySelector("[data-mensaje-login]");
 const correoSesion = document.querySelector("[data-correo-sesion]");
+
+casillaRecordarme.checked = quiereRecordar();
 
 let vistaActual = "cargando";
 let cerrandoSesionAqui = false;   // ¿el cierre de sesión lo pidió esta pestaña?
@@ -38,8 +67,9 @@ let cerrandoSesionAqui = false;   // ¿el cierre de sesión lo pidió esta pesta
 // Al abrir la página no lo hacemos: sería un salto inesperado.
 function mostrarVista(nombre, { moverFoco = true } = {}) {
   for (const vista of vistas) vista.hidden = vista.dataset.vista !== nombre;
+  document.body.dataset.vistaActual = nombre;  // el CSS esconde el encabezado en el login
   vistaActual = nombre;
-  if (moverFoco) document.querySelector(`[data-vista="${nombre}"] h1`)?.focus();
+  if (moverFoco) document.querySelector(`[data-vista="${nombre}"] [data-titulo-vista]`)?.focus();
 }
 
 function mostrarMensaje(texto, tipo = "error") {
@@ -99,13 +129,14 @@ formulario.addEventListener("submit", async (evento) => {
   if (botonEntrar.disabled) return;    // ya hay un intento en camino
 
   mostrarMensaje("");
+  localStorage.setItem(CLAVE_RECORDARME, casillaRecordarme.checked ? "si" : "no");
   botonEntrar.disabled = true;
-  botonEntrar.textContent = "Entrando…";
+  textoEntrar.textContent = "Entrando…";
 
   const resultado = await iniciarSesion(campoCorreo.value.trim(), campoContrasena.value);
 
   botonEntrar.disabled = false;
-  botonEntrar.textContent = "Entrar";
+  textoEntrar.textContent = "Iniciar sesión";
 
   if (resultado.ok) {
     campoContrasena.value = "";        // no dejar la contraseña en la página
@@ -116,10 +147,19 @@ formulario.addEventListener("submit", async (evento) => {
   // Si entró bien, onAuthStateChange (abajo) cambia la vista.
 });
 
+// El ojo: el nombre del botón no cambia ("Mostrar contraseña");
+// aria-pressed dice si está activado, y el CSS cambia el ícono.
 botonMostrar.addEventListener("click", () => {
   const mostrar = campoContrasena.type === "password";
   campoContrasena.type = mostrar ? "text" : "password";
   botonMostrar.setAttribute("aria-pressed", String(mostrar));
+});
+
+// "¿Olvidaste tu contraseña?" abre o cierra una nota con qué hacer
+botonOlvide.addEventListener("click", () => {
+  const abrir = ayudaContrasena.hidden;
+  ayudaContrasena.hidden = !abrir;
+  botonOlvide.setAttribute("aria-expanded", String(abrir));
 });
 
 
@@ -136,6 +176,17 @@ export async function cerrarSesion() {
 for (const boton of document.querySelectorAll("[data-cerrar-sesion]")) {
   boton.addEventListener("click", cerrarSesion);
 }
+
+// ¿Se cerró la sesión en OTRA pestaña? El navegador dispara "storage" en
+// las demás pestañas cuando una cambia localStorage. (Supabase lo hace solo
+// con su almacén normal; como usamos el nuestro por "Recordarme", lo
+// escuchamos aquí.) Cerramos también aquí, y el aviso dirá "Tu sesión se cerró".
+window.addEventListener("storage", (evento) => {
+  const seBorroLaSesion = evento.key?.endsWith("-auth-token") && evento.newValue === null;
+  if (seBorroLaSesion && (vistaActual === "panel" || vistaActual === "sin-permiso")) {
+    cliente.auth.signOut({ scope: "local" });
+  }
+});
 
 
 /* ---------- Escuchar cambios de sesión ----------
@@ -156,7 +207,9 @@ cliente.auth.onAuthStateChange((evento, sesion) => {
       revisarPermiso(sesion.user);
     }
 
-    if (evento === "SIGNED_OUT") {
+    // Si ya estábamos en el login, es un aviso repetido (por ejemplo, el
+    // eco desde otra pestaña): no reemplazamos el mensaje que ya se ve.
+    if (evento === "SIGNED_OUT" && vistaActual !== "login") {
       mostrarVista("login");
       mostrarMensaje(
         cerrandoSesionAqui ? "Cerraste sesión." : "Tu sesión se cerró. Vuelve a entrar para seguir editando.",

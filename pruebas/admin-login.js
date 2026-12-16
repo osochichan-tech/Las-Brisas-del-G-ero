@@ -105,6 +105,36 @@ async function entrar(p, correo, clave) {
   const mensajePropio = await otra.textContent("[data-mensaje-login]");
   revisar(mensajePropio.includes("Cerraste sesión"), `   la que cerró dice: "${mensajePropio.trim()}"`);
 
+  console.log("6. Detalles del diseño");
+  revisar(!(await p.isVisible(".encabezado")), "   en el login no se ve el encabezado del sitio");
+  await p.click("[data-mostrar-contrasena]");
+  revisar((await p.getAttribute("#contrasena", "type")) === "text", "   el ojo muestra la contraseña");
+  revisar((await p.getAttribute("[data-mostrar-contrasena]", "aria-pressed")) === "true", "   el ojo avisa que está presionado");
+  await p.click("[data-mostrar-contrasena]");
+  revisar((await p.getAttribute("#contrasena", "type")) === "password", "   y la vuelve a ocultar");
+  await p.click("[data-olvide]");
+  revisar(await p.isVisible("#ayuda-contrasena"), "   «¿Olvidaste tu contraseña?» abre la ayuda");
+
+  console.log("7. Sin «Recordarme»");
+  await p.uncheck("[data-recordarme]");
+  await entrar(p, PRUEBA_ADMIN_CORREO, PRUEBA_ADMIN_CLAVE);
+  await esperarVista(p, "panel");
+  revisar(await p.isVisible(".encabezado"), "   en el panel sí se ve el encabezado");
+  const dondeQuedo = await p.evaluate(() => ({
+    local: Object.keys(localStorage).some((k) => k.endsWith("-auth-token")),
+    sesion: Object.keys(sessionStorage).some((k) => k.endsWith("-auth-token")),
+  }));
+  revisar(!dondeQuedo.local && dondeQuedo.sesion, "   la sesión se guarda solo en esta pestaña (sessionStorage)");
+  const nueva = await contexto.newPage();
+  await nueva.goto(`${BASE}/admin.html`);
+  await esperarVista(nueva, "login");
+  revisar(true, "   una pestaña nueva pide iniciar sesión");
+  await nueva.close();
+  await p.click('[data-vista="panel"] [data-cerrar-sesion]');
+  await esperarVista(p, "login");
+  revisar(!(await p.isChecked("[data-recordarme]")), "   la casilla recuerda que la desmarcaste");
+  await p.check("[data-recordarme]");
+
   revisar(errores.length === 0, `sin errores de JavaScript ${errores.join(" | ")}`);
   await navegador.close();
   console.log(fallas ? `\n${fallas} prueba(s) fallaron` : "\nTodo bien");

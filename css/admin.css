@@ -1,5 +1,6 @@
 /* ==========================================================================
    admin.css — Panel de la carta (solo para administradores)
+   El login sigue el diseño "Login.dc.html" del lienzo de diseño.
    Usa los mismos tokens que el sitio: colores, espacios, radios y tiempos.
    ========================================================================== */
 
@@ -9,8 +10,10 @@
   color: var(--color-crema);
 }
 
-.admin {
-  padding-block: var(--espacio-6) var(--espacio-8);
+/* En el login y mientras carga, la pantalla es completa: sin encabezado */
+.pagina-admin[data-vista-actual="login"] .encabezado,
+.pagina-admin[data-vista-actual="cargando"] .encabezado {
+  display: none;
 }
 
 /* En el encabezado del panel no hay menú: "Ver la carta" se va a la derecha */
@@ -18,68 +21,242 @@
   margin-left: auto;
 }
 
-.admin h1 {
-  font-size: clamp(2rem, 7vw, 2.75rem);
-}
-
-/* tabindex="-1" en los títulos permite moverles el foco desde JS
-   (así el lector de pantalla anuncia la vista nueva). Ese foco no
-   es de teclado, así que no necesita el anillo dorado. */
-.admin h1:focus {
+/* tabindex="-1" en los títulos permite moverles el foco desde JS (así el
+   lector de pantalla anuncia la vista nueva). Ese foco no es de teclado,
+   así que no necesita el anillo dorado. */
+[data-titulo-vista]:focus {
   outline: none;
 }
 
-.admin__tarjeta {
-  max-width: 28rem;
-  margin-inline: auto;
-  padding: var(--espacio-6) var(--espacio-5);
-  border: 1px solid rgb(246 238 223 / 0.12);
-  border-radius: var(--radio-tarjeta);
-  background: var(--color-oceano);
-}
-
-.admin__tarjeta .etiqueta {
-  color: var(--color-dorado);
-}
-
-.admin__texto {
-  margin-block: var(--espacio-3) var(--espacio-5);
-  color: var(--color-crema-suave);
-}
-
 .admin__cargando {
-  padding-block: var(--espacio-8);
-  text-align: center;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
   color: var(--color-crema-suave);
 }
 
-.admin__barra {
+
+/* ==========================================================================
+   LOGIN: foto a la izquierda, tarjeta a la derecha
+   En celular: foto corta arriba (como encabezado) y la tarjeta debajo.
+   ========================================================================== */
+
+.acceso {
+  display: grid;
+  /* minmax(0, 1fr): una columna de grid, por defecto, no se encoge menos que
+     su contenido más ancho, y en celulares de 320px se salía de la pantalla. */
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* ---------- Lado de la foto ---------- */
+
+.acceso__foto {
+  position: relative;
+  isolation: isolate;          /* la foto y el degradado no se mezclan con lo de afuera */
+  overflow: hidden;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+}
+
+.acceso__imagen {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+/* Degradado del diseño: oscurece arriba (logo) y mucho abajo (texto) */
+.acceso__foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg,
+    rgb(11 22 34 / 0.75) 0%,
+    rgb(11 22 34 / 0.6) 40%,
+    rgb(11 22 34 / 0.96) 100%);
+}
+
+.acceso__mensaje {
+  display: flex;
+  flex-direction: column;
   justify-content: space-between;
+  gap: var(--espacio-5);
+  width: 100%;
+  padding: var(--espacio-5) var(--margen-lateral) var(--espacio-6);
+}
+
+.acceso__logo img {
+  width: auto;
+  height: 3.5rem;              /* 56px en celular, 72px en computadora */
+}
+
+.acceso__titular {
+  display: flex;
+  flex-direction: column;
   gap: var(--espacio-4);
-  padding-bottom: var(--espacio-5);
-  border-bottom: 1px solid rgb(246 238 223 / 0.12);
+  max-width: 32.5rem;
 }
 
-.admin__sesion {
-  margin-top: var(--espacio-1);
-  font-size: var(--texto-chico);
+.acceso__titular h1 {
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.acceso__titular .acento {
+  font-size: 1.12em;
+  letter-spacing: 0;
+}
+
+.acceso__raya {
+  width: 4rem;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-coral);
+}
+
+.acceso__titular p {
+  font-size: var(--texto-grande);
+  line-height: var(--interlineado-texto);
+  color: var(--color-crema-suave);
+}
+
+/* En celular el párrafo y las ventajas se esconden: lo importante es el formulario */
+.acceso__titular p,
+.acceso__ventajas {
+  display: none;
+}
+
+.acceso__ventajas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--espacio-4);
+  max-width: 35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.acceso__ventajas li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.acceso__ventajas strong {
+  font-size: 0.9375rem;
+}
+
+.acceso__ventajas span:last-child {
+  font-size: 0.8125rem;
+  line-height: 1.45;
   color: var(--color-arena);
-  overflow-wrap: anywhere;   /* correos largos no rompen el diseño en celular */
+}
+
+.acceso__icono {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radio-chico);
+  background: rgb(240 113 75 / 0.18);
+  color: var(--color-coral);
+}
+
+/* ---------- Lado de la tarjeta ---------- */
+
+.acceso__lado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-7);
+  background: radial-gradient(circle at 70% 20%, #16293F 0%, var(--color-abismo) 60%);
+}
+
+.acceso__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-5);
+  width: 100%;
+  max-width: 28.75rem;         /* 460px */
+  padding: var(--espacio-5);
+  border: 1px solid rgb(246 238 223 / 0.1);
+  border-radius: 1.625rem;     /* 26px */
+  background: var(--color-oceano);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.acceso__encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.acceso__encabezado h2 {
+  font-size: 2.125rem;         /* 34px */
+  line-height: 1.1;
+}
+
+.acceso__encabezado p {
+  font-size: 0.9375rem;
+  color: var(--color-arena);
 }
 
 
-/* ---------- Formulario ---------- */
+/* ---------- Computadora: dos columnas ---------- */
+
+@media (min-width: 64rem) {
+  .acceso {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .acceso__mensaje {
+    gap: var(--espacio-7);
+    padding: 2.5rem 3.5rem 3rem;
+  }
+
+  .acceso__logo img {
+    height: 4.5rem;
+  }
+
+  .acceso__titular {
+    gap: 1.25rem;
+  }
+
+  .acceso__titular p {
+    display: block;
+  }
+
+  .acceso__ventajas {
+    display: grid;
+  }
+
+  .acceso__lado {
+    align-items: center;
+    padding: var(--espacio-7) var(--espacio-5);
+  }
+
+  .acceso__tarjeta {
+    padding: 2.25rem;          /* 36px */
+  }
+}
+
+
+/* ==========================================================================
+   FORMULARIO
+   ========================================================================== */
 
 .formulario {
-  display: grid;
-  gap: var(--espacio-4);
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
 }
 
 .campo {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--espacio-2);
 }
 
@@ -88,54 +265,128 @@
   font-size: var(--texto-chico);
 }
 
-.campo input {
-  width: 100%;
-  min-height: 3rem;                 /* 48px: cómodo para el dedo */
+/* La "caja" lleva el borde; adentro van ícono, campo y (a veces) el ojo.
+   :focus-within = "cuando algo de adentro tiene el foco" */
+.campo__caja {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;         /* 52px */
   padding: 0 var(--espacio-4);
-  border: 1px solid rgb(246 238 223 / 0.3);
+  border: 1.5px solid rgb(246 238 223 / 0.18);
   border-radius: var(--radio-chico);
   background: var(--color-abismo);
-  color: var(--color-crema);
-  font: inherit;
-  /* 16px como mínimo: con menos, el iPhone hace zoom al tocar el campo */
-  font-size: max(1rem, var(--texto-base));
-  transition: border-color var(--duracion-hover) ease;
-}
-
-.campo input:focus-visible {
-  border-color: var(--color-dorado);
-}
-
-.campo__con-boton {
-  position: relative;
-}
-
-.campo__con-boton input {
-  padding-right: 6.5rem;            /* espacio para el botón "Mostrar" */
-}
-
-.campo__boton {
-  position: absolute;
-  inset-block: 0.25rem;
-  right: 0.25rem;
-  min-width: 5.5rem;
-  border: 0;
-  border-radius: calc(var(--radio-chico) - 0.25rem);
-  background: rgb(246 238 223 / 0.08);
-  color: var(--color-crema);
-  font-weight: 600;
-  font-size: var(--texto-chico);
   transition:
-    background-color var(--duracion-hover) ease,
+    border-color var(--duracion-hover) ease,
+    box-shadow var(--duracion-hover) ease;
+}
+
+.campo__caja--con-boton {
+  padding-right: 0.375rem;
+}
+
+.campo__caja:focus-within {
+  border-color: var(--color-dorado);
+  box-shadow: 0 0 0 3px rgb(227 176 98 / 0.25);
+}
+
+.campo__icono {
+  flex-shrink: 0;
+  color: var(--color-arena);
+}
+
+.campo__caja input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-crema);
+  font-weight: 500;
+  /* 16px como mínimo: con menos, el iPhone hace zoom al tocar el campo */
+  font-size: 1rem;
+}
+
+/* El anillo lo dibuja la caja completa (arriba), no el input */
+.campo__caja input:focus-visible {
+  outline: none;
+}
+
+.campo__caja input::placeholder {
+  color: var(--color-arena);
+  opacity: 0.75;
+}
+
+.campo__ojo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;              /* 44px: tamaño mínimo para tocar */
+  height: 2.75rem;
+  border: 0;
+  border-radius: 0.625rem;
+  color: var(--color-arena);
+  transition:
+    color var(--duracion-hover) ease,
     transform var(--duracion-presion) var(--ease-out);
 }
 
-.campo__boton:active {
+.campo__ojo:active {
   transform: scale(0.97);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .campo__boton:hover { background: rgb(246 238 223 / 0.16); }
+/* Solo se ve un ojo a la vez, según si la contraseña está visible */
+.campo__ojo-cerrado,
+.campo__ojo[aria-pressed="true"] .campo__ojo-abierto {
+  display: none;
+}
+
+.campo__ojo[aria-pressed="true"] .campo__ojo-cerrado {
+  display: block;
+}
+
+.formulario__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  font-size: var(--texto-chico);
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.casilla input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-coral);
+}
+
+/* Botón que se ve como enlace (abre la ayuda, no lleva a otra página) */
+.enlace-boton {
+  min-height: 2.75rem;
+  padding: 0 0.125rem;
+  border: 0;
+  color: var(--color-coral);
+  font-weight: 600;
+  font-size: var(--texto-chico);
+  transition: color var(--duracion-hover) ease;
+}
+
+.formulario__ayuda {
+  margin-top: calc(-1 * var(--espacio-3));
+  padding: var(--espacio-3) var(--espacio-4);
+  border-radius: 0.5rem;
+  background: rgb(246 238 223 / 0.06);
+  color: var(--color-crema-suave);
+  font-size: var(--texto-chico);
+  line-height: 1.5;
 }
 
 /* Mensajes de error o aviso. Vacío = no ocupa espacio. */
@@ -160,7 +411,8 @@
 
 .formulario__enviar {
   width: 100%;
-  margin-top: var(--espacio-2);
+  min-height: 3.375rem;        /* 54px */
+  box-shadow: 0 10px 30px rgb(240 113 75 / 0.3);
 }
 
 /* Mientras espera la respuesta del servidor */
@@ -169,6 +421,55 @@
   cursor: progress;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .campo__ojo:hover    { color: var(--color-crema); }
+  .enlace-boton:hover  { color: var(--color-coral-hover); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .campo__boton:active { transform: none; }
+  .campo__ojo:active { transform: none; }
+}
+
+
+/* ==========================================================================
+   PANEL y SIN PERMISO
+   ========================================================================== */
+
+.admin__vista.contenedor {
+  padding-block: var(--espacio-6) var(--espacio-8);
+}
+
+.admin h1:not(.acceso h1) {
+  font-size: clamp(2rem, 7vw, 2.75rem);
+}
+
+.admin__tarjeta {
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: var(--espacio-6) var(--espacio-5);
+  border: 1px solid rgb(246 238 223 / 0.12);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-oceano);
+}
+
+.admin__texto {
+  margin-block: var(--espacio-3) var(--espacio-5);
+  color: var(--color-crema-suave);
+}
+
+.admin__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  padding-bottom: var(--espacio-5);
+  border-bottom: 1px solid rgb(246 238 223 / 0.12);
+}
+
+.admin__sesion {
+  margin-top: var(--espacio-1);
+  font-size: var(--texto-chico);
+  color: var(--color-arena);
+  overflow-wrap: anywhere;     /* correos largos no rompen el diseño en celular */
 }

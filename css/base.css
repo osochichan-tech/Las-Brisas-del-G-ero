@@ -81,6 +81,12 @@ input {
   color: inherit;
 }
 
+/* El atributo hidden debe ocultar SIEMPRE. Sin esto, una clase con
+   display: grid o flex le gana y el elemento "oculto" se sigue viendo. */
+[hidden] {
+  display: none !important;
+}
+
 button {
   cursor: pointer;
   /* El navegador les pone fondo gris a los <button>. Lo quitamos: cada
