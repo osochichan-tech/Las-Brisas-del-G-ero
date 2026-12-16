@@ -61,7 +61,8 @@ async function leerTabla(tabla, consulta, signal) {
 
 // La base de datos guarda tres tablas "planas". Aquí las juntamos en la
 // forma anidada del JSON: cada categoría con su lista de platillos.
-function armarCarta(grupos, categorias, platillos) {
+// La exportamos porque el panel la reutiliza con los datos que lee él.
+export function armarCarta(grupos, categorias, platillos) {
   // Un Map agrupa los platillos por categoría: así, en vez de recorrer los
   // 150 platillos por cada una de las 26 categorías, los recorremos una vez.
   const porCategoria = new Map();

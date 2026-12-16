@@ -473,3 +473,228 @@
   color: var(--color-arena);
   overflow-wrap: anywhere;     /* correos largos no rompen el diseño en celular */
 }
+
+
+/* ==========================================================================
+   EDITAR PRECIOS (panel-precios.js dibuja estos elementos)
+   ========================================================================== */
+
+/* ---------- Filtros por grupo ----------
+   Los mismos grupos que la carta pública, pero en versión oscura.
+   La barra se pega debajo del encabezado al bajar. */
+.panel-filtros {
+  position: sticky;
+  top: var(--alto-encabezado, 0px);
+  z-index: var(--capa-filtros);
+  margin-inline: calc(-1 * var(--margen-lateral));   /* de orilla a orilla en celular */
+  padding-inline: var(--margen-lateral);
+  background: var(--color-abismo);   /* sólido: con transparencia se asomaban los botones de abajo */
+  border-bottom: 1px solid rgb(246 238 223 / 0.12);
+}
+
+.panel-filtros__lista {
+  display: flex;
+  gap: var(--espacio-2);
+  padding-block: var(--espacio-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.panel-filtros__lista::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .panel-filtros {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .panel-filtros__lista {
+    flex-wrap: wrap;           /* en computadora caben todos en dos renglones */
+    overflow-x: visible;
+  }
+}
+
+.panel-filtros .filtro {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 1.5px solid rgb(246 238 223 / 0.3);
+  border-radius: var(--radio-pildora);
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-crema);
+  transition:
+    background-color var(--duracion-hover) ease,
+    color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.panel-filtros .filtro:active {
+  transform: scale(0.97);
+}
+
+.panel-filtros .filtro[aria-pressed="true"] {
+  border-color: var(--color-crema);
+  background: var(--color-crema);
+  color: var(--color-abismo);
+  font-weight: 700;
+}
+
+/* ---------- Categorías ---------- */
+
+.editor-categoria {
+  padding-top: var(--espacio-6);
+  /* Al moverse a una categoría, que el título no quede bajo las barras pegadas */
+  scroll-margin-top: calc(var(--alto-encabezado, 0px) + 4.5rem);
+}
+
+.editor-categoria__titulo {
+  font-size: 1.5rem;
+}
+
+.editor-categoria__nota {
+  margin-top: var(--espacio-1);
+  font-size: var(--texto-chico);
+  color: var(--color-arena);
+}
+
+.editor-categoria__lista {
+  margin-top: var(--espacio-3);
+  list-style: none;
+  padding: 0;
+}
+
+/* ---------- Un platillo ----------
+   Celular: nombre arriba, precios en medio, botón abajo.
+   Computadora: todo en un renglón. */
+.editor {
+  display: grid;
+  gap: var(--espacio-3);
+  padding-block: var(--espacio-4);
+  border-bottom: 1px solid rgb(246 238 223 / 0.1);
+}
+
+@media (min-width: 48rem) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr) auto 11rem;
+    align-items: center;
+    gap: var(--espacio-5);
+  }
+}
+
+.editor__nombre {
+  font-weight: 600;
+}
+
+.editor__detalle {
+  font-size: var(--texto-chico);
+  color: var(--color-arena);
+}
+
+.editor__precios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+}
+
+/* Los campos se reparten el ancho: Chico, Mediano y Grande caben en un
+   renglón aun en celulares de 320px */
+.editor__precio {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 7.5rem;
+  gap: var(--espacio-1);
+}
+
+@media (min-width: 48rem) {
+  .editor__precio { flex: 0 0 6.5rem; }
+}
+
+.editor__tamano {
+  font-size: var(--texto-etiqueta);
+  font-weight: 600;
+  color: var(--color-crema-suave);
+}
+
+/* La caja del campo: mismo estilo que los campos del login */
+.editor__campo {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  min-height: 2.75rem;
+  padding-inline: var(--espacio-3);
+  border: 1.5px solid rgb(246 238 223 / 0.18);
+  border-radius: var(--radio-chico);
+  background: var(--color-abismo);
+  transition: border-color var(--duracion-hover) ease;
+}
+
+.editor__campo:focus-within {
+  border-color: var(--color-dorado);
+  box-shadow: 0 0 0 3px rgb(227 176 98 / 0.25);
+}
+
+/* Campo con error: borde coral (además del mensaje escrito) */
+.editor__campo:has([aria-invalid="true"]) {
+  border-color: var(--color-coral);
+}
+
+.editor__signo {
+  color: var(--color-arena);
+}
+
+.editor__campo input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-crema);
+  font: inherit;
+  font-size: 1rem;             /* 16px: con menos, el iPhone hace zoom al escribir */
+  font-variant-numeric: tabular-nums;
+}
+
+.editor__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-2) var(--espacio-3);
+}
+
+@media (min-width: 48rem) {
+  .editor__acciones {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.editor__estado {
+  font-size: var(--texto-chico);
+}
+
+.editor__estado:empty {
+  display: none;
+}
+
+.editor__estado--listo {
+  color: var(--color-dorado);
+  font-weight: 600;
+}
+
+.editor__estado--error {
+  color: #FF9B7D;              /* coral más claro: 7:1 sobre el fondo oscuro */
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .panel-filtros .filtro[aria-pressed="false"]:hover {
+    background: rgb(246 238 223 / 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-filtros .filtro:active { transform: none; }
+}

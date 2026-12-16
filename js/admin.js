@@ -1,5 +1,6 @@
 /* ==========================================================================
    admin.js — Panel de la carta: inicio y cierre de sesión
+   (la edición de precios está en panel-precios.js)
    --------------------------------------------------------------------------
    La página tiene cuatro vistas (ver admin.html):
      cargando → login → sin-permiso | panel
@@ -10,36 +11,10 @@
    rechazaría sus cambios: las reglas (RLS) viven en el servidor.
    ========================================================================== */
 
-// Librería oficial de Supabase, con versión FIJA: si saliera una versión
-// nueva con cambios, el panel no se rompería solo.
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
-import { SUPABASE_URL, SUPABASE_CLAVE_PUBLICA } from "./supabase-config.js";
-
-/* ---------- "Recordarme" ----------
-   Supabase guarda la sesión donde le digamos. Le damos un "almacén" que
-   elige entre dos lugares del navegador:
-     · localStorage   → dura aunque cierres el navegador (Recordarme ✓)
-     · sessionStorage → se borra al cerrar la pestaña  (computadora compartida)
-   La elección se guarda para que, al renovar la sesión, siga en el mismo lugar. */
-const CLAVE_RECORDARME = "brisas-recordarme";
-const quiereRecordar = () => localStorage.getItem(CLAVE_RECORDARME) !== "no";
-
-const almacenSesion = {
-  getItem: (clave) => localStorage.getItem(clave) ?? sessionStorage.getItem(clave),
-  setItem: (clave, valor) => {
-    const [usar, limpiar] = quiereRecordar() ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
-    usar.setItem(clave, valor);
-    limpiar.removeItem(clave);
-  },
-  removeItem: (clave) => {
-    localStorage.removeItem(clave);
-    sessionStorage.removeItem(clave);
-  },
-};
-
-export const cliente = createClient(SUPABASE_URL, SUPABASE_CLAVE_PUBLICA, {
-  auth: { storage: almacenSesion },
-});
+// La conexión con Supabase (y "Recordarme") vive en supabase-cliente.js,
+// porque también la usa panel-precios.js.
+import { cliente, CLAVE_RECORDARME, quiereRecordar } from "./supabase-cliente.js";
+import { iniciarPanel } from "./panel-precios.js";
 
 const vistas = document.querySelectorAll("[data-vista]");
 const formulario = document.querySelector("[data-formulario-login]");
@@ -80,6 +55,7 @@ function mostrarMensaje(texto, tipo = "error") {
 export function mostrarPanel(usuario) {
   correoSesion.textContent = usuario.email;
   mostrarVista("panel", { moverFoco: vistaActual !== "cargando" });
+  iniciarPanel();
 }
 
 

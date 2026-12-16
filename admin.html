@@ -188,7 +188,16 @@
         </div>
         <button class="boton boton--contorno boton--chico" type="button" data-cerrar-sesion>Cerrar sesión</button>
       </div>
-      <p class="admin__texto" data-contenido-panel>Aquí vas a poder cambiar los precios de la carta.</p>
+      <p class="admin__texto">Elige un grupo, cambia el precio y toca <strong>Guardar</strong>. Los clientes lo ven al instante en la carta.</p>
+      <p class="admin__texto" data-panel-mensaje></p>
+
+      <!-- panel-precios.js llena esta zona con los filtros y los platillos -->
+      <div data-panel-carta hidden>
+        <nav class="panel-filtros" aria-label="Grupos de la carta">
+          <div class="panel-filtros__lista" data-panel-filtros></div>
+        </nav>
+        <div class="panel-lista" data-panel-lista></div>
+      </div>
     </section>
 
     <noscript>

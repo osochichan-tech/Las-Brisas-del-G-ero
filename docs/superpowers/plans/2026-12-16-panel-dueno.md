@@ -108,7 +108,7 @@
 - Usa: `cargarCarta()` y `cliente`.
 - Produce: `validarPrecios(textos: string[]): {ok: true, precios: number[]} | {ok: false, mensaje}` y `guardarPrecios(id, precios): Promise<{ok, mensaje?}>`.
 
-- [ ] **Paso 1:** escribir la prueba. Casos de `validarPrecios`:
+- [x] **Paso 1:** escribir la prueba. Casos de `validarPrecios`:
   - `["85"]` es válido y da `[85]`;
   - `["85.50"]`, `["$85"]`, `[""]` y `["0"]` se rechazan, cada uno con su mensaje.
   
@@ -116,10 +116,10 @@
   - cambiar un precio y guardar hace que `carta.html` muestre el nuevo;
   - el doble clic produce una sola petición;
   - sin red (`context.setOffline`) sale el mensaje y el valor se queda en el campo.
-- [ ] **Paso 2:** correrla. Esperado: FALLA.
-- [ ] **Paso 3:** implementar. La lista va por categorías con los mismos filtros de la carta. Cada platillo tiene su botón «Guardar», que muestra «Guardado ✓»; debajo hay un `aria-live` para los mensajes.
-- [ ] **Paso 4:** correr. Esperado: ✓. Al terminar, regresar el precio de prueba a su valor original.
-- [ ] **Paso 5:** commit.
+- [x] **Paso 2:** correrla. Esperado: FALLA.
+- [x] **Paso 3:** implementar. La lista va por categorías con los mismos filtros de la carta. Cada platillo tiene su botón «Guardar», que muestra «Guardado ✓»; debajo hay un `aria-live` para los mensajes.
+- [x] **Paso 4:** correr. Esperado: ✓. Al terminar, regresar el precio de prueba a su valor original.
+- [x] **Paso 5:** commit.
 
 ### Tarea 5: Agregar, editar y borrar platillos
 

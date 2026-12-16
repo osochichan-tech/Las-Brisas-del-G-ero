@@ -51,16 +51,22 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ```
 ├── index.html          Página de inicio
 ├── carta.html          Carta completa
+├── admin.html          Panel del dueño (no aparece en el menú)
 ├── css/
 │   ├── tokens.css      Colores, fuentes, tamaños y tiempos (se cambian en un solo lugar)
 │   ├── base.css        Reinicio y estilos generales
 │   ├── components.css  Encabezado, botones y tarjetas
-│   └── pages.css       Secciones propias de cada página
+│   ├── pages.css       Secciones propias de cada página
+│   └── admin.css       Login y panel del dueño
 ├── js/
 │   ├── main.js             Barra que se esconde al bajar en celular
 │   ├── carta.js            Dibuja la carta y maneja los filtros
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
-│   └── supabase-config.js  URL y clave PÚBLICA de Supabase
+│   ├── supabase-config.js  URL y clave PÚBLICA de Supabase
+│   ├── supabase-cliente.js Conexión con sesión (login y "Recordarme")
+│   ├── admin.js            Panel: iniciar y cerrar sesión
+│   ├── panel-precios.js    Panel: lista de platillos y guardar precios
+│   └── precios.js          Revisa los precios escritos (sin centavos, sin $...)
 ├── data/carta.json     Respaldo de la carta, por si Supabase no responde
 ├── supabase/
 │   ├── migraciones/    SQL de las tablas y reglas de acceso (RLS)
