@@ -60,8 +60,19 @@
 /* Logo grande de la portada.
    drop-shadow (y no box-shadow) sigue la forma del logo, no un rectángulo:
    lo separa de la foto sin que se vea "pegado" encima. */
-.portada__logo img {
+/* .portada__marca = el logo + sus etiquetas. El ancho va en esta caja (y el
+   logo la llena) para que las etiquetas se acomoden respecto al logo. */
+.portada__marca {
+  position: relative;
   width: min(78%, 18rem);
+  margin-bottom: var(--espacio-4);   /* lugar para la etiqueta de abajo */
+  /* "Contenedor": sus hijos pueden medir en cqw (1cqw = 1% del ancho de
+     esta caja). Así las etiquetas crecen y se achican junto con el logo. */
+  container-type: inline-size;
+}
+
+.portada__logo img {
+  width: 100%;
   filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.55));
 }
 
@@ -120,7 +131,7 @@
   }
   .portada__foto { object-position: 50% 22%; }
   .portada__contenido { gap: var(--espacio-5); }
-  .portada__logo img { width: min(60%, 22rem); }
+  .portada__marca { width: min(60%, 22rem); }
   .portada__texto { font-size: var(--texto-grande); }
   /* Línea divisoria entre la calificación y el horario */
   .portada__confianza li + li {
@@ -143,17 +154,97 @@
   .portada__contenido > * {
     grid-column: 1;
   }
-  .portada__contenido > .portada__logo {
+  .portada__contenido > .portada__marca {
     grid-column: 2;
     grid-row: 1 / span 5;    /* ocupa la altura de los 5 bloques de texto */
     align-self: center;
     justify-self: center;
+    width: min(100%, 28rem);
     max-width: none;
   }
   .portada__logo img {
-    width: min(100%, 28rem);
     filter: drop-shadow(0 24px 48px rgb(0 0 0 / 0.6));
   }
+}
+
+/* ---------- Etiquetas alrededor del logo ----------
+   Como calcomanías: cada una inclinada a su modo (--giro).
+   Primera visita: se "pegan" una tras otra (ver .con-entradas abajo). */
+.etiquetas-portada {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etiquetas-portada li {
+  position: absolute;
+  padding: 0.125rem 0.75rem 0.25rem;
+  border-radius: 0.5rem;
+  font-family: var(--fuente-acento);
+  font-size: clamp(0.95rem, 7.5cqw, 1.625rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
+  transform: rotate(var(--giro));
+  transition: transform 200ms var(--ease-out);
+}
+
+.etiquetas-portada__una {
+  --giro: -9deg;
+  top: -2%;
+  left: -6%;
+  background: var(--color-crema);
+  color: var(--color-vino);
+}
+
+.etiquetas-portada__dos {
+  --giro: 7deg;
+  top: 24%;
+  right: -12%;
+  background: var(--color-coral);
+  color: var(--color-texto-boton);
+}
+
+.etiquetas-portada__tres {
+  --giro: -4deg;
+  bottom: -13%;              /* debajo del listón: nunca tapa "Del Güero" */
+  left: 8%;
+  background: var(--color-dorado);
+  color: var(--color-tinta);
+}
+
+/* Primera visita: aparecen girando un poco de más y se asientan.
+   "backwards" (no "both"): al terminar, la animación suelta el control y
+   el giro vuelve a ser el del estilo normal; así el hover puede moverlas. */
+.con-entradas .etiquetas-portada li {
+  animation: etiqueta-pega 380ms var(--ease-out) var(--retraso-etiqueta) backwards;
+}
+
+.con-entradas .etiquetas-portada__una  { --retraso-etiqueta: 350ms; }
+.con-entradas .etiquetas-portada__dos  { --retraso-etiqueta: 450ms; }
+.con-entradas .etiquetas-portada__tres { --retraso-etiqueta: 550ms; }
+
+@keyframes etiqueta-pega {
+  from {
+    opacity: 0;
+    transform: rotate(calc(var(--giro) - 12deg)) scale(0.7);
+  }
+}
+
+/* Con mouse: al pasar encima, la etiqueta se endereza y crece un poco */
+@media (hover: hover) and (pointer: fine) {
+  .etiquetas-portada li:hover {
+    transform: rotate(0deg) scale(1.06);
+  }
+}
+
+@keyframes etiqueta-fundido {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .con-entradas .etiquetas-portada li { animation-name: etiqueta-fundido; }
+  .etiquetas-portada li:hover { transform: rotate(var(--giro)); }
 }
 
 /* ---------- Lo más pedido: rejilla de 1 → 2 → 4 columnas ---------- */
@@ -820,3 +911,51 @@
 .aviso--rojo h3 {
   color: #FFF7EE;
 }
+
+
+/* ==========================================================================
+   OLAS entre secciones
+   --------------------------------------------------------------------------
+   Donde cambia el color de fondo, el borde de la sección se corta en forma
+   de ola. Se hace con "mask": la máscara dice qué partes del elemento se
+   ven. Tiene tres capas:
+     1. arriba: un dibujo de ola que se repite a lo ancho (repeat-x)
+     2. en medio: un rectángulo que deja ver todo lo demás
+     3. abajo: la misma ola, al revés
+   Lo que la máscara recorta deja ver el fondo de atrás (el de la página).
+   Por eso funciona aunque la sección tenga degradado, como el buffet.
+   Las olas no se mueven: movimiento constante distrae (y es la regla).
+   ========================================================================== */
+
+.ola-arriba,
+.ola-abajo {
+  --ola-alto: clamp(0.75rem, 2.2vw, 1.5rem);    /* 12px → 24px */
+  --ola-ancho: clamp(7.5rem, 16vw, 13rem);      /* una ola completa */
+  --ola-sup: 0px;
+  --ola-inf: 0px;
+  --capa-sup: linear-gradient(transparent, transparent);   /* "sin ola" */
+  --capa-inf: linear-gradient(transparent, transparent);
+
+  -webkit-mask:
+    var(--capa-sup) top center / var(--ola-ancho) var(--ola-alto) repeat-x,
+    linear-gradient(#000, #000) 0 var(--ola-sup) / 100% calc(100% - var(--ola-sup) - var(--ola-inf)) no-repeat,
+    var(--capa-inf) bottom center / var(--ola-ancho) var(--ola-alto) repeat-x;
+  mask:
+    var(--capa-sup) top center / var(--ola-ancho) var(--ola-alto) repeat-x,
+    linear-gradient(#000, #000) 0 var(--ola-sup) / 100% calc(100% - var(--ola-sup) - var(--ola-inf)) no-repeat,
+    var(--capa-inf) bottom center / var(--ola-ancho) var(--ola-alto) repeat-x;
+}
+
+/* El rectángulo de en medio empieza 1px antes de que termine la ola,
+   para que no quede una rayita sin pintar entre las dos capas. */
+.ola-arriba {
+  --ola-sup: calc(var(--ola-alto) - 1px);
+  /* path: empieza a media altura, sube, baja (curvas Q y T) y cierra abajo */
+  --capa-sup: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q40 0 80 10T160 10V20H0Z'/%3E%3C/svg%3E");
+}
+
+.ola-abajo {
+  --ola-inf: calc(var(--ola-alto) - 1px);
+  --capa-inf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160V10Q120 20 80 10T0 10Z'/%3E%3C/svg%3E");
+}
+

@@ -93,11 +93,21 @@
       <div class="portada__contenido contenedor">
         <!-- El logo en grande, a petición del cliente: en celular va arriba del texto
              y en computadora ocupa su propia columna a la derecha (ver pages.css) -->
-        <picture class="portada__logo">
-          <source srcset="assets/img/logo-brisas.webp" type="image/webp">
-          <img src="assets/img/logo-brisas.png" alt="Las Brisas del Güero, restaurante marisquería"
-               width="900" height="486">
-        </picture>
+        <div class="portada__marca">
+          <picture class="portada__logo">
+            <source srcset="assets/img/logo-brisas.webp" type="image/webp">
+            <img src="assets/img/logo-brisas.png" alt="Las Brisas del Güero, restaurante marisquería"
+                 width="900" height="486">
+          </picture>
+          <!-- Etiquetas "pegadas" alrededor del logo. Son adorno (el título y el
+               texto ya dicen lo mismo), por eso aria-hidden: el lector de
+               pantalla no las repite. -->
+          <ul class="etiquetas-portada" aria-hidden="true">
+            <li class="etiquetas-portada__una">¡Sabor!</li>
+            <li class="etiquetas-portada__dos">¡Fresco!</li>
+            <li class="etiquetas-portada__tres">¡Acogedor!</li>
+          </ul>
+        </div>
 
         <p class="etiqueta">Restaurante · Marisquería</p>
         <h1 id="titulo-portada">Mariscos frescos que saben a <span class="acento">casa</span></h1>
@@ -218,7 +228,7 @@
     </section>
 
     <!-- ===================== BUFFET ===================== -->
-    <section class="buffet" aria-labelledby="titulo-buffet" data-seccion-entrada>
+    <section class="buffet ola-arriba ola-abajo" aria-labelledby="titulo-buffet" data-seccion-entrada>
       <div class="buffet__contenido contenedor">
         <div>
           <p class="etiqueta" data-entrada="deco">Fin de semana</p>
@@ -316,7 +326,7 @@
     </section>
 
     <!-- ===================== RESEÑAS ===================== -->
-    <section class="resenas" id="resenas" aria-labelledby="titulo-resenas" data-seccion-entrada>
+    <section class="resenas ola-arriba ola-abajo" id="resenas" aria-labelledby="titulo-resenas" data-seccion-entrada>
       <div class="seccion contenedor">
         <header class="resenas__encabezado">
           <div data-entrada="0">
