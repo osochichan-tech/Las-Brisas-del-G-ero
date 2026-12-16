@@ -57,6 +57,14 @@
   max-width: 38rem;
 }
 
+/* Logo grande de la portada.
+   drop-shadow (y no box-shadow) sigue la forma del logo, no un rectángulo:
+   lo separa de la foto sin que se vea "pegado" encima. */
+.portada__logo img {
+  width: min(78%, 18rem);
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.55));
+}
+
 .portada .etiqueta {
   width: fit-content;        /* su caja mide lo que mide el texto */
   color: #F2CB8A;            /* dorado más claro: aquí cae sobre la parte clara de la foto */
@@ -120,6 +128,7 @@
   }
   .portada__foto { object-position: 70% 50%; }
   .portada__contenido { gap: var(--espacio-5); }
+  .portada__logo img { width: min(60%, 22rem); }
   .portada__texto { font-size: var(--texto-grande); }
   /* Línea divisoria entre la calificación y el horario */
   .portada__confianza li + li {
@@ -128,6 +137,32 @@
   }
 }
 
+
+/* Pantalla ancha: el texto a la izquierda y el logo en su propia columna a la
+   derecha, centrado verticalmente. Con grid decidimos el lugar de cada pieza
+   sin cambiar el orden del HTML (en celular el logo sigue yendo primero). */
+@media (min-width: 64rem) {
+  .portada__contenido {
+    display: grid;
+    grid-template-columns: minmax(0, 38rem) 1fr;
+    column-gap: var(--espacio-7);
+    align-content: center;
+  }
+  .portada__contenido > * {
+    grid-column: 1;
+  }
+  .portada__contenido > .portada__logo {
+    grid-column: 2;
+    grid-row: 1 / span 5;    /* ocupa la altura de los 5 bloques de texto */
+    align-self: center;
+    justify-self: center;
+    max-width: none;
+  }
+  .portada__logo img {
+    width: min(100%, 28rem);
+    filter: drop-shadow(0 24px 48px rgb(0 0 0 / 0.6));
+  }
+}
 
 /* ---------- Lo más pedido: rejilla de 1 → 2 → 4 columnas ---------- */
 
