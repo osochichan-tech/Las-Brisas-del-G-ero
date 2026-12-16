@@ -198,6 +198,57 @@
         </nav>
         <div class="panel-lista" data-panel-lista></div>
       </div>
+
+      <!-- Avisos para lector de pantalla ("Se agregó…", "Se borró…") -->
+      <p class="solo-lector" role="status" data-panel-anuncio></p>
+
+      <!-- Ventana para agregar o editar un platillo (panel-platillos.js) -->
+      <dialog class="dialogo" data-dialogo-platillo aria-labelledby="titulo-dialogo">
+        <form class="dialogo__tarjeta" novalidate>
+          <div>
+            <h2 id="titulo-dialogo" data-titulo-dialogo>Agregar platillo</h2>
+            <p class="dialogo__contexto" data-contexto-dialogo></p>
+          </div>
+
+          <div class="dialogo__campo">
+            <label for="platillo-nombre">Nombre</label>
+            <input class="dialogo__entrada" id="platillo-nombre" type="text" maxlength="80"
+                   autocomplete="off" autofocus>
+          </div>
+
+          <div class="dialogo__campo">
+            <label for="platillo-detalle">Descripción <span class="dialogo__opcional">(opcional)</span></label>
+            <input class="dialogo__entrada" id="platillo-detalle" type="text" maxlength="160"
+                   autocomplete="off" placeholder="Ej. Por pieza, 250 g, con arroz…">
+          </div>
+
+          <fieldset class="dialogo__precios" data-precios-dialogo>
+            <legend>Precio</legend>
+            <p class="dialogo__ayuda" data-ayuda-precios>Si lleva un solo precio, llena solo el primero.</p>
+            <div class="editor__precios" data-lista-precios></div>
+          </fieldset>
+
+          <p class="formulario__mensaje" role="alert" data-mensaje-dialogo></p>
+
+          <div class="dialogo__botones">
+            <button class="boton boton--contorno boton--chico" type="button" data-cancelar>Cancelar</button>
+            <button class="boton boton--coral boton--chico" type="submit" data-guardar-platillo>Guardar</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- Ventana para confirmar antes de borrar -->
+      <dialog class="dialogo" data-dialogo-borrar aria-labelledby="titulo-borrar" aria-describedby="texto-borrar">
+        <div class="dialogo__tarjeta">
+          <h2 id="titulo-borrar">¿Borrar «<span data-nombre-borrar></span>»?</h2>
+          <p id="texto-borrar" class="dialogo__contexto">Ya no aparecerá en la carta. Esto no se puede deshacer.</p>
+          <p class="formulario__mensaje" role="alert" data-mensaje-borrar></p>
+          <div class="dialogo__botones">
+            <button class="boton boton--contorno boton--chico" type="button" data-cancelar autofocus>Cancelar</button>
+            <button class="boton boton--peligro boton--chico" type="button" data-confirmar-borrado>Sí, borrar</button>
+          </div>
+        </div>
+      </dialog>
     </section>
 
     <noscript>

@@ -698,3 +698,282 @@
 @media (prefers-reduced-motion: reduce) {
   .panel-filtros .filtro:active { transform: none; }
 }
+
+
+/* ==========================================================================
+   AGREGAR, EDITAR Y BORRAR PLATILLOS
+   ========================================================================== */
+
+/* Título de categoría con su botón "+ Agregar" a la derecha */
+.editor-categoria__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.editor-categoria__titulo:focus {
+  outline: none;               /* foco puesto por JS tras borrar, no por teclado */
+}
+
+/* Editar · Borrar: botones de texto, más discretos que "Guardar" */
+.editor__mas {
+  display: flex;
+  gap: var(--espacio-1);
+}
+
+.boton-texto {
+  min-height: 2.75rem;         /* 44px para el dedo, aunque se vea pequeño */
+  padding: 0 var(--espacio-3);
+  border: 0;
+  border-radius: var(--radio-pildora);
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  color: var(--color-crema-suave);
+  transition:
+    background-color var(--duracion-hover) ease,
+    color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.boton-texto:active {
+  transform: scale(0.97);
+}
+
+.boton-texto--peligro {
+  color: #FF9B7D;
+}
+
+/* Botón rojo para confirmar el borrado */
+.boton--peligro {
+  background: var(--color-rojo);
+  color: var(--color-crema);
+  font-weight: 700;
+}
+
+@media (min-width: 48rem) {
+  .editor__mas {
+    justify-content: center;
+  }
+}
+
+/* ---------- Animaciones de la lista (solo opacity y transform) ---------- */
+
+/* Destello dorado al agregar o editar: una capa encima que se desvanece */
+.editor {
+  position: relative;
+  isolation: isolate;          /* el destello (z-index: -1) queda detrás del texto, no detrás de la página */
+}
+
+.editor--resaltado::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--espacio-3));
+  z-index: -1;
+  border-radius: var(--radio-chico);
+  background: rgb(227 176 98 / 0.16);
+  opacity: 0;
+  animation: destello 1600ms var(--ease-out);
+  pointer-events: none;
+}
+
+@keyframes destello {
+  0%   { opacity: 0; }
+  12%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* La fila nueva entra subiendo un poco */
+.editor--resaltado {
+  animation: fila-entra 240ms var(--ease-out);
+}
+
+@keyframes fila-entra {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* Al borrar: se desvanece y se encoge apenas */
+.editor--saliendo {
+  animation: fila-sale 180ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes fila-sale {
+  to { opacity: 0; transform: scale(0.98); }
+}
+
+
+/* ---------- Ventanas (<dialog>) ----------
+   Entran con un fundido y subiendo 12px. @starting-style le dice al
+   navegador "desde dónde" animar cuando el elemento aparece; sin él, una
+   ventana que pasa de oculta a visible no tendría un "antes" que animar. */
+.dialogo {
+  /* El navegador centra <dialog> con margin: auto, pero el reinicio de
+     base.css pone margin: 0 a todo. Aquí se lo regresamos. */
+  margin: auto;
+  width: min(30rem, calc(100% - 2 * var(--espacio-4)));
+  max-height: calc(100dvh - 2 * var(--espacio-4));
+  padding: 0;
+  border: 1px solid rgb(246 238 223 / 0.12);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-oceano);
+  color: var(--color-crema);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition:
+    opacity 150ms var(--ease-out),
+    transform 150ms var(--ease-out),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+
+.dialogo[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 220ms;  /* entra un poco más lento de lo que sale */
+}
+
+@starting-style {
+  .dialogo[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+.dialogo::backdrop {
+  background: rgb(5 10 16 / 0.7);
+  opacity: 0;
+  transition:
+    opacity 150ms ease,
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+
+.dialogo[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .dialogo[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.dialogo__tarjeta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* que los campos puedan encogerse (ver .acceso) */
+  gap: var(--espacio-4);
+  padding: var(--espacio-5) var(--espacio-4);
+}
+
+@media (min-width: 30rem) {
+  .dialogo__tarjeta { padding: var(--espacio-5); }
+}
+
+.dialogo h2 {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;     /* nombres largos no rompen la ventana */
+}
+
+.dialogo__contexto {
+  margin-top: var(--espacio-1);
+  font-size: var(--texto-chico);
+  color: var(--color-arena);
+}
+
+.dialogo__campo {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+.dialogo__campo label,
+.dialogo__precios legend {
+  font-size: var(--texto-chico);
+  font-weight: 600;
+}
+
+.dialogo__opcional {
+  font-weight: 400;
+  color: var(--color-arena);
+}
+
+.dialogo__entrada {
+  width: 100%;
+  min-width: 0;                /* un <input> trae ~20 letras de ancho mínimo propio */
+  min-height: 3rem;
+  padding-inline: var(--espacio-4);
+  border: 1.5px solid rgb(246 238 223 / 0.18);
+  border-radius: var(--radio-chico);
+  background: var(--color-abismo);
+  color: var(--color-crema);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.dialogo__entrada::placeholder {
+  color: var(--color-arena);
+  opacity: 0.8;
+}
+
+.dialogo__entrada:focus {
+  outline: none;
+  border-color: var(--color-dorado);
+  box-shadow: 0 0 0 3px rgb(227 176 98 / 0.25);
+}
+
+.dialogo__entrada[aria-invalid="true"] {
+  border-color: var(--color-coral);
+}
+
+.dialogo__precios {
+  display: grid;
+  gap: var(--espacio-2);
+  min-width: 0;                /* un <fieldset> tampoco se encoge solo */
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dialogo__precios legend {
+  padding: 0;
+}
+
+.dialogo__ayuda {
+  font-size: var(--texto-etiqueta);
+  color: var(--color-arena);
+}
+
+.dialogo .formulario__mensaje:empty {
+  display: none;
+}
+
+.dialogo__botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espacio-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton-texto:hover          { background: rgb(246 238 223 / 0.08); color: var(--color-crema); }
+  .boton-texto--peligro:hover { color: #FFB49E; }
+  .boton--peligro:hover       { background: #D9433E; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Solo fundidos: nada sube, baja ni se encoge */
+  .dialogo,
+  .dialogo[open]              { transform: none; }
+  @starting-style {
+    .dialogo[open]            { transform: none; }
+  }
+  .boton-texto:active         { transform: none; }
+  .editor--resaltado          { animation: none; }
+  .editor--saliendo           { animation-name: fila-sale-fundido; }
+}
+
+@keyframes fila-sale-fundido {
+  to { opacity: 0; }
+}

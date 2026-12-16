@@ -1,11 +1,13 @@
 /* ==========================================================================
-   panel-precios.js — Lista de platillos para editar precios
+   panel-precios.js — Lista de platillos: precios, agregar, editar, borrar
    --------------------------------------------------------------------------
    Flujo:
      1. iniciarPanel()    → lee la carta de Supabase (solo de ahí, ver abajo)
      2. dibujarFiltros()  → un botón por grupo, como en la carta pública
      3. dibujarLista()    → cada platillo con sus campos de precio y "Guardar"
      4. guardar()         → revisa lo escrito y lo manda a la base de datos
+     5. agregar / editar / borrar → abren las ventanas de panel-platillos.js
+        y, si se guardó, actualizan la lista sin recargar la página
 
    ¿Por qué aquí no hay respaldo (carta.json), como en la carta pública?
    Porque el respaldo puede tener precios viejos. Mostrarle al dueño un
@@ -15,15 +17,18 @@
 import { cliente } from "./supabase-cliente.js";
 import { armarCarta } from "./datos-carta.js";
 import { validarPrecios } from "./precios.js";
-
-const ESPERA_MAXIMA = 10000;   // ms para guardar; después avisamos
-const SIN_INTERNET = "No se pudo guardar, revisa tu internet e intenta de nuevo.";
+import { enviarCambio } from "./panel-red.js";
+import {
+  abrirFormulario, pedirBorrado, agregarPlatillo, editarPlatillo, borrarPlatillo,
+} from "./panel-platillos.js";
 
 const zona = document.querySelector("[data-panel-carta]");
 const listaFiltros = document.querySelector("[data-panel-filtros]");
 const contenedor = document.querySelector("[data-panel-lista]");
 const mensajeCarga = document.querySelector("[data-panel-mensaje]");
 const encabezado = document.querySelector(".encabezado");
+const anuncio = document.querySelector("[data-panel-anuncio]");
+const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 let iniciado = false;
 let grupoActivo = null;
@@ -136,28 +141,57 @@ function crearCategoria(categoria) {
   seccion.dataset.grupo = categoria.grupo;
   seccion.setAttribute("aria-labelledby", `cat-${categoria.id}`);
 
+  const cabeza = crear("div", "editor-categoria__cabeza");
+  const textos = crear("div");
   const titulo = crear("h2", "editor-categoria__titulo", categoria.nombre);
   titulo.id = `cat-${categoria.id}`;
-  seccion.append(titulo);
-  if (categoria.nota) seccion.append(crear("p", "editor-categoria__nota", categoria.nota));
+  titulo.tabIndex = -1;      // para llevarle el foco después de borrar (ver borrar())
+  textos.append(titulo);
+  if (categoria.nota) textos.append(crear("p", "editor-categoria__nota", categoria.nota));
+
+  const agregar = crear("button", "boton boton--contorno boton--chico editor-categoria__agregar");
+  agregar.type = "button";
+  agregar.dataset.agregar = "";
+  agregar.append(crear("span", "", "+ Agregar"), crear("span", "solo-lector", ` platillo a ${categoria.nombre}`));
+  agregar.addEventListener("click", () => agregar_(categoria, lista));
+  cabeza.append(textos, agregar);
+  seccion.append(cabeza);
 
   const lista = crear("ul", "editor-categoria__lista");
   for (const platillo of categoria.platillos) {
-    lista.append(crearPlatillo(platillo, categoria.tamanos || []));
+    lista.append(crearPlatillo(platillo, categoria));
   }
   seccion.append(lista);
   return seccion;
 }
 
-function crearPlatillo(platillo, tamanos) {
+function crearPlatillo(platillo, categoria) {
+  const tamanos = categoria.tamanos || [];
   const fila = crear("li", "editor");
   fila.dataset.platillo = "";
   fila.dataset.id = platillo.id;
 
   const texto = crear("div", "editor__texto");
-  texto.append(crear("p", "editor__nombre", platillo.nombre));
-  if (platillo.detalle) texto.append(crear("p", "editor__detalle", platillo.detalle));
+  const nombreVisible = crear("p", "editor__nombre");
+  const detalleVisible = crear("p", "editor__detalle");
+  texto.append(nombreVisible, detalleVisible);
   fila.append(texto);
+
+  // El nombre del platillo aparece en varios lugares: el texto visible y
+  // los textos ocultos de cada botón y campo ("Guardar Camarón"...).
+  // Al editar el nombre, pintarNombre() los actualiza todos.
+  const nombresOcultos = [];
+  const oculto = (formato) => {
+    const span = crear("span", "solo-lector");
+    nombresOcultos.push({ span, formato });
+    return span;
+  };
+  function pintarNombre() {
+    nombreVisible.textContent = platillo.nombre;
+    detalleVisible.textContent = platillo.detalle ?? "";
+    detalleVisible.hidden = !platillo.detalle;
+    for (const { span, formato } of nombresOcultos) span.textContent = formato(platillo.nombre);
+  }
 
   // Un campo por tamaño (Chico, Grande...) o uno solo si no hay tamaños.
   // Un platillo de un solo precio en una categoría con tamaños (la botella
@@ -170,7 +204,7 @@ function crearPlatillo(platillo, tamanos) {
     const caja = crear("label", "editor__precio");
     const nombre = crear("span", "editor__tamano", etiqueta);
     // Lo que oye el lector de pantalla: "Chico, Empanada de camarón"
-    nombre.append(crear("span", "solo-lector", `, ${platillo.nombre}`));
+    nombre.append(oculto((n) => `, ${n}`));
 
     const campo = crear("span", "editor__campo");
     campo.append(crear("span", "editor__signo", "$"));
@@ -196,8 +230,22 @@ function crearPlatillo(platillo, tamanos) {
   boton.type = "button";
   boton.dataset.guardar = "";
   const textoBoton = crear("span", "", "Guardar");
-  boton.append(textoBoton, crear("span", "solo-lector", ` ${platillo.nombre}`));
+  boton.append(textoBoton, oculto((n) => ` ${n}`));
   boton.addEventListener("click", () => guardar(fila, platillo.id, boton, textoBoton));
+
+  // Editar (nombre y descripción) y Borrar: botones de texto más discretos
+  const mas = crear("div", "editor__mas");
+  const editar = crear("button", "boton-texto", "Editar");
+  editar.type = "button";
+  editar.dataset.editar = "";
+  editar.append(oculto((n) => ` ${n}`));
+  editar.addEventListener("click", () => editar_(platillo, categoria, pintarNombre, fila));
+  const borrar = crear("button", "boton-texto boton-texto--peligro", "Borrar");
+  borrar.type = "button";
+  borrar.dataset.borrar = "";
+  borrar.append(oculto((n) => ` ${n}`));
+  borrar.addEventListener("click", () => borrar_(platillo, fila));
+  mas.append(editar, borrar);
 
   // role="status": el lector de pantalla lee este texto cuando cambia,
   // sin mover el foco (avisa "Guardado ✓" o el error).
@@ -205,8 +253,9 @@ function crearPlatillo(platillo, tamanos) {
   estado.id = idEstado;
   estado.dataset.estado = "";
   estado.setAttribute("role", "status");
-  acciones.append(boton, estado);
+  acciones.append(boton, mas, estado);
   fila.append(acciones);
+  pintarNombre();
 
   // Al volver a escribir, el aviso anterior ya no aplica
   precios.addEventListener("input", () => {
@@ -269,46 +318,92 @@ function mostrarEstado(estado, texto, tipo) {
  * @returns {Promise<{ok: boolean, mensaje?: string}>}
  */
 export async function guardarPrecios(id, precios) {
-  if (!navigator.onLine) return { ok: false, mensaje: SIN_INTERNET };
-
-  // Si en 10 s no responde, cancelamos (como en datos-carta.js)
-  const control = new AbortController();
-  const temporizador = setTimeout(() => control.abort(), ESPERA_MAXIMA);
-
-  try {
-    // .select() pide que regrese la fila cambiada. Importa por RLS: si la
-    // regla no deja cambiarla, la base de datos NO marca error, solo
-    // cambia 0 filas. Así distinguimos "se guardó" de "no se guardó".
-    const { data, error } = await cliente
-      .from("platillos")
-      .update({ precios })
-      .eq("id", id)
-      .select("id")
-      .abortSignal(control.signal);
-
-    if (error) return { ok: false, mensaje: traducirError(error) };
-    if (!data.length) {
-      return { ok: false, mensaje: "No se guardó: el platillo ya no existe o tu cuenta no tiene permiso. Recarga la página." };
-    }
-    return { ok: true };
-  } finally {
-    clearTimeout(temporizador);
-  }
+  // enviarCambio (panel-red.js) se encarga de: sin internet, tardó
+  // demasiado, sesión expirada y "RLS no dejó cambiar nada".
+  return enviarCambio((signal) =>
+    cliente.from("platillos").update({ precios }).eq("id", id).select("id").abortSignal(signal));
 }
 
-function traducirError(error) {
-  if (error.name === "AbortError" || /abort/i.test(error.message)) {
-    return "Tardó demasiado en responder. Revisa tu internet e intenta de nuevo.";
-  }
-  if (/fetch|network/i.test(error.message)) return SIN_INTERNET;
-  // P0001 = un "raise exception" de nuestras reglas en la base de datos
-  // (ya vienen en español, por ejemplo "Este platillo lleva un solo precio").
-  if (error.code === "P0001") return error.message;
-  if (error.code === "PGRST301" || error.code === "PGRST303") {
-    return "Tu sesión expiró. Vuelve a entrar para guardar.";
-  }
-  console.error(error);
-  return "No se pudo guardar. Intenta de nuevo.";
+
+/* ---------- 5. Agregar, editar y borrar ----------
+   Los nombres llevan "_" al final para no confundirlos con las funciones
+   de la base de datos (agregarPlatillo, etc.), que vienen de otro archivo. */
+
+function agregar_(categoria, lista) {
+  abrirFormulario({
+    titulo: "Agregar platillo",
+    contexto: `En: ${categoria.nombre}`,
+    tamanos: categoria.tamanos?.length ? categoria.tamanos : ["Precio"],
+    alGuardar: async (datos) => {
+      const resultado = await agregarPlatillo(categoria.id, datos);
+      if (resultado.ok) {
+        const fila = crearPlatillo(resultado.platillo, categoria);
+        lista.append(fila);
+        resaltar(fila);
+        anunciar(`Se agregó «${resultado.platillo.nombre}» al final de ${categoria.nombre}.`);
+      }
+      return resultado;
+    },
+  });
+}
+
+function editar_(platillo, categoria, pintarNombre, fila) {
+  abrirFormulario({
+    titulo: "Editar platillo",
+    contexto: `En: ${categoria.nombre}. Los precios se cambian en la lista.`,
+    tamanos: null,
+    inicial: { nombre: platillo.nombre, detalle: platillo.detalle ?? "" },
+    alGuardar: async (datos) => {
+      const resultado = await editarPlatillo(platillo.id, datos);
+      if (resultado.ok) {
+        platillo.nombre = resultado.platillo.nombre;
+        platillo.detalle = resultado.platillo.detalle;
+        pintarNombre();
+        resaltar(fila);
+        anunciar(`Se guardó «${platillo.nombre}».`);
+      }
+      return resultado;
+    },
+  });
+}
+
+function borrar_(platillo, fila) {
+  pedirBorrado(platillo.nombre, async () => {
+    const resultado = await borrarPlatillo(platillo.id);
+    if (resultado.ok) {
+      // El botón "Borrar" va a desaparecer con su fila; si el foco se
+      // quedara ahí, el teclado y el lector de pantalla se perderían.
+      // Lo llevamos al título de la categoría.
+      const titulo = fila.closest(".editor-categoria").querySelector(".editor-categoria__titulo");
+      quitarFila(fila);
+      titulo.focus();
+      anunciar(`Se borró «${platillo.nombre}».`);
+    }
+    return resultado;
+  });
+}
+
+// Un destello dorado que se desvanece: "aquí quedó tu cambio"
+function resaltar(fila) {
+  fila.classList.remove("editor--resaltado");
+  void fila.offsetWidth;   // reinicia la animación si ya estaba
+  fila.classList.add("editor--resaltado");
+  fila.scrollIntoView({ block: "nearest", behavior: movimientoReducido.matches ? "auto" : "smooth" });
+}
+
+// La fila se desvanece y luego se quita
+function quitarFila(fila) {
+  fila.classList.add("editor--saliendo");
+  fila.addEventListener("animationend", () => fila.remove(), { once: true });
+  // Por si la animación no corre (pestaña en segundo plano)
+  setTimeout(() => fila.remove(), 400);
+}
+
+// Lo que se escribe aquí lo lee el lector de pantalla (role="status").
+// Lo vaciamos primero para que repita el aviso aunque sea el mismo texto.
+function anunciar(texto) {
+  anuncio.textContent = "";
+  setTimeout(() => { anuncio.textContent = texto; }, 50);
 }
 
 // Si el dueño intenta salir con precios escritos sin guardar, el navegador

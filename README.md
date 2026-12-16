@@ -66,6 +66,8 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── supabase-cliente.js Conexión con sesión (login y "Recordarme")
 │   ├── admin.js            Panel: iniciar y cerrar sesión
 │   ├── panel-precios.js    Panel: lista de platillos y guardar precios
+│   ├── panel-platillos.js  Panel: agregar, editar y borrar (ventanas <dialog>)
+│   ├── panel-red.js        Panel: manda cambios y traduce los errores
 │   └── precios.js          Revisa los precios escritos (sin centavos, sin $...)
 ├── data/carta.json     Respaldo de la carta, por si Supabase no responde
 ├── supabase/

@@ -129,7 +129,7 @@
 - Usa: `validarPrecios` y `cliente`.
 - Produce: `agregarPlatillo(categoriaId, {nombre, detalle, precios})`, `editarPlatillo(id, {nombre, detalle})` y `borrarPlatillo(id)`, todas `Promise<{ok, mensaje?}>`.
 
-- [ ] **Paso 1:** escribir la prueba:
+- [x] **Paso 1:** escribir la prueba:
   - agregar «Prueba Claude» en Entradas hace que aparezca al final de Entradas en `carta.html`;
   - en una categoría con tamaños, llenar el segundo pero no el primero lo rechaza; llenar solo el primero se acepta;
   - un nombre vacío se rechaza;
@@ -137,13 +137,13 @@
   - borrar pide confirmación con el nombre: al cancelar sigue ahí, al confirmar desaparece.
   
   Al final la carta vuelve a tener 150 platillos.
-- [ ] **Paso 2:** correrla. Esperado: FALLA.
-- [ ] **Paso 3:** implementar:
+- [x] **Paso 2:** correrla. Esperado: FALLA.
+- [x] **Paso 3:** implementar:
   - un `<dialog>` para agregar y editar, con un campo de precio por tamaño;
   - otro `<dialog>` para confirmar el borrado;
   - un platillo nuevo toma `orden` = máximo de su categoría + 1.
-- [ ] **Paso 4:** correr. Esperado: ✓.
-- [ ] **Paso 5:** commit.
+- [x] **Paso 4:** correr. Esperado: ✓.
+- [x] **Paso 5:** commit.
 
 ### Tarea 6: Cierre (seguridad, accesibilidad, README)
 
