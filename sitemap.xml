@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lista de páginas públicas para Google. Se entrega en Search Console.
+     El panel del dueño no va aquí: es privado y lleva "noindex". -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://osochichan-tech.github.io/Las-Brisas-del-G-ero/</loc>
+  </url>
+  <url>
+    <loc>https://osochichan-tech.github.io/Las-Brisas-del-G-ero/carta.html</loc>
+  </url>
+</urlset>

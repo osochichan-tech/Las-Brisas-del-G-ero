@@ -1,0 +1,75 @@
+/* ==========================================================================
+   seo.mjs — Lo que Google (y WhatsApp/Facebook) leen de la página
+   --------------------------------------------------------------------------
+   Corre con:  node pruebas/seo.mjs      (no necesita navegador ni servidor)
+
+   Revisa en el HTML:
+   - dirección "canónica" (cuál es la URL oficial de cada página);
+   - etiquetas Open Graph (la vista previa al compartir el enlace);
+   - datos estructurados JSON-LD (le dicen a Google "esto es un restaurante");
+   - sitemap.xml con las páginas públicas, y el panel fuera de Google.
+   ========================================================================== */
+
+import { readFileSync, existsSync } from "node:fs";
+
+const SITIO = "https://osochichan-tech.github.io/Las-Brisas-del-G-ero/";
+
+let fallas = 0;
+function revisar(condicion, texto) {
+  console.log(`${condicion ? "  ok " : "  MAL"}  ${texto}`);
+  if (!condicion) fallas++;
+}
+
+const leer = (archivo) => readFileSync(new URL(`../${archivo}`, import.meta.url), "utf8");
+const meta = (html, atributo, nombre) =>
+  html.match(new RegExp(`<meta ${atributo}="${nombre}" content="([^"]*)"`))?.[1];
+const canonica = (html) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+
+for (const [archivo, url] of [["index.html", SITIO], ["carta.html", `${SITIO}carta.html`]]) {
+  console.log(`\n${archivo}`);
+  const html = leer(archivo);
+  revisar(canonica(html) === url, `canónica = ${url}`);
+  revisar(meta(html, "property", "og:url") === url, "og:url igual a la canónica");
+  revisar(Boolean(meta(html, "property", "og:title")), "og:title");
+  revisar(Boolean(meta(html, "property", "og:description")), "og:description");
+  revisar(meta(html, "property", "og:type") === "website", "og:type website");
+  revisar(meta(html, "property", "og:locale") === "es_MX", "og:locale es_MX");
+  const imagen = meta(html, "property", "og:image");
+  revisar(imagen?.startsWith(SITIO), "og:image con dirección completa (WhatsApp no entiende rutas relativas)");
+  const local = imagen?.replace(SITIO, "");
+  revisar(Boolean(local) && existsSync(new URL(`../${local}`, import.meta.url)), `la imagen existe (${local})`);
+  revisar(Boolean(meta(html, "property", "og:image:alt")), "la imagen tiene descripción");
+  revisar(meta(html, "name", "twitter:card") === "summary_large_image", "vista previa grande");
+}
+
+console.log("\nDatos de restaurante (JSON-LD) en index.html");
+{
+  const bloque = leer("index.html").match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+  let datos = null;
+  try { datos = JSON.parse(bloque); } catch { /* queda null */ }
+  revisar(datos !== null, "el JSON-LD es JSON válido");
+  revisar(datos?.["@context"] === "https://schema.org" && datos?.["@type"] === "Restaurant", "es un Restaurant de schema.org");
+  revisar(datos?.name === "Las Brisas del Güero", "con el nombre");
+  revisar(datos?.url === SITIO && datos?.menu === `${SITIO}carta.html`, "con la página y la carta");
+  revisar(datos?.telephone === "+52 771 221 1301", "con el teléfono");
+  revisar(JSON.stringify(datos?.openingHoursSpecification ?? "").includes('"opens":"09:00"') &&
+          JSON.stringify(datos?.openingHoursSpecification ?? "").includes('"closes":"19:00"'), "con el horario 9:00 a 19:00");
+  revisar(datos?.openingHoursSpecification?.[0]?.dayOfWeek?.length === 7, "todos los días");
+  revisar(datos?.servesCuisine?.includes("Mariscos"), "cocina: mariscos");
+  revisar(datos?.acceptedPaymentMethod !== undefined || datos?.paymentAccepted?.includes("Efectivo"), "formas de pago");
+}
+
+console.log("\nsitemap.xml y panel");
+{
+  const mapa = existsSync(new URL("../sitemap.xml", import.meta.url)) ? leer("sitemap.xml") : "";
+  revisar(mapa.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), "sitemap.xml existe");
+  revisar(mapa.includes(`<loc>${SITIO}</loc>`) && mapa.includes(`<loc>${SITIO}carta.html</loc>`), "lista inicio y carta");
+  revisar(!mapa.includes("admin"), "NO lista el panel");
+  revisar(leer("admin.html").includes('<meta name="robots" content="noindex, nofollow">'), "el panel le pide a Google no mostrarlo");
+  for (const archivo of ["index.html", "carta.html"]) {
+    revisar(!/<meta name="robots" content="[^"]*noindex/.test(leer(archivo)), `${archivo} sí se deja mostrar`);
+  }
+}
+
+console.log(fallas ? `\n${fallas} revisión(es) fallaron.` : "\nTodo bien.");
+process.exit(fallas ? 1 : 0);

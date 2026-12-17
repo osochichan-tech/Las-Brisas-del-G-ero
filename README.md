@@ -186,6 +186,16 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
 - Con "reducir movimiento" en el sistema, nada se mueve solo: todo aparece
   con un fundido y el buffet se ve completo.
 
+## Google y vista previa al compartir
+
+- `<link rel="canonical">`: la dirección oficial de cada página.
+- Etiquetas **Open Graph**: la tarjeta con foto que sale al mandar el enlace
+  por WhatsApp o Facebook (`assets/img/compartir.jpg`, 1200×630).
+- **JSON-LD** (schema.org `Restaurant`) en el inicio: nombre, teléfono,
+  horario, carta y pagos, para que Google entienda que es un restaurante.
+- `sitemap.xml`: la lista de páginas públicas que se entrega en Google
+  Search Console. El panel lleva `noindex` y no aparece en la lista.
+
 ## Panel del dueño
 
 Los dueños entran a [`admin.html`](https://osochichan-tech.github.io/Las-Brisas-del-G-ero/admin.html)
@@ -254,6 +264,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/pedido-logica.mjs` | La lógica del pedido: sumas, guardado, mensaje y horario (sin navegador) |
 | `node pruebas/pedido.js` | Pedir desde la carta: "+", tamaños, ventana, faltantes, ubicación y WhatsApp |
 | `node pruebas/dinamica.js` | Efectos del inicio, "+ Agregar" en favoritos y "reducir movimiento" |
+| `node pruebas/seo.mjs` | Lo que lee Google: canónica, vista previa al compartir, datos del restaurante y sitemap (sin navegador) |
 | `node pruebas/dinamica-carta.js` | Efectos de la carta, "Antes de pedir" y "reducir movimiento" |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
 | `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
