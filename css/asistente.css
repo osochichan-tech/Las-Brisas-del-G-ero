@@ -1,0 +1,283 @@
+/* ==========================================================================
+   asistente.css — Burbuja y panel del asistente (js/asistente.js)
+   --------------------------------------------------------------------------
+   La burbuja usa la base de .burbuja-flotante (dinamica.css): posición,
+   tamaño, anillo que late, se esconde al bajar en el celular y se sube
+   cuando aparece la barra del pedido. Aquí solo cambia de color.
+   ========================================================================== */
+
+.burbuja-flotante--asistente {
+  border: 0;
+  cursor: pointer;
+  background: var(--color-coral);
+  color: var(--color-texto-boton);
+}
+
+.burbuja-flotante--asistente::before { background: var(--color-coral); }
+
+.burbuja-flotante--asistente circle { fill: currentColor; stroke: none; }
+
+/* Con el panel abierto la burbuja deja de latir: ya tiene la atención */
+.burbuja-flotante--asistente[aria-expanded="true"]::before { animation: none; opacity: 0; }
+
+
+/* ---------- El panel ---------- */
+
+.asistente {
+  /* Mismo "abajo" que la burbuja, más su alto y un respiro */
+  --abajo: calc(var(--espacio-4) + 54px + var(--espacio-3) + env(safe-area-inset-bottom));
+
+  position: fixed;
+  z-index: 8;                         /* encima de la burbuja (7) */
+  right: var(--espacio-3);
+  left: var(--espacio-3);
+  bottom: var(--abajo);
+  display: flex;
+  flex-direction: column;
+  max-height: min(34rem, calc(100dvh - var(--abajo) - var(--espacio-4)));
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-oceano);
+  color: var(--color-crema);
+  border: 1px solid rgb(246 238 223 / 0.12);
+  box-shadow: var(--sombra-tarjeta);
+  overflow: hidden;
+
+  /* Abre desde la burbuja (abajo a la derecha) */
+  transform-origin: bottom right;
+  animation: asistente-abre 220ms var(--ease-out);
+}
+
+.asistente[hidden] { display: none; }
+
+@keyframes asistente-abre {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+
+.con-pedido .asistente {
+  --abajo: calc(var(--espacio-4) + 3.5rem + var(--espacio-3) + 54px + var(--espacio-3) + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 45rem) {
+  .asistente {
+    left: auto;
+    right: var(--espacio-5);
+    width: 23rem;
+    --abajo: calc(var(--espacio-4) + 60px + var(--espacio-3) + env(safe-area-inset-bottom));
+  }
+  .con-pedido .asistente {
+    --abajo: calc(var(--espacio-4) + 3.5rem + var(--espacio-3) + 60px + var(--espacio-3) + env(safe-area-inset-bottom));
+  }
+}
+
+.asistente__cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4) var(--espacio-4) var(--espacio-3);
+  background: linear-gradient(160deg, var(--color-oceano-claro), var(--color-oceano));
+}
+
+.asistente__titulo {
+  font-family: var(--fuente-titulos);
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.asistente__sub {
+  margin-top: 2px;
+  font-size: var(--texto-etiqueta);
+  color: var(--color-crema-suave);
+}
+
+.asistente__cerrar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;                        /* tamaño mínimo para el dedo */
+  height: 44px;
+  margin: -10px -10px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-crema);
+  cursor: pointer;
+}
+
+.asistente__cerrar svg,
+.asistente__enviar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+/* ---------- La plática ---------- */
+
+.asistente__platica {
+  flex: 1;
+  min-height: 6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;       /* al llegar al final no mueve la página */
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) var(--espacio-4);
+}
+
+.asistente__platica:focus-visible {
+  outline: 2px solid var(--color-dorado);
+  outline-offset: -2px;
+}
+
+.asistente__globo {
+  max-width: 85%;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  white-space: pre-line;              /* respeta los saltos de línea de la respuesta */
+  overflow-wrap: anywhere;
+  animation: globo-entra 200ms var(--ease-out);
+}
+
+@keyframes globo-entra {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.asistente__globo--asistente {
+  align-self: flex-start;
+  background: var(--color-abismo);
+  border-bottom-left-radius: 4px;
+}
+
+.asistente__globo--cliente {
+  align-self: flex-end;
+  background: var(--color-coral);
+  color: var(--color-texto-boton);
+  border-bottom-right-radius: 4px;
+}
+
+.asistente__globo a {
+  color: var(--color-dorado);
+  font-weight: 600;
+}
+
+/* Tres puntitos mientras contesta */
+.asistente__escribiendo {
+  display: flex;
+  gap: 4px;
+  padding: 0 var(--espacio-4) var(--espacio-2);
+}
+.asistente__escribiendo[hidden] { display: none; }
+
+.asistente__escribiendo span:not(.solo-lector) {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-arena);
+  animation: punto 1s ease-in-out infinite;
+}
+.asistente__escribiendo span:nth-child(2) { animation-delay: 150ms; }
+.asistente__escribiendo span:nth-child(3) { animation-delay: 300ms; }
+
+@keyframes punto {
+  0%, 100% { opacity: 0.35; transform: translateY(0); }
+  50%      { opacity: 1;    transform: translateY(-3px); }
+}
+
+
+/* ---------- Sugerencias, caja y pie ---------- */
+
+.asistente__sugerencias {
+  display: flex;
+  gap: var(--espacio-2);
+  padding: 0 var(--espacio-4) var(--espacio-2);
+  overflow-x: auto;                   /* en pantallas chicas se deslizan */
+  scrollbar-width: none;
+}
+
+.asistente__sugerencia {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 var(--espacio-3);
+  border: 1px solid rgb(227 176 98 / 0.5);
+  border-radius: var(--radio-pildora);
+  background: transparent;
+  color: var(--color-dorado);
+  font: inherit;
+  font-size: var(--texto-chico);
+  cursor: pointer;
+}
+
+.asistente__sugerencia:disabled { opacity: 0.5; cursor: default; }
+
+.asistente__forma {
+  display: flex;
+  gap: var(--espacio-2);
+  padding: var(--espacio-2) var(--espacio-4);
+  border-top: 1px solid rgb(246 238 223 / 0.1);
+}
+
+.asistente__caja {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--espacio-3);
+  border: 1px solid rgb(246 238 223 / 0.25);
+  border-radius: var(--radio-pildora);
+  background: var(--color-abismo);
+  color: var(--color-crema);
+  font: inherit;
+  font-size: 1rem;                    /* 16px: así el iPhone no hace zoom */
+}
+
+.asistente__caja::placeholder { color: var(--color-arena); }
+
+.asistente__enviar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-coral);
+  color: var(--color-texto-boton);
+  cursor: pointer;
+  transition: transform var(--duracion-presion) var(--ease-out);
+}
+
+.asistente__enviar:active { transform: scale(0.94); }
+.asistente__enviar:disabled { opacity: 0.5; cursor: default; }
+
+.asistente__pie {
+  padding: 0 var(--espacio-4) var(--espacio-3);
+  font-size: var(--texto-etiqueta);
+  color: var(--color-crema-suave);
+}
+
+.asistente__pie a {
+  color: var(--color-dorado);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .asistente__cerrar:hover { background: rgb(246 238 223 / 0.1); }
+  .asistente__sugerencia:hover:not(:disabled) { background: rgb(227 176 98 / 0.12); }
+  .asistente__enviar:hover:not(:disabled) { background: var(--color-coral-hover); }
+}
+
+
+/* ---------- Reducir movimiento ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .asistente,
+  .asistente__globo { animation: none; }
+  .asistente__escribiendo span:not(.solo-lector) { animation: none; opacity: 0.7; }
+  .asistente__enviar { transition: none; }
+}

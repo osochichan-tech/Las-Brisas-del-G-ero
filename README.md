@@ -62,13 +62,15 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── components.css  Encabezado, botones, tarjetas y ventanas (<dialog>)
 │   ├── pages.css       Secciones propias de cada página
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
-│   ├── dinamica.css    Efectos del inicio: burbujas, portal, cinta, WhatsApp flotante
+│   ├── dinamica.css    Efectos del inicio: burbujas, portal, cinta, burbuja flotante
+│   ├── asistente.css   Burbuja y panel del asistente
 │   └── admin.css       Login y panel del dueño
 ├── js/
 │   ├── main.js             Menú (se esconde y se vuelve sólido) y barra de progreso
 │   ├── efectos.js          Efectos compartidos: burbujas, luz, parallax, corrientes
 │   ├── inicio.js           Efectos del inicio y "+ Agregar" en Lo más pedido
 │   ├── carta-efectos.js    Efectos de la carta y la sección "Antes de pedir"
+│   ├── asistente.js        Burbuja del asistente con IA (plática en la página)
 │   ├── carta.js            Dibuja la carta y maneja los filtros
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
@@ -83,6 +85,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ├── data/carta.json     Respaldo de la carta, por si Supabase no responde
 ├── supabase/
 │   ├── migraciones/    SQL de las tablas y reglas de acceso (RLS)
+│   ├── functions/asistente/  Edge Function que habla con Google Gemini
 │   └── generar-semilla.py  Carga inicial de los 150 platillos desde el JSON
 ├── pruebas/            Pruebas de las reglas de acceso, la carta y el pedido
 └── assets/
@@ -179,12 +182,40 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
   (solo con desenfoque, sin moverse, para que un toque al "+" nunca falle) y
   "Antes de pedir": un "plato" que sale girando y regresa con el dibujo del
   aviso que elijas, inspirado en el video de un restaurante.
-- En el celular, el WhatsApp flotante se esconde junto con el menú al bajar,
+- En el celular, la burbuja flotante se esconde junto con el menú al bajar,
   para no tapar los botones "+" de la orilla derecha.
 - Solo se animan `transform`, `opacity` y `filter`, y lo que depende del
   scroll se calcula una vez por cuadro con `requestAnimationFrame`.
 - Con "reducir movimiento" en el sistema, nada se mueve solo: todo aparece
   con un fundido y el buffet se ve completo.
+
+## Asistente con IA
+
+La burbuja de abajo a la derecha abre un asistente que contesta sobre la
+carta, precios, horarios, envío y sucursales. Lo responde **Google Gemini**
+(nivel gratuito) a través de una Edge Function de Supabase.
+
+```
+Página (asistente.js) ──► Edge Function "asistente" ──► Gemini
+                              │ guarda la clave en secreto
+                              │ agrega la carta y las reglas del restaurante
+                              └ limita a 8 preguntas por minuto por persona
+```
+
+- **La clave de Gemini nunca está en el código.** Se guarda en Supabase:
+  *Edge Functions → Secrets → `GEMINI_API_KEY`*. Sin ella, el asistente
+  contesta que escriban por WhatsApp.
+- Solo acepta preguntas desde la página publicada y `localhost:8765` (CORS).
+- Las respuestas se muestran con `textContent`: si llegara HTML, se ve como
+  texto y no se ejecuta (evita XSS).
+- Avisa que no escriban datos personales: en el nivel gratuito, Google puede
+  usar lo que se escribe para mejorar sus productos.
+- Sin JavaScript, la burbuja es el enlace de WhatsApp de siempre.
+
+Al enviar un pedido, la ventana avisa: *"Cuando lo envíes en WhatsApp, en un
+momento te atendemos para confirmar tu pedido y el total."* La respuesta
+automática **dentro de WhatsApp** se configura en WhatsApp Business
+(mensaje de bienvenida y de ausencia), no en la página.
 
 ## Panel del dueño
 
@@ -255,6 +286,8 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/pedido.js` | Pedir desde la carta: "+", tamaños, ventana, faltantes, ubicación y WhatsApp |
 | `node pruebas/dinamica.js` | Efectos del inicio, "+ Agregar" en favoritos y "reducir movimiento" |
 | `node pruebas/dinamica-carta.js` | Efectos de la carta, "Antes de pedir" y "reducir movimiento" |
+| `node pruebas/asistente-funcion.mjs` | La Edge Function del asistente, con Gemini simulado (sin navegador) |
+| `node pruebas/asistente.js` | La burbuja del asistente: abrir, preguntar, errores, XSS, celular |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
 | `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
 | `node pruebas/admin-platillos.js` | Agregar, editar y borrar platillos |

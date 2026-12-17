@@ -484,9 +484,9 @@
 }
 
 
-/* ---------- WhatsApp flotante ---------- */
+/* ---------- Burbuja flotante (WhatsApp sin JS; el asistente con JS) ---------- */
 
-.whatsapp-flotante {
+.burbuja-flotante {
   position: fixed;
   z-index: 7;                 /* encima de la barra del pedido (6) */
   right: var(--espacio-4);
@@ -509,14 +509,14 @@
 /* En el celular, los "+" de la carta y "+ Agregar" están en la orilla
    derecha, justo donde va este botón. Por eso se esconde junto con el menú
    al bajar (main.js pone "encabezado-oculto") y regresa al subir. */
-.encabezado-oculto .whatsapp-flotante {
+.encabezado-oculto .burbuja-flotante {
   transform: translateY(calc(100% + 2rem));
   opacity: 0;
   visibility: hidden;
 }
 
 /* Anillo que sale del botón y se desvanece */
-.whatsapp-flotante::before {
+.burbuja-flotante::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -531,7 +531,7 @@
   to   { transform: scale(1.7); opacity: 0; }
 }
 
-.whatsapp-flotante svg {
+.burbuja-flotante svg {
   width: 28px;
   height: 28px;
   fill: none;
@@ -540,19 +540,19 @@
   stroke-linejoin: round;
 }
 
-.whatsapp-flotante:active { transform: scale(0.97); }
+.burbuja-flotante:active { transform: scale(0.97); }
 
 /* Con la barra del pedido abajo, el botón se sube para no taparla */
-.con-pedido .whatsapp-flotante {
+.con-pedido .burbuja-flotante {
   bottom: calc(var(--espacio-4) + 3.5rem + var(--espacio-3) + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 45rem) {
-  .whatsapp-flotante { width: 60px; height: 60px; right: var(--espacio-5); }
+  .burbuja-flotante { width: 60px; height: 60px; right: var(--espacio-5); }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .whatsapp-flotante:hover { transform: scale(1.06); }
+  .burbuja-flotante:hover { transform: scale(1.06); }
 }
 
 
@@ -578,13 +578,13 @@
   .buffet__remolino,
   .precio-brillo,
   .cierre__brillo,
-  .whatsapp-flotante::before,
+  .burbuja-flotante::before,
   .sucursal:hover .sucursal__icono { animation: none; }
 
   .boton--destello::before,
-  .whatsapp-flotante::before { display: none; }
+  .burbuja-flotante::before { display: none; }
 
-  .encabezado-oculto .whatsapp-flotante { transform: none; }   /* solo se desvanece */
+  .encabezado-oculto .burbuja-flotante { transform: none; }   /* solo se desvanece */
 
   .buffet--portal { clip-path: none; }
 

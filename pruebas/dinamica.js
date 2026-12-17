@@ -101,8 +101,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(ocultos === 0, `   todo apareció al bajar (${ocultos} sin aparecer)`);
   const score = await p.locator(".calificacion__numero").textContent();
   revisar(score.trim() === "4.3", `   la calificación de reseñas cuenta hasta 4.3 (${score.trim()})`);
-  const fab = p.locator("a.whatsapp-flotante");
-  revisar(await fab.count() === 1 && (await fab.getAttribute("href")).startsWith("https://wa.me/527712211301") && Boolean(await fab.getAttribute("aria-label")), "   botón flotante de WhatsApp con nombre");
+  const fab = p.locator(".burbuja-flotante");
+  revisar(await fab.count() === 1 && (await fab.getAttribute("aria-label")) === "Abrir el asistente", "   burbuja flotante del asistente con nombre");
   revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
   await ctx.close();
 
@@ -132,8 +132,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   const yAhora = await p.evaluate(() => scrollY);
   for (let y = yAhora; y >= yAhora - 300; y -= 100) { await bajarA(p, y); await p.waitForTimeout(40); }
   await p.waitForTimeout(500);
-  revisar(await p.locator("a.whatsapp-flotante").evaluate((f) => getComputedStyle(f).visibility === "visible"), "   al subir, el WhatsApp flotante regresa");
-  const fabArriba = await p.evaluate(() => document.querySelector(".whatsapp-flotante").getBoundingClientRect().bottom <= document.querySelector("[data-barra-pedido]").getBoundingClientRect().top);
+  revisar(await p.locator(".burbuja-flotante").evaluate((f) => getComputedStyle(f).visibility === "visible"), "   al subir, el WhatsApp flotante regresa");
+  const fabArriba = await p.evaluate(() => document.querySelector(".burbuja-flotante").getBoundingClientRect().bottom <= document.querySelector("[data-barra-pedido]").getBoundingClientRect().top);
   revisar(fabArriba, "   el WhatsApp flotante se sube para no encimarse con la barra");
   await barra.click();
   await p.waitForURL(/carta\.html/);
@@ -166,7 +166,7 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(pista === "none", `   la cinta no se mueve (${pista})`);
   const recorte = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).clipPath);
   revisar(recorte === "none", `   el buffet se ve completo sin portal (${recorte})`);
-  const anillo = await p.locator(".whatsapp-flotante").evaluate((a) => getComputedStyle(a, "::before").animationName);
+  const anillo = await p.locator(".burbuja-flotante").evaluate((a) => getComputedStyle(a, "::before").animationName);
   revisar(anillo === "none", `   el WhatsApp flotante no pulsa (${anillo})`);
   revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
   await ctx.close();

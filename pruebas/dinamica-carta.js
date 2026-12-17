@@ -111,7 +111,7 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   revisar(await avisos.locator(".avisos__plato .avisos__icono").count() === 3, "   un dibujo por aviso");
 
   console.log("4. WhatsApp flotante");
-  const fab = p.locator("a.whatsapp-flotante");
+  const fab = p.locator(".burbuja-flotante");
   revisar(await fab.count() === 1 && Boolean(await fab.getAttribute("aria-label")), "   botón flotante con nombre");
   await bajarA(p, 0);
   await p.locator(".categoria").first().getByRole("button").first().click();
@@ -119,14 +119,14 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   if (await tamano.isVisible()) await tamano.locator("[data-confirmar-tamano], button[type='submit']").first().click();
   await p.locator("[data-barra-pedido]").waitFor({ state: "visible" });
   await p.waitForTimeout(400);
-  const fabArriba = await p.evaluate(() => document.querySelector(".whatsapp-flotante").getBoundingClientRect().bottom <= document.querySelector("[data-barra-pedido]").getBoundingClientRect().top);
+  const fabArriba = await p.evaluate(() => document.querySelector(".burbuja-flotante").getBoundingClientRect().bottom <= document.querySelector("[data-barra-pedido]").getBoundingClientRect().top);
   revisar(fabArriba, "   se sube para no encimarse con la barra del pedido");
   revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
   await ctx.close();
 
   console.log("4b. En el celular, el WhatsApp flotante no tapa los «+»");
   ({ ctx, p, errores } = await abrirCarta(navegador, { viewport: { width: 390, height: 844 } }));
-  const fabCel = p.locator("a.whatsapp-flotante");
+  const fabCel = p.locator(".burbuja-flotante");
   const fabVisible = () => fabCel.evaluate((f) => getComputedStyle(f).visibility === "visible");
   // Bajamos poco a poco, como un dedo: así main.js nota la dirección
   for (let y = 0; y <= 1500; y += 150) { await bajarA(p, y); await p.waitForTimeout(40); }
