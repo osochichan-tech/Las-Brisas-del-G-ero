@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/pedido.css">
 
   <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
 
@@ -149,5 +150,43 @@
       <p>© 2026 Las Brisas del Güero</p>
     </div>
   </footer>
+  <!-- ===================== PEDIDO =====================
+       Lo maneja js/pedido-vista.js. Empieza oculto: aparece al agregar
+       el primer platillo. -->
+
+  <!-- Aviso solo para lector de pantalla: "Se agregó Empanada de camarón" -->
+  <p class="solo-lector" role="status" data-anuncio-pedido></p>
+
+  <button class="barra-pedido" type="button" data-barra-pedido hidden>
+    <span class="barra-pedido__texto">Ver mi pedido</span>
+    <span class="barra-pedido__cuenta" data-barra-cuenta></span>
+  </button>
+
+  <!-- Ventana para escoger tamaño y cantidad (cócteles, aguas...) -->
+  <dialog class="dialogo" data-dialogo-tamano aria-labelledby="titulo-tamano">
+    <form class="dialogo__tarjeta">
+      <div>
+        <h2 id="titulo-tamano" data-titulo-tamano></h2>
+        <p class="dialogo__contexto" data-contexto-tamano></p>
+      </div>
+
+      <fieldset class="dialogo__precios">
+        <legend>Tamaño</legend>
+        <div class="opciones-tamano" data-opciones-tamano></div>
+      </fieldset>
+
+      <div class="cantidad" role="group" aria-labelledby="etiqueta-cantidad">
+        <span class="cantidad__etiqueta" id="etiqueta-cantidad">Cantidad</span>
+        <button class="cantidad__boton" type="button" data-menos aria-label="Menos uno"><span aria-hidden="true">−</span></button>
+        <output class="cantidad__numero" data-cantidad aria-live="polite">1</output>
+        <button class="cantidad__boton" type="button" data-mas aria-label="Uno más"><span aria-hidden="true">+</span></button>
+      </div>
+
+      <div class="dialogo__botones">
+        <button class="boton-texto" type="button" data-cancelar>Cancelar</button>
+        <button class="boton boton--coral" type="submit" data-confirmar-tamano>Agregar</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

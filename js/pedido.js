@@ -19,10 +19,17 @@ const CIERRA = 19; // 7:00 pm (a las 19:00 ya está cerrado)
 
 /** Identifica una línea del pedido: mismo platillo + mismo tamaño = misma línea.
  *  Con Supabase usamos el id; el respaldo (data/carta.json) no trae ids,
- *  así que ahí usamos el nombre. */
-export function claveDe(platillo, tamano) {
-  const base = platillo.id != null ? `id:${platillo.id}` : `nombre:${platillo.nombre}`;
+ *  así que ahí usamos categoría + nombre ("Camarón" hay en 5 categorías). */
+export function claveDe(platillo, tamano, categoria) {
+  const base = platillo.id != null
+    ? `id:${platillo.id}`
+    : `nombre:${categoria?.id ? `${categoria.id}/` : ""}${platillo.nombre}`;
   return `${base}|${tamano ?? ""}`;
+}
+
+/** Nombre que lee la cocina: "Cócteles · Camarón" y no solo "Camarón". */
+export function nombreDe(platillo, categoria) {
+  return categoria?.nombre ? `${categoria.nombre} · ${platillo.nombre}` : platillo.nombre;
 }
 
 export function pedidoVacio() {
@@ -109,16 +116,15 @@ export function cuenta(pedido) {
 
 export function sincronizar(pedido, carta) {
   const lineas = pedido.lineas.map((linea) => {
-    const [base, tamano] = linea.clave.split("|");
+    const tamano = linea.clave.split("|")[1] || null;
     for (const categoria of carta.categorias) {
-      const platillo = categoria.platillos.find((p) =>
-        base.startsWith("id:") ? `id:${p.id}` === base : `nombre:${p.nombre}` === base);
+      const platillo = categoria.platillos.find((p) => claveDe(p, tamano, categoria) === linea.clave);
       if (!platillo) continue;
       const indice = tamano && categoria.tamanos ? categoria.tamanos.indexOf(tamano) : 0;
       const precio = platillo.precios[indice];
       if (precio == null) break; // ese tamaño ya no existe
       const { noDisponible, ...resto } = linea;
-      return { ...resto, nombre: platillo.nombre, precio };
+      return { ...resto, nombre: nombreDe(platillo, categoria), precio };
     }
     return { ...linea, noDisponible: true };
   });

@@ -14,6 +14,7 @@
 
 // Se carga como módulo (type="module"): ver la nota al inicio de main.js.
 import { cargarCarta } from "./datos-carta.js";
+import { iniciarPedido, pedirAgregar } from "./pedido-vista.js";
 
 const DURACION_FUNDIDO = 150; // ms; igual que en .carta__categorias (pages.css)
 
@@ -71,6 +72,7 @@ async function iniciarCarta() {
   dibujarCategorias();
   actualizarResumen();
   contenedor.removeAttribute("aria-busy");
+  iniciarPedido(carta);   // recupera el pedido guardado y muestra la barra
   irAlAncla();
 }
 
@@ -233,14 +235,15 @@ function crearCategoria(categoria) {
 
   const lista = crear("ul", "categoria__platillos");
   for (const platillo of categoria.platillos) {
-    lista.append(crearPlatillo(platillo, tamanos));
+    lista.append(crearPlatillo(platillo, categoria));
   }
   seccion.append(lista);
 
   return seccion;
 }
 
-function crearPlatillo(platillo, tamanos) {
+function crearPlatillo(platillo, categoria) {
+  const tamanos = categoria.tamanos || [];
   const fila = crear("li", "renglon");
 
   const texto = crear("div", "renglon__texto");
@@ -250,13 +253,28 @@ function crearPlatillo(platillo, tamanos) {
   }
   fila.append(texto);
 
+  // Precios y "+" van juntos: si el nombre no cabe al lado, bajan juntos
+  // a un segundo renglón en vez de encimarse con el nombre.
+  const precios = crear("div", "renglon__precios");
   platillo.precios.forEach((precio, i) => {
     const celda = crear("span", "renglon__precio");
     // Texto oculto para lector de pantalla: "Chico $105", "Mediano $135"...
     if (tamanos[i]) celda.append(crear("span", "solo-lector", `${tamanos[i]} `));
     celda.append(formatoPrecio.format(precio));
-    fila.append(celda);
+    precios.append(celda);
   });
+
+  // Botón "+" para agregar al pedido. El nombre accesible incluye la
+  // categoría porque "Camarón" aparece en cinco categorías distintas.
+  const agregar = crear("button", "renglon__agregar");
+  agregar.type = "button";
+  agregar.dataset.agregarPlatillo = "";
+  agregar.setAttribute("aria-label", `Agregar ${platillo.nombre}, ${categoria.nombre}`);
+  agregar.append(crear("span", "", "+"));
+  agregar.firstChild.setAttribute("aria-hidden", "true");
+  agregar.addEventListener("click", () => pedirAgregar(platillo, categoria, agregar));
+  precios.append(agregar);
+  fila.append(precios);
 
   return fila;
 }

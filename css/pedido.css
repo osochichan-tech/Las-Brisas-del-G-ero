@@ -1,0 +1,237 @@
+/* ==========================================================================
+   pedido.css — Pedir desde la carta
+   --------------------------------------------------------------------------
+   El botón "+" de cada platillo, la ventana de tamaño y la barra de abajo.
+   La ventana en sí (.dialogo) viene de components.css, igual que en el panel.
+   ========================================================================== */
+
+/* ---------- Botón "+" ---------- */
+
+.renglon__agregar {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;          /* el renglón alinea por la línea de texto; el botón va al centro */
+  display: grid;
+  place-items: center;
+  width: 2.25rem;              /* 36px se ven… */
+  height: 2.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-coral);
+  color: var(--color-texto-boton);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+/* …pero se tocan 44px: un borde invisible agranda el área para el dedo */
+.renglon__agregar::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+  border-radius: 50%;
+}
+
+.renglon__agregar:active {
+  transform: scale(0.97);
+}
+
+/* Los encabezados Chico / Mediano / Grande se recorren lo que mide el "+"
+   (2.25rem + el hueco de 0.625rem) para seguir encima de su precio */
+.categoria__tamanos {
+  padding-right: 2.875rem;
+}
+
+/* Nombre a la izquierda; precios + "+" a la derecha. Si el nombre necesita
+   menos de 7rem de espacio, los precios bajan a otro renglón (flex-wrap)
+   y se quedan a la derecha (margin-left: auto), bajo CHICO / MEDIANO / GRANDE. */
+.renglon {
+  flex-wrap: wrap;
+  row-gap: var(--espacio-1);
+}
+
+.renglon__texto {
+  flex: 1 1 7rem;
+}
+
+.renglon__precios {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-left: auto;
+}
+
+/* En pantallas muy angostas (320px) todo se acerca un poco para que
+   tres precios y el "+" quepan en un renglón */
+@media (max-width: 22rem) {
+  .categoria { padding-inline: 1.125rem; }
+  .renglon__precios,
+  .categoria__tamanos { gap: 0.5rem; }
+  .renglon__precio,
+  .categoria__tamanos span { min-width: 3.125rem; width: 3.125rem; }
+  .categoria__tamanos { padding-right: 2.75rem; }
+}
+
+
+/* ---------- Ventana de tamaño ---------- */
+
+.opciones-tamano {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+/* Cada tamaño es una fila grande y fácil de tocar */
+.opcion-tamano {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 3rem;
+  padding-inline: var(--espacio-4);
+  border: 1.5px solid rgb(246 238 223 / 0.18);
+  border-radius: var(--radio-chico);
+  background: var(--color-abismo);
+  cursor: pointer;
+  transition: border-color var(--duracion-hover) ease;
+}
+
+.opcion-tamano:has(:checked) {
+  border-color: var(--color-dorado);
+}
+
+.opcion-tamano input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-dorado);
+}
+
+.opcion-tamano__precio {
+  margin-left: auto;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cantidad: − 1 + */
+.cantidad {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.cantidad__etiqueta {
+  margin-right: auto;
+  font-size: var(--texto-chico);
+  font-weight: 600;
+}
+
+.cantidad__boton {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;              /* 44px */
+  height: 2.75rem;
+  border: 1.5px solid rgb(246 238 223 / 0.25);
+  border-radius: 50%;
+  color: var(--color-crema);
+  font-size: 1.25rem;
+  font-weight: 700;
+  transition:
+    background-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.cantidad__boton:active {
+  transform: scale(0.97);
+}
+
+.cantidad__numero {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ---------- Barra de abajo ---------- */
+
+.barra-pedido {
+  position: fixed;
+  z-index: 6;                  /* encima del menú (5) y los filtros (4) */
+  inset-inline: 0;
+  bottom: calc(var(--espacio-4) + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  width: min(30rem, calc(100% - 2 * var(--espacio-4)));
+  min-height: 3.5rem;
+  margin-inline: auto;
+  padding-inline: var(--espacio-5);
+  border: 1px solid rgb(246 238 223 / 0.14);
+  border-radius: var(--radio-pildora);
+  background: var(--color-abismo);
+  color: var(--color-crema);
+  box-shadow: 0 12px 32px rgb(11 22 34 / 0.35);
+  font-weight: 700;
+  transition:
+    background-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.barra-pedido:active {
+  transform: scale(0.97);
+}
+
+.barra-pedido__cuenta {
+  color: var(--color-dorado);
+  font-variant-numeric: tabular-nums;
+}
+
+/* La primera vez que aparece, sube desde abajo */
+.barra-pedido--entra {
+  animation: barra-entra 300ms var(--ease-out);
+}
+
+@keyframes barra-entra {
+  from { transform: translateY(calc(100% + 2rem)); }
+}
+
+/* Al agregar, el contador "rebota" para confirmar que sí se sumó */
+.barra-pedido__cuenta--rebota {
+  display: inline-block;       /* transform no aplica a elementos en línea */
+  animation: cuenta-rebota 260ms var(--ease-out);
+}
+
+@keyframes cuenta-rebota {
+  40% { transform: scale(1.12); }
+}
+
+/* Que la barra no tape lo último de la página (el pie) */
+.con-pedido .pie__fila {
+  padding-bottom: calc(var(--espacio-6) + 4.5rem + env(safe-area-inset-bottom));
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+  .renglon__agregar:hover { background: var(--color-coral-hover); }
+  .cantidad__boton:hover  { background: rgb(246 238 223 / 0.1); }
+  .opcion-tamano:hover    { border-color: rgb(246 238 223 / 0.4); }
+  .opcion-tamano:has(:checked):hover { border-color: var(--color-dorado); }
+  .barra-pedido:hover     { background: var(--color-oceano); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .renglon__agregar:active,
+  .cantidad__boton:active,
+  .barra-pedido:active { transform: none; }
+  .barra-pedido--entra { animation: barra-aparece 200ms ease; }
+  .barra-pedido__cuenta--rebota { animation: none; }
+}
+
+@keyframes barra-aparece {
+  from { opacity: 0; }
+}

@@ -8,7 +8,7 @@
    ============================================================= */
 
 import {
-  claveDe, pedidoVacio, cargarPedido, guardarPedido, agregar, cambiarCantidad,
+  claveDe, nombreDe, pedidoVacio, cargarPedido, guardarPedido, agregar, cambiarCantidad,
   quitar, ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, armarMensaje,
   enlaceWhatsApp, estaAbierto,
 } from "../js/pedido.js";
@@ -35,6 +35,10 @@ const EMPANADA = { clave: claveDe({ nombre: "Empanada de camarón" }, null), nom
 console.log("1. Claves");
 revisar(claveDe({ id: 12, nombre: "X" }, "Mediano") === "id:12|Mediano", '   con id: "id:12|Mediano"');
 revisar(claveDe({ nombre: "Empanada de camarón" }, null) === "nombre:Empanada de camarón|", "   sin id (respaldo): por nombre");
+// "Camarón" existe en Cremas, Aguachiles, Cócteles, Tacos y Caldos: sin la categoría chocarían
+revisar(claveDe({ nombre: "Camarón" }, null, { id: "tacos" }) !== claveDe({ nombre: "Camarón" }, null, { id: "caldos" }), "   sin id: la categoría separa platillos con el mismo nombre");
+revisar(nombreDe({ nombre: "Camarón" }, { nombre: "Cócteles" }) === "Cócteles · Camarón", '   nombre para la cocina: "Cócteles · Camarón"');
+revisar(nombreDe({ nombre: "Camarón" }) === "Camarón", "   sin categoría: solo el nombre");
 
 console.log("2. Agregar, cantidades, quitar, notas");
 let p = agregar(agregar(pedidoVacio(), EMPANADA), EMPANADA);
@@ -70,6 +74,12 @@ revisar(sinc.lineas[1].noDisponible === true, '   marca "ya no está en la carta
 revisar(cuenta(sinc).subtotal === 52, "   y no lo cuenta");
 const cartaConIds = { categorias: [{ tamanos: ["Chico", "Mediano", "Grande"], platillos: [{ id: 30, nombre: "Cóctel de camarón", precios: [105, 140, 175] }] }] };
 revisar(sincronizar(agregar(pedidoVacio(), COCTEL), cartaConIds).lineas[0].precio === 140, "   con ids y tamaño: toma el precio de ese tamaño");
+const cartaRespaldo = { categorias: [
+  { id: "cremas", nombre: "Cremas", platillos: [{ nombre: "Camarón", precios: [95] }] },
+  { id: "tacos", nombre: "Tacos", platillos: [{ nombre: "Camarón", precios: [45] }] }] };
+const taco = { clave: claveDe({ nombre: "Camarón" }, null, { id: "tacos" }), nombre: "Tacos · Camarón", tamano: null, precio: 40 };
+const sTaco = sincronizar(agregar(pedidoVacio(), taco), cartaRespaldo).lineas[0];
+revisar(sTaco.precio === 45 && sTaco.nombre === "Tacos · Camarón", `   respaldo: encuentra el de su categoría (${sTaco.nombre} $${sTaco.precio})`);
 
 console.log("5. Revisar antes de enviar");
 const completo = (cambios = {}) => {
