@@ -22,7 +22,8 @@ const CLAVE_PUBLICA = Deno.env.get("SUPABASE_ANON_KEY") || "sb_publishable_lFCvh
 const MODELO = Deno.env.get("GEMINI_MODELO") ?? "gemini-3.5-flash-lite";
 
 const ORIGENES = [
-  "https://osochichan-tech.github.io",   // la página publicada
+  "https://las-brisas-del-g-ero.pages.dev", // la página publicada (Cloudflare)
+  "https://osochichan-tech.github.io",       // copia anterior en GitHub Pages
   "http://localhost:8765",               // pruebas en la compu
 ];
 
