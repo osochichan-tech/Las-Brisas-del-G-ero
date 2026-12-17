@@ -47,9 +47,14 @@ export function pedidoVacio() {
    datos viejos o rotos. En cualquiera de esos casos empezamos un pedido
    vacío en lugar de romper la página. */
 
-export function cargarPedido(almacen = globalThis.localStorage) {
+// Ojo: con las cookies bloqueadas, solo LEER globalThis.localStorage ya lanza
+// un error. Por eso no va como valor por defecto del parámetro (eso corre
+// fuera del try): se lee aquí adentro.
+const almacenDelNavegador = () => globalThis.localStorage;
+
+export function cargarPedido(almacen) {
   try {
-    const datos = JSON.parse(almacen.getItem(CLAVE_ALMACEN));
+    const datos = JSON.parse((almacen ?? almacenDelNavegador()).getItem(CLAVE_ALMACEN));
     if (!datos || datos.version !== VERSION || !Array.isArray(datos.lineas)) return pedidoVacio();
     return { lineas: datos.lineas, entrega: { ...pedidoVacio().entrega, ...datos.entrega } };
   } catch {
@@ -57,9 +62,9 @@ export function cargarPedido(almacen = globalThis.localStorage) {
   }
 }
 
-export function guardarPedido(pedido, almacen = globalThis.localStorage) {
+export function guardarPedido(pedido, almacen) {
   try {
-    almacen.setItem(CLAVE_ALMACEN, JSON.stringify({ version: VERSION, ...pedido }));
+    (almacen ?? almacenDelNavegador()).setItem(CLAVE_ALMACEN, JSON.stringify({ version: VERSION, ...pedido }));
   } catch {
     // Sin almacén el pedido sigue funcionando en memoria mientras la página esté abierta.
   }

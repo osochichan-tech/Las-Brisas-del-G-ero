@@ -285,6 +285,24 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
   revisar(Boolean(await pg.evaluate(() => window.__abierto)), "   y se puede enviar igual");
   await ctx.close();
 
+  console.log("16. Cookies bloqueadas (leer localStorage lanza error)");
+  const ctxBloq = await navegador.newContext({ viewport: { width: 390, height: 844 } });
+  const pb = await ctxBloq.newPage();
+  const errsB = [];
+  pb.on("pageerror", (e) => errsB.push(e.message));
+  await pb.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); } });
+  });
+  await pb.goto(URL_CARTA);
+  const cargo = await pb.waitForSelector("[data-carta][data-origen]", { timeout: 15000 }).then(() => true, () => false);
+  revisar(cargo && (await pb.locator(".renglon").count()) === 150, "   la carta se ve completa");
+  if (cargo) {
+    await mas(pb, "entradas", "Empanada de camarón").click();
+    revisar((await textoBarra(pb)) === "1 platillo · $48", "   y se puede pedir (el pedido vive en memoria)");
+  }
+  revisar(errsB.length === 0, `   sin errores de JavaScript ${errsB.join(" | ")}`);
+  await ctxBloq.close();
+
   await navegador.close();
   console.log(fallas ? `\n${fallas} prueba(s) fallaron` : "\nTodo bien");
   process.exit(fallas ? 1 : 0);

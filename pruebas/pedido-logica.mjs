@@ -64,6 +64,13 @@ const bloqueado = { getItem() { throw new Error("bloqueado"); }, setItem() { thr
 let lanzo = false;
 try { cargarPedido(bloqueado); guardarPedido(p, bloqueado); } catch { lanzo = true; }
 revisar(!lanzo && JSON.stringify(cargarPedido(bloqueado)) === VACIO, "   almacén bloqueado (modo privado) → sin error");
+// Con las cookies bloqueadas, solo LEER window.localStorage ya lanza un error
+const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+Object.defineProperty(globalThis, "localStorage", { configurable: true, get() { throw new Error("SecurityError"); } });
+let lanzoAlLeer = false, cargado;
+try { cargado = cargarPedido(); guardarPedido(p); } catch { lanzoAlLeer = true; }
+if (original) Object.defineProperty(globalThis, "localStorage", original); else delete globalThis.localStorage;
+revisar(!lanzoAlLeer && JSON.stringify(cargado) === VACIO, "   cookies bloqueadas (leer localStorage lanza error) → sin error");
 
 console.log("4. Sincronizar con la carta actual");
 const carta = { categorias: [{ tamanos: undefined, platillos: [{ nombre: "Empanada de camarón", precios: [52] }] }] };
