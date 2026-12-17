@@ -58,6 +58,7 @@ function cambiar(nuevo, { animar = true } = {}) {
 export function pedirAgregar(platillo, categoria, boton) {
   if (platillo.precios.length === 1) {
     sumar(platillo, categoria, null, platillo.precios[0], 1);
+    marcarAgregado(boton);
     return;
   }
   abrirTamano(platillo, categoria, boton);
@@ -67,6 +68,14 @@ function sumar(platillo, categoria, tamano, precio, cantidad) {
   const linea = { clave: claveDe(platillo, tamano, categoria), nombre: nombreDe(platillo, categoria), tamano, precio };
   cambiar(agregar(pedido, linea, cantidad));
   anunciar(`Se agregó ${platillo.nombre}${tamano ? ` (${tamano})` : ""}`);
+}
+
+// El "+" se vuelve "✓" dorado un segundo: confirma sin tener que mirar la barra
+const tiemposHecho = new WeakMap();
+function marcarAgregado(boton) {
+  boton.classList.add("renglon__agregar--hecho");
+  clearTimeout(tiemposHecho.get(boton));
+  tiemposHecho.set(boton, setTimeout(() => boton.classList.remove("renglon__agregar--hecho"), 1000));
 }
 
 // role="status": el lector de pantalla lo lee sin mover el foco.
@@ -132,6 +141,7 @@ formaTamano.addEventListener("submit", (evento) => {
   const { platillo, categoria, cantidad } = enVentana;
   const i = indiceElegido();
   sumar(platillo, categoria, categoria.tamanos?.[i] ?? null, platillo.precios[i], cantidad);
+  marcarAgregado(enVentana.boton);
   dialogoTamano.close();
 });
 

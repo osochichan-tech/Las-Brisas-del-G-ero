@@ -270,13 +270,31 @@ function crearPlatillo(platillo, categoria) {
   agregar.type = "button";
   agregar.dataset.agregarPlatillo = "";
   agregar.setAttribute("aria-label", `Agregar ${platillo.nombre}, ${categoria.nombre}`);
-  agregar.append(crear("span", "", "+"));
-  agregar.firstChild.setAttribute("aria-hidden", "true");
+  // Dos íconos encimados: "+" y "✓". El CSS muestra la palomita un
+  // momento cuando el platillo se agrega (clase renglon__agregar--hecho).
+  agregar.append(
+    icono("M12 5v14M5 12h14", "renglon__icono renglon__icono--mas"),
+    icono("M5 12.5l4.5 4.5L19 7.5", "renglon__icono renglon__icono--listo"),
+  );
   agregar.addEventListener("click", () => pedirAgregar(platillo, categoria, agregar));
   precios.append(agregar);
   fila.append(precios);
 
   return fila;
+}
+
+
+// Ícono SVG de trazo (se dibuja con una línea, así se ve nítido a cualquier
+// tamaño y toma el color del botón con currentColor)
+function icono(trazo, clase) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", clase);
+  const ruta = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  ruta.setAttribute("d", trazo);
+  svg.append(ruta);
+  return svg;
 }
 
 

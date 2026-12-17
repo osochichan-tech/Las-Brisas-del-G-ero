@@ -74,6 +74,11 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
   revisar((await textoBarra(p)) === "1 platillo · $48", `   barra: "${await textoBarra(p)}"`);
   const anuncio = await p.locator("[data-anuncio-pedido]").textContent();
   revisar(anuncio === "Se agregó Empanada de camarón", `   anuncio: "${anuncio}"`);
+  const conPalomita = await mas(p, "entradas", "Empanada de camarón").evaluate((b) => b.classList.contains("renglon__agregar--hecho"));
+  revisar(conPalomita, "   el «+» se vuelve «✓» para confirmar");
+  await p.waitForTimeout(1200);
+  const regreso = await mas(p, "entradas", "Empanada de camarón").evaluate((b) => !b.classList.contains("renglon__agregar--hecho"));
+  revisar(regreso, "   y al segundo vuelve a ser «+»");
 
   console.log("3. Con tamaños: ventana para elegir");
   const coctel = mas(p, "cocteles", "Camarón");
