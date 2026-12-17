@@ -163,6 +163,9 @@ export function revisarEnvio(pedido) {
 
 const pesos = (n) => `$${n}`;
 
+/** Deja solo los números de un texto: "$1,000 pesos" → "1000". */
+export const soloDigitos = (texto) => String(texto ?? "").replace(/\D/g, "");
+
 export function armarMensaje(pedido) {
   const e = pedido.entrega;
   const renglones = ["🦐 *PEDIDO – Las Brisas del Güero*", ""];
@@ -185,8 +188,11 @@ export function armarMensaje(pedido) {
     renglones.push("", "🏪 *PASA A RECOGER*", `Sucursal: ${e.sucursal}`, `Nombre: ${e.nombre.trim()}`);
   }
 
-  const pagaCon = e.pago === "efectivo" && /^\d+$/.test(String(e.pagaCon).trim())
-    ? ` (paga con ${pesos(String(e.pagaCon).trim())})` : "";
+  // "¿Con cuánto pagas?" solo importa a domicilio y en efectivo (el repartidor
+  // lleva cambio). Nos quedamos solo con los dígitos: "500 pesos" → 500.
+  const monto = soloDigitos(e.pagaCon);
+  const pagaCon = e.modo === "domicilio" && e.pago === "efectivo" && Number(monto) > 0
+    ? ` (paga con ${pesos(Number(monto))})` : "";
   renglones.push(`Pago: ${e.pago}${pagaCon}`);
   renglones.push("", "Quedo pendiente de que me confirmen el total. ¡Gracias!");
   return renglones.join("\n");

@@ -14,7 +14,7 @@
 
 import {
   claveDe, nombreDe, cargarPedido, guardarPedido, agregar, cambiarCantidad, quitar,
-  ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto,
+  ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos,
 } from "./pedido.js";
 
 const barra = document.querySelector("[data-barra-pedido]");
@@ -156,7 +156,10 @@ function dibujarBarra(animar) {
   document.body.classList.toggle("con-pedido", !barra.hidden);
   if (barra.hidden) return;
 
-  barraCuenta.textContent = `${platillos} ${platillos === 1 ? "platillo" : "platillos"} · ${pesos(subtotal)}`;
+  // Si todo lo guardado ya no está en la carta, mejor decirlo que "0 platillos · $0"
+  barraCuenta.textContent = platillos === 0
+    ? "Platillos no disponibles"
+    : `${platillos} ${platillos === 1 ? "platillo" : "platillos"} · ${pesos(subtotal)}`;
 
   if (!animar) return;
   // La primera vez sube desde abajo; después solo el contador "rebota".
@@ -335,8 +338,16 @@ function llenarEntrega() {
 formaPedido.addEventListener("input", (evento) => {
   const campo = evento.target;
   if (campo.matches("[data-nota]")) return;   // las notas se guardan en su línea
+  // "¿Con cuánto pagas?" solo acepta números: si escriben "$5o0", queda "50"
+  if (campo.name === "pagaCon") campo.value = soloDigitos(campo.value).slice(0, 5);
   let entrega = { ...pedido.entrega, [campo.name]: campo.value };
   if (campo.name === "modo") entrega = ajustarPago(entrega);
+  // Al recoger no hay repartidor que lleve cambio: se borra para que no
+  // salga en el mensaje ni se quede escondido en el campo
+  if (campo.name === "modo" && entrega.modo === "recoger") {
+    entrega = { ...entrega, pagaCon: "" };
+    formaPedido.elements.pagaCon.value = "";
+  }
   pedido = { ...pedido, entrega };
   guardarPedido(pedido);
   campo.removeAttribute("aria-invalid");

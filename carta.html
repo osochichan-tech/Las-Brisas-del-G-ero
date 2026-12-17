@@ -260,7 +260,7 @@
              flechitas ni los problemas de type="number" -->
         <div class="dialogo__campo" data-paga-con>
           <label for="pedido-paga-con">¿Con cuánto pagas? <span class="dialogo__opcional">(opcional, para llevarte cambio)</span></label>
-          <input class="dialogo__entrada" id="pedido-paga-con" name="pagaCon" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 500">
+          <input class="dialogo__entrada" id="pedido-paga-con" name="pagaCon" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="Ej. 500">
         </div>
 
         <div class="pedido__envio" data-solo="domicilio">

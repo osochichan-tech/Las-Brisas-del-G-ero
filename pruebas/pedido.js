@@ -189,6 +189,16 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
   revisar(await avisoEnvio.isHidden(), "   al recoger: sin aviso de envío");
   revisar((await pagos()) === "efectivo,tarjeta", `   al recoger: efectivo o tarjeta (${await pagos()})`);
   revisar(await ventanaPedido.locator('[name="sucursal"]').count() === 2, "   al recoger: elige sucursal");
+  await ventanaPedido.locator('[name="modo"][value="domicilio"]').check();
+  await pg.locator("#pedido-paga-con").pressSequentially("$5o0 pesos");
+  const soloDigitos = await pg.locator("#pedido-paga-con").inputValue();
+  revisar(soloDigitos === "50", `   «¿Con cuánto pagas?» solo acepta números («$5o0 pesos» → «${soloDigitos}»)`);
+  await ventanaPedido.locator('[name="modo"][value="recoger"]').check();
+  const guardadoPaga = await pg.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido")).entrega.pagaCon);
+  revisar(guardadoPaga === "", `   al cambiar a recoger se borra «¿Con cuánto pagas?» (${JSON.stringify(guardadoPaga)})`);
+  await ventanaPedido.locator('[name="modo"][value="domicilio"]').check();
+  revisar(await pg.locator("#pedido-paga-con").inputValue() === "", "   y el campo queda vacío al regresar a domicilio");
+  await ventanaPedido.locator('[name="modo"][value="recoger"]').check();
   revisar(await pg.locator("#pedido-direccion").isHidden(), "   al recoger: no pide dirección");
 
   console.log("10. Faltan datos");
@@ -272,6 +282,8 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
   revisar(nada === "Ninguno de tus platillos está disponible ahora.", `   no se puede enviar: "${nada}"`);
   revisar(await pg.evaluate(() => window.__abierto) === undefined, "   no se abre WhatsApp");
   revisar(await pg.locator("[data-dialogo-pedido]").locator("[data-aviso-cerrado]").isHidden(), "   en horario: sin aviso de cerrado");
+  const barraNoDisp = await textoBarra(pg);
+  revisar(barraNoDisp === "Platillos no disponibles", `   la barra lo dice en vez de «0 platillos · $0» («${barraNoDisp}»)`);
   await ctx.close();
 
   console.log("15. Fuera de horario (9 pm en Pachuca)");
