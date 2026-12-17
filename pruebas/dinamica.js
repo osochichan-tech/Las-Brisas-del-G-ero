@@ -72,7 +72,7 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
 
   console.log("3. Buffet que se abre como portal");
   const tituloBuffet = (await p.locator("#titulo-buffet").textContent()).replace(/\s+/g, " ").trim();
-  revisar(tituloBuffet === "Buffet de mariscos $295", `   precio del buffet: $295 («${tituloBuffet}»)`);
+  revisar(tituloBuffet === "Buffet de mariscos $295 por persona", `   precio del buffet: $295 por persona («${tituloBuffet}»)`);
   await bajarA(p, 0);
   await p.waitForTimeout(200);
   const cerrado = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).getPropertyValue("--portal").trim());

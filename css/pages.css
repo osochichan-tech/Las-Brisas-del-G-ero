@@ -295,6 +295,16 @@
   margin-block: var(--espacio-3);
 }
 
+/* "por persona" junto al precio: más chico para que el precio resalte */
+.buffet__persona {
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-grande);
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: #FFF1E6;
+}
+
 .buffet__texto {
   font-size: 1.0625rem;
   color: #FFF1E6;
