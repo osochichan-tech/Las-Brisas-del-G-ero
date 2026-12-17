@@ -41,6 +41,14 @@ async function abrir(contexto, prepararRutas) {
 const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
 
 (async () => {
+  console.log("0. Ya no hay cargo para llevar");
+  const fs = require("fs");
+  for (const archivo of ["index.html", "carta.html"]) {
+    const html = fs.readFileSync(`${__dirname}/../${archivo}`, "utf8");
+    // $5 seguido de algo que no es número ($50, $500 sí se valen)
+    revisar(!/\$5(?!\d)/.test(html) && !html.includes("Para llevar"), `   ${archivo}: sin "+$5" ni "Para llevar"`);
+  }
+
   const navegador = await chromium.launch({ proxy });
   const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 } });
   const { pagina: p, errores } = await abrir(contexto);

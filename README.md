@@ -1,6 +1,6 @@
 # Las Brisas del Güero 🦐
 
-Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos más pedidos, el buffet de fin de semana, las sucursales y reseñas de clientes. Los dueños cambian precios y platillos desde un panel con su propia cuenta.
+Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos más pedidos, el buffet de fin de semana, las sucursales y reseñas de clientes. Desde la carta el cliente arma su pedido y lo manda por WhatsApp. Los dueños cambian precios y platillos desde un panel con su propia cuenta.
 
 Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
@@ -15,6 +15,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 > - [x] Paso 5: revisión de accesibilidad y celular
 > - [x] Publicación en GitHub Pages
 > - [x] Etapa 3: base de datos (Supabase) y panel del dueño
+> - [x] Pedidos desde la carta por WhatsApp
 
 ## Capturas
 
@@ -44,7 +45,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
 - **HTML5** semántico (`header`, `nav`, `main`, `section`, `footer`).
 - **CSS** con variables (tokens de diseño), `clamp()` para tipografía fluida y diseño *mobile-first*.
-- **JavaScript** puro (módulos ES) para los filtros de la carta, las animaciones y el panel.
+- **JavaScript** puro (módulos ES) para los filtros de la carta, el pedido, las animaciones y el panel.
 - **Supabase** (PostgreSQL) para la carta y el inicio de sesión, con reglas de acceso (RLS).
 - **Playwright** y **axe-core** para las pruebas automáticas y de accesibilidad.
 - **Git y GitHub Pages** para control de versiones y hospedaje gratuito.
@@ -58,13 +59,16 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ├── css/
 │   ├── tokens.css      Colores, fuentes, tamaños y tiempos (se cambian en un solo lugar)
 │   ├── base.css        Reinicio y estilos generales
-│   ├── components.css  Encabezado, botones y tarjetas
+│   ├── components.css  Encabezado, botones, tarjetas y ventanas (<dialog>)
 │   ├── pages.css       Secciones propias de cada página
+│   ├── pedido.css      Botón "+", barra y ventanas del pedido
 │   └── admin.css       Login y panel del dueño
 ├── js/
 │   ├── main.js             Barra que se esconde al bajar en celular
 │   ├── carta.js            Dibuja la carta y maneja los filtros
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
+│   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
+│   ├── pedido-vista.js     Pedido: botón "+", barra y ventanas
 │   ├── supabase-config.js  URL y clave PÚBLICA de Supabase
 │   ├── supabase-cliente.js Conexión con sesión (login y "Recordarme")
 │   ├── admin.js            Panel: iniciar y cerrar sesión
@@ -76,7 +80,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ├── supabase/
 │   ├── migraciones/    SQL de las tablas y reglas de acceso (RLS)
 │   └── generar-semilla.py  Carga inicial de los 150 platillos desde el JSON
-├── pruebas/            Pruebas de las reglas de acceso y de la carta
+├── pruebas/            Pruebas de las reglas de acceso, la carta y el pedido
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
     └── img/            Logo y fotos
@@ -95,6 +99,59 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
    ```
    También sirve la extensión **Live Server** de VS Code.
 3. Abre <http://localhost:8000> en el navegador.
+
+## Pedidos por WhatsApp
+
+El cliente arma su pedido en la carta y lo manda por WhatsApp al
+**771 221 1301**. No hay pago en línea ni cuentas de cliente, y los pedidos
+**no** se guardan en la base de datos: los dueños trabajan igual que siempre,
+desde WhatsApp.
+
+1. En cada platillo hay un botón **"+"**. Si tiene tamaños (cócteles, aguas)
+   se abre una ventanita para escoger tamaño y cantidad.
+2. Abajo aparece una barra con "3 platillos · $318". Al tocarla se abre
+   **"Tu pedido"**: cambiar cantidades, quitar platillos y escribir notas
+   ("sin cebolla").
+3. El cliente elige **a domicilio** (nombre, dirección, referencias, ubicación
+   opcional; efectivo o transferencia) o **paso a recoger** (sucursal Cubitos o
+   Plutarco; efectivo o tarjeta).
+4. "Enviar pedido por WhatsApp" abre WhatsApp con el mensaje ya escrito.
+
+Qué le llega al negocio (arriba lo de cocina, abajo lo del repartidor, para
+reenviarlo completo):
+
+```
+🦐 *PEDIDO – Las Brisas del Güero*
+
+2 × Cócteles · Camarón (Mediano) — $270
+1 × Entradas · Empanada de camarón — $48
+   Nota: sin cebolla
+
+*Subtotal: $318*
+Envío: por confirmar
+
+📍 *ENTREGA A DOMICILIO*
+Nombre: Ana López
+Dirección: Calle Hidalgo 12, col. Centro
+Referencias: casa azul, junto a la tienda
+Ubicación: https://maps.google.com/?q=20.12340,-98.73210
+Pago: efectivo (paga con $500)
+
+Quedo pendiente de que me confirmen el total. ¡Gracias!
+```
+
+- **El envío y el total se confirman por WhatsApp.** El sitio no muestra
+  ningún costo de envío: sin costo en la misma colonia y, para otras zonas,
+  depende de la distancia.
+- Cada platillo lleva su **categoría** ("Cócteles · Camarón"): "Camarón" existe
+  en cinco categorías y la cocina tiene que saber cuál es.
+- El pedido se guarda **en el navegador del cliente** (`localStorage`): si
+  cierra la página y vuelve, sigue ahí. Al volver se ponen al día los precios;
+  si un platillo ya no está en la carta, se marca y no se envía.
+- Fuera de horario (antes de 9 am o desde 7 pm, hora de Pachuca) se avisa que
+  está cerrado, pero el pedido se puede enviar igual.
+- La lógica (`js/pedido.js`) son funciones puras: reciben datos y regresan
+  datos, sin tocar la página. Por eso se prueban con Node, sin navegador.
 
 ## Panel del dueño
 
@@ -161,6 +218,8 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 |---|---|
 | `node pruebas/rls.mjs` | Las reglas de acceso: sin permiso no se puede cambiar nada |
 | `node pruebas/carta-datos.js` | La carta carga de Supabase y, si falla, del respaldo |
+| `node pruebas/pedido-logica.mjs` | La lógica del pedido: sumas, guardado, mensaje y horario (sin navegador) |
+| `node pruebas/pedido.js` | Pedir desde la carta: "+", tamaños, ventana, faltantes, ubicación y WhatsApp |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
 | `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
 | `node pruebas/admin-platillos.js` | Agregar, editar y borrar platillos |
