@@ -71,6 +71,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(await p.locator(".cinta[aria-hidden='true'] .cinta__pista span").count() >= 8, "   cinta de palabras (decorativa, oculta al lector)");
 
   console.log("3. Buffet que se abre como portal");
+  const tituloBuffet = (await p.locator("#titulo-buffet").textContent()).replace(/\s+/g, " ").trim();
+  revisar(tituloBuffet === "Buffet de mariscos $295", `   precio del buffet: $295 («${tituloBuffet}»)`);
   await bajarA(p, 0);
   await p.waitForTimeout(200);
   const cerrado = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).getPropertyValue("--portal").trim());
