@@ -214,6 +214,14 @@ dialogoPedido.addEventListener("click", (evento) => {
   if (evento.target === dialogoPedido) dialogoPedido.close();
 });
 
+// Al cerrarse, el navegador regresa el foco al botón que abrió la ventana
+// (la barra). Pero si el pedido quedó vacío, la barra se escondió y el foco
+// caería "a la nada": quien usa teclado o lector de pantalla perdería su
+// lugar. Entonces lo mandamos al título de la carta.
+dialogoPedido.addEventListener("close", () => {
+  if (barra.hidden) document.querySelector("#titulo-carta")?.focus();
+});
+
 function abrirPedido() {
   enviado.hidden = true;
   mensajePedido.textContent = "";
@@ -362,7 +370,11 @@ formaPedido.addEventListener("input", (evento) => {
   }
   pedido = { ...pedido, entrega };
   guardarPedido(pedido);
-  campo.removeAttribute("aria-invalid");
+  // Los radios de un grupo comparten nombre: el aviso pudo quedar en otro
+  // radio del mismo grupo (Cubitos) aunque se eligió este (Plutarco)
+  for (const mismo of formaPedido.querySelectorAll(`[name="${campo.name}"]`)) {
+    mismo.removeAttribute("aria-invalid");
+  }
   mensajePedido.textContent = "";
   if (campo.name === "modo" || campo.name === "pago") mostrarSegunModo();
 });
@@ -430,8 +442,14 @@ const CAMPO_CON_FALTA = {
   lineas: () => tituloPedido,
 };
 
+// Después de enviar, esperamos unos segundos antes de aceptar otro envío:
+// un doble toque (muy común en el celular) abriría WhatsApp dos veces.
+const ESPERA_REENVIO = 3000; // ms
+let ultimoEnvio = 0;
+
 formaPedido.addEventListener("submit", (evento) => {
   evento.preventDefault();
+  if (Date.now() - ultimoEnvio < ESPERA_REENVIO) return;
   const revision = revisarEnvio(pedido);
   if (!revision.ok) {
     mensajePedido.textContent = revision.mensaje;
@@ -443,6 +461,7 @@ formaPedido.addEventListener("submit", (evento) => {
   const enlace = enlaceWhatsApp(pedido);
   // window.open puede regresar null si el navegador bloquea la pestaña nueva:
   // entonces abrimos WhatsApp en esta misma pestaña.
+  ultimoEnvio = Date.now();
   if (!window.open(enlace, "_blank")) location.href = enlace;
   enviado.hidden = false;
 });

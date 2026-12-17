@@ -522,3 +522,10 @@
 @keyframes barra-aparece {
   from { opacity: 0; }
 }
+
+
+/* Al vaciar el pedido el foco pasa al título de la carta (pedido-vista.js).
+   Es un foco puesto por JavaScript, no de teclado: sin anillo dorado. */
+#titulo-carta:focus {
+  outline: none;
+}
