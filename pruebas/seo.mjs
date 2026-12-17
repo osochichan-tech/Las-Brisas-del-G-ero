@@ -71,5 +71,14 @@ console.log("\nsitemap.xml y panel");
   }
 }
 
+console.log("\nVerificación de Google Search Console");
+{
+  // Google pide que este archivo exista y diga exactamente esto. Si se
+  // borra o se cambia, Search Console deja de reconocer la página como tuya.
+  const archivo = "googlec5fc23c96ec6cbb4.html";
+  const hay = existsSync(new URL(`../${archivo}`, import.meta.url));
+  revisar(hay && leer(archivo).trim() === `google-site-verification: ${archivo}`, `${archivo} con el texto exacto`);
+}
+
 console.log(fallas ? `\n${fallas} revisión(es) fallaron.` : "\nTodo bien.");
 process.exit(fallas ? 1 : 0);
