@@ -162,6 +162,28 @@
 
     <!-- ===================== LO MÁS PEDIDO ===================== -->
     <section class="seccion contenedor" id="lo-mas-pedido" aria-labelledby="titulo-pedido" data-seccion-entrada>
+      <!-- Corrientes de luz: se dibujan al bajar (inicio.js pone --trazo de 0 a 1)
+           y luego unas chispas las recorren. pathLength="1" hace que cada línea
+           "mida 1", así el CSS no necesita saber su largo real. -->
+      <svg class="corrientes" aria-hidden="true" focusable="false" viewBox="0 0 1440 360" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="corriente-cian" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
+            <stop offset="0" stop-color="#5FD3E6" stop-opacity="0"/><stop offset=".45" stop-color="#5FD3E6"/><stop offset="1" stop-color="#5FD3E6" stop-opacity=".15"/>
+          </linearGradient>
+          <linearGradient id="corriente-crema" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
+            <stop offset="0" stop-color="#F6EEDF" stop-opacity="0"/><stop offset=".55" stop-color="#F6EEDF" stop-opacity=".7"/><stop offset="1" stop-color="#F6EEDF" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="corriente-dorado" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
+            <stop offset="0" stop-color="#E3B062" stop-opacity=".1"/><stop offset=".6" stop-color="#E3B062"/><stop offset="1" stop-color="#F0714B" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path class="corriente" d="M-20 230 C 240 120, 420 330, 720 210 S 1200 90, 1460 170" pathLength="1" stroke="url(#corriente-cian)"/>
+        <path class="corriente__chispa" d="M-20 230 C 240 120, 420 330, 720 210 S 1200 90, 1460 170" pathLength="1" style="--vel: 4.5s"/>
+        <path class="corriente" d="M-20 272 C 300 200, 480 360, 760 252 S 1180 160, 1460 232" pathLength="1" stroke="url(#corriente-crema)"/>
+        <path class="corriente__chispa" d="M-20 272 C 300 200, 480 360, 760 252 S 1180 160, 1460 232" pathLength="1" style="--vel: 6s"/>
+        <path class="corriente" d="M-20 186 C 200 92, 520 282, 800 162 S 1220 62, 1460 122" pathLength="1" stroke="url(#corriente-dorado)"/>
+        <path class="corriente__chispa" d="M-20 186 C 200 92, 520 282, 800 162 S 1220 62, 1460 122" pathLength="1" style="--vel: 5.2s"/>
+      </svg>
       <header class="seccion__encabezado seccion__encabezado--centro">
         <p class="etiqueta" data-entrada="deco">Favoritos de la casa</p>
         <h2 data-entrada="0" id="titulo-pedido">Lo más <span class="acento">pedido</span></h2>

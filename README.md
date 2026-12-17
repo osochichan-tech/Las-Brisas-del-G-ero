@@ -170,6 +170,9 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
   progreso arriba y menú que se vuelve sólido al bajar.
 - Tarjetas que se inclinan con el mouse, buffet que se abre como un portal,
   resplandor en el cierre y botón flotante de WhatsApp que pulsa.
+- Corrientes de luz: tres líneas brillantes que se dibujan al bajar hacia
+  "Lo más pedido" y luego las recorren chispas. Usan `pathLength="1"` en el
+  SVG para dibujarse con `stroke-dashoffset` sin medir el largo de cada línea.
 - Solo se animan `transform`, `opacity` y `filter`, y lo que depende del
   scroll se calcula una vez por cuadro con `requestAnimationFrame`.
 - Con "reducir movimiento" en el sistema, nada se mueve solo: todo aparece

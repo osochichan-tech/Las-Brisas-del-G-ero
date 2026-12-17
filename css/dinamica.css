@@ -587,3 +587,76 @@
   from { opacity: 0; }
   to   { opacity: 1; }
 }
+
+
+/* ---------- Corrientes de luz ----------
+   Tres cintas que cruzan "Lo más pedido" como corrientes del mar.
+   --trazo (0 a 1) lo pone js/inicio.js al bajar; sin JavaScript vale 1 y
+   las líneas se ven completas. */
+
+/* El SVG mide todo el ancho de la pantalla (100vw) aunque la sección es
+   más angosta. 100vw incluye la barra de scroll, así que sobraría un poco
+   a la derecha: overflow-x: clip lo recorta sin crear scroll de lado
+   (y, a diferencia de hidden, no rompe el menú pegado con sticky). */
+body { overflow-x: clip; }
+
+#lo-mas-pedido {
+  position: relative;
+  isolation: isolate;          /* el z-index: -1 de abajo se queda dentro de la sección */
+}
+
+.corrientes {
+  --trazo: 1;
+  position: absolute;
+  z-index: -1;
+  /* Viven en el espacio libre de arriba del título (el relleno de la
+     sección), así nunca pasan por encima del texto */
+  top: 0.5rem;
+  left: 50%;
+  width: 100vw;
+  height: calc(var(--espacio-8) - 1.5rem);
+  margin-left: -50vw;
+  overflow: visible;
+  pointer-events: none;
+  /* El brillo: una sombra de color que sigue la forma de cada línea */
+  filter: drop-shadow(0 0 6px rgb(95 211 230 / 0.55));
+}
+
+.corriente,
+.corriente__chispa {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;   /* el grosor no se estira con el SVG */
+}
+
+/* La línea "se dibuja": el trazo es una sola raya del largo de la línea (1)
+   y la recorremos hacia atrás. Con --trazo = 0 no se ve nada; con 1, todo. */
+.corriente {
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--trazo));
+}
+
+/* Chispa: una raya cortita (4% de la línea) que viaja de izquierda a derecha.
+   Solo aparece cuando la línea ya casi termina de dibujarse. */
+.corriente__chispa {
+  stroke: #FFFFFF;
+  stroke-width: 3;
+  stroke-dasharray: 0.04 0.96;
+  opacity: clamp(0, (var(--trazo) - 0.8) * 5, 1);
+  animation: chispa var(--vel, 5s) linear infinite;
+}
+
+@keyframes chispa {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@media (min-width: 48rem) {
+  .corrientes { height: calc(var(--espacio-9) - 1.5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corriente { stroke-dashoffset: 0; }          /* ya dibujadas, quietas */
+  .corriente__chispa { animation: none; display: none; }
+}

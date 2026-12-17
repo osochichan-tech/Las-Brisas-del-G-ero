@@ -79,6 +79,20 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   const abierto = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).getPropertyValue("--portal").trim());
   revisar(parseFloat(cerrado) < 20 && parseFloat(abierto) > 90, `   se abre al llegar (${cerrado} → ${abierto})`);
 
+  console.log("3b. Corrientes de luz (inspiradas en el video)");
+  const corrientes = p.locator("svg.corrientes[aria-hidden='true']");
+  revisar(await corrientes.count() === 1 && await p.locator(".corrientes .corriente").count() >= 3, "   tres corrientes decorativas (ocultas al lector)");
+  await bajarA(p, 0);
+  await p.waitForTimeout(250);
+  const trazo = () => corrientes.evaluate((c) => parseFloat(getComputedStyle(c).getPropertyValue("--trazo")));
+  const trazoArriba = await trazo();
+  await bajarHasta(p, "#lo-mas-pedido");
+  await p.waitForTimeout(300);
+  const trazoAbajo = await trazo();
+  revisar(trazoArriba < 0.2 && trazoAbajo > 0.9, `   se dibujan al bajar (${trazoArriba.toFixed(2)} → ${trazoAbajo.toFixed(2)})`);
+  const chispa = await p.locator(".corrientes .corriente__chispa").first().evaluate((c) => getComputedStyle(c).animationName);
+  revisar(chispa !== "none", `   chispas de luz que las recorren (${chispa})`);
+
   console.log("4. Nada se queda escondido");
   for (let y = 0; y <= alto + 800; y += 500) { await bajarA(p, y); await p.waitForTimeout(60); }
   await p.waitForTimeout(1000);
@@ -140,6 +154,9 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   await p.waitForTimeout(200);
   revisar(!(await p.locator(".portada__foto").evaluate((f) => f.style.transform)).includes("translateY"), "   sin parallax");
   const pista = await p.locator(".cinta__pista").evaluate((c) => getComputedStyle(c).animationName);
+  const corrienteQuieta = await p.locator(".corrientes .corriente").first().evaluate((c) => getComputedStyle(c).strokeDashoffset);
+  const chispaQuieta = await p.locator(".corrientes .corriente__chispa").first().evaluate((c) => getComputedStyle(c).animationName);
+  revisar(parseFloat(corrienteQuieta) === 0 && chispaQuieta === "none", `   corrientes ya dibujadas y sin chispas (${corrienteQuieta}, ${chispaQuieta})`);
   revisar(pista === "none", `   la cinta no se mueve (${pista})`);
   const recorte = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).clipPath);
   revisar(recorte === "none", `   el buffet se ve completo sin portal (${recorte})`);

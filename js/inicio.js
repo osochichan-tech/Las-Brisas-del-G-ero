@@ -8,6 +8,7 @@
      4. Tarjetas de "Lo más pedido" que se inclinan con el mouse.
      5. "+ Agregar": el platillo entra al pedido de verdad.
      6. Buffet que se abre como un portal al bajar.
+     7. Corrientes de luz que se dibujan al bajar (idea del video de TikTok).
 
    Regla de todo el archivo: si la persona pidió "reducir movimiento"
    en su sistema, nada se mueve; solo aparece (ver dinamica.css).
@@ -23,6 +24,7 @@ const conMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches
 const portada = document.querySelector(".portada");
 const fotoPortada = document.querySelector(".portada__foto");
 const buffet = document.querySelector(".buffet");
+const corrientes = document.querySelector(".corrientes");
 
 
 /* ---------- 1. Portada ---------- */
@@ -68,6 +70,14 @@ function alBajar() {
   // que está más lejos. Solo mientras la portada se ve.
   if (fotoPortada && y < portada.offsetHeight) {
     fotoPortada.style.transform = `translateY(${y * 0.35}px) scale(1.04)`;
+  }
+
+  // Corrientes de luz: se dibujan mientras su sección sube de abajo de la
+  // pantalla hasta el 40% de arriba (--trazo de 0 a 1; el CSS hace el resto)
+  if (corrientes) {
+    const arriba = corrientes.getBoundingClientRect().top;
+    const trazo = Math.min(1, Math.max(0, (altoVentana - arriba) / (altoVentana * 0.6)));
+    corrientes.style.setProperty("--trazo", trazo.toFixed(3));
   }
 
   // Portal: t va de 0 (el buffet apenas asoma abajo) a 1 (ya subió 3/4 de
