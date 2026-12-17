@@ -1,0 +1,524 @@
+/* ==========================================================================
+   pedido.css — Pedir desde la carta
+   --------------------------------------------------------------------------
+   El botón "+" de cada platillo, la ventana de tamaño y la barra de abajo.
+   La ventana en sí (.dialogo) viene de components.css, igual que en el panel.
+   ========================================================================== */
+
+/* ---------- Botón "+" ---------- */
+
+.renglon__agregar {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;          /* el renglón alinea por la línea de texto; el botón va al centro */
+  display: grid;
+  place-items: center;
+  width: 1.875rem;             /* 30px se ven… */
+  height: 1.875rem;
+  border: 1.5px solid #A3341F; /* vino del listón del logo: 6.9:1 sobre el papel */
+  border-radius: 50%;
+  background: transparent;
+  color: #A3341F;
+  transition:
+    background-color var(--duracion-hover) ease,
+    border-color var(--duracion-hover) ease,
+    color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+/* …pero se tocan 44px: un borde invisible agranda el área para el dedo */
+.renglon__agregar::before {
+  content: "";
+  position: absolute;
+  inset: -0.4375rem;
+  border-radius: 50%;
+}
+
+.renglon__agregar:active {
+  transform: scale(0.97);
+}
+
+/* Los dos íconos ocupan la misma celda (grid-area 1/1) y se cruzan */
+.renglon__icono {
+  grid-area: 1 / 1;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 150ms ease;
+}
+
+.renglon__icono--listo {
+  opacity: 0;
+  transform: scale(0.4) rotate(-20deg);
+}
+
+/* Recién agregado: dorado y con palomita (se quita sola al segundo) */
+.renglon__agregar--hecho {
+  border-color: var(--color-dorado);
+  background: var(--color-dorado);
+  color: var(--color-tinta);
+}
+
+.renglon__agregar--hecho .renglon__icono--mas   { opacity: 0; transform: scale(0.4) rotate(90deg); }
+.renglon__agregar--hecho .renglon__icono--listo { opacity: 1; transform: none; }
+
+/* Los encabezados Chico / Mediano / Grande se recorren lo que mide el "+"
+   (1.875rem + el hueco de 0.625rem) para seguir encima de su precio */
+.categoria__tamanos {
+  padding-right: 2.5rem;
+}
+
+/* Nombre a la izquierda; precios + "+" a la derecha. Si el nombre necesita
+   menos de 7rem de espacio, los precios bajan a otro renglón (flex-wrap)
+   y se quedan a la derecha (margin-left: auto), bajo CHICO / MEDIANO / GRANDE. */
+.renglon {
+  flex-wrap: wrap;
+  row-gap: var(--espacio-1);
+}
+
+.renglon__texto {
+  flex: 1 1 7rem;
+}
+
+.renglon__precios {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-left: auto;
+}
+
+/* En pantallas muy angostas (320px) todo se acerca un poco para que
+   tres precios y el "+" quepan en un renglón */
+@media (max-width: 22rem) {
+  .categoria { padding-inline: 1.125rem; }
+  .renglon__precios,
+  .categoria__tamanos { gap: 0.5rem; }
+  .renglon__precio,
+  .categoria__tamanos span { min-width: 3.125rem; width: 3.125rem; }
+  .categoria__tamanos { padding-right: 2.375rem; }
+}
+
+
+/* ---------- Ventana de tamaño ---------- */
+
+.opciones {
+  display: grid;
+  gap: var(--espacio-2);
+}
+
+/* Cada tamaño es una fila grande y fácil de tocar */
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-height: 3rem;
+  padding-inline: var(--espacio-4);
+  border: 1.5px solid rgb(246 238 223 / 0.18);
+  border-radius: var(--radio-chico);
+  background: var(--color-abismo);
+  cursor: pointer;
+  transition: border-color var(--duracion-hover) ease;
+}
+
+.opcion:has(:checked) {
+  border-color: var(--color-dorado);
+}
+
+.opcion input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-dorado);
+}
+
+.opcion__precio {
+  margin-left: auto;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cantidad: − 1 + */
+.cantidad {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+.cantidad__etiqueta {
+  margin-right: auto;
+  font-size: var(--texto-chico);
+  font-weight: 600;
+}
+
+.cantidad__boton {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;              /* 44px */
+  height: 2.75rem;
+  border: 1.5px solid rgb(246 238 223 / 0.25);
+  border-radius: 50%;
+  color: var(--color-crema);
+  font-size: 1.25rem;
+  font-weight: 700;
+  transition:
+    background-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.cantidad__boton:active {
+  transform: scale(0.97);
+}
+
+.cantidad__numero {
+  min-width: 2ch;
+  text-align: center;
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ---------- Barra de abajo ---------- */
+
+.barra-pedido {
+  position: fixed;
+  z-index: 6;                  /* encima del menú (5) y los filtros (4) */
+  inset-inline: 0;
+  bottom: calc(var(--espacio-4) + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  width: min(30rem, calc(100% - 2 * var(--espacio-4)));
+  min-height: 3.5rem;
+  margin-inline: auto;
+  padding-inline: var(--espacio-5);
+  border: 1px solid rgb(246 238 223 / 0.14);
+  border-radius: var(--radio-pildora);
+  background: var(--color-abismo);
+  color: var(--color-crema);
+  box-shadow: 0 12px 32px rgb(11 22 34 / 0.35);
+  font-weight: 700;
+  transition:
+    background-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.barra-pedido:active {
+  transform: scale(0.97);
+}
+
+.barra-pedido__cuenta {
+  color: var(--color-dorado);
+  font-variant-numeric: tabular-nums;
+}
+
+/* La primera vez que aparece, sube desde abajo */
+.barra-pedido--entra {
+  animation: barra-entra 300ms var(--ease-out);
+}
+
+@keyframes barra-entra {
+  from { transform: translateY(calc(100% + 2rem)); }
+}
+
+/* Al agregar, el contador "rebota" para confirmar que sí se sumó */
+.barra-pedido__cuenta--rebota {
+  display: inline-block;       /* transform no aplica a elementos en línea */
+  animation: cuenta-rebota 260ms var(--ease-out);
+}
+
+@keyframes cuenta-rebota {
+  40% { transform: scale(1.12); }
+}
+
+/* Que la barra no tape lo último de la página (el pie) */
+.con-pedido .pie__fila {
+  padding-bottom: calc(var(--espacio-6) + 4.5rem + env(safe-area-inset-bottom));
+}
+
+
+
+/* ---------- Ventana "Tu pedido" ----------
+   Celular: hoja que sube desde abajo y ocupa casi toda la pantalla.
+   Computadora (≥ 48rem): panel a la derecha que entra de lado.
+   Ambas con ease-in-out: se "deslizan", no aparecen. */
+
+.dialogo--pedido {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto 0 0;            /* pegada abajo */
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+  border-bottom: 0;
+  transform: translateY(100%);
+  transition-duration: 300ms;
+  transition-timing-function: var(--ease-in-out);
+}
+
+.dialogo--pedido[open] {
+  transform: none;
+  transition-duration: 300ms;
+}
+
+@starting-style {
+  .dialogo--pedido[open] { transform: translateY(100%); }
+}
+
+@media (min-width: 48rem) {
+  .dialogo--pedido {
+    width: min(30rem, 100%);
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;        /* pegado a la derecha */
+    border-radius: var(--radio-tarjeta) 0 0 var(--radio-tarjeta);
+    border-bottom: 1px solid rgb(246 238 223 / 0.12);
+    transform: translateX(100%);
+  }
+  @starting-style {
+    .dialogo--pedido[open] { transform: translateX(100%); }
+  }
+}
+
+.pedido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-4);
+  padding: 0 var(--espacio-4) var(--espacio-5);
+}
+
+@media (min-width: 30rem) {
+  .pedido { padding-inline: var(--espacio-5); }
+}
+
+/* El título se queda arriba al bajar por la ventana */
+.pedido__cabeza {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--espacio-4) var(--espacio-3);
+  border-bottom: 1px solid rgb(246 238 223 / 0.1);
+  background: var(--color-oceano);
+}
+
+.pedido__cabeza h2:focus { outline: none; }   /* recibe el foco al abrir; no necesita anillo */
+.pedido__cabeza h2:focus-visible { outline: 3px solid var(--color-dorado); }
+
+.pedido__cerrar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-crema);
+  font-size: 1.125rem;
+  transition:
+    background-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.pedido__cerrar:active { transform: scale(0.97); }
+
+.pedido__vacio {
+  display: grid;
+  justify-items: start;
+  gap: var(--espacio-4);
+  padding-block: var(--espacio-5);
+  color: var(--color-crema-suave);
+}
+
+.pedido__forma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-5);
+}
+
+/* Cada platillo del pedido */
+.pedido__lineas {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.linea {
+  display: grid;
+  gap: var(--espacio-2);
+  padding-block: var(--espacio-4);
+  border-bottom: 1px dashed rgb(246 238 223 / 0.14);
+}
+
+.linea__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.linea__nombre {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.linea__precio {
+  flex-shrink: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.linea__aviso {
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  color: #FF9B7D;
+}
+
+.linea--no-disponible .linea__nombre,
+.linea--no-disponible .linea__precio {
+  color: var(--color-arena);
+  text-decoration: line-through;
+}
+
+.linea__controles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.cantidad--chica .cantidad__numero {
+  min-width: 2.5ch;
+  font-size: 1.0625rem;
+}
+
+.linea__nota {
+  display: grid;
+  gap: var(--espacio-1);
+  font-size: var(--texto-chico);
+}
+
+.dialogo__entrada--chica {
+  min-height: 2.75rem;
+  font-size: 1rem;            /* 16px: así el iPhone no hace zoom al tocar el campo */
+}
+
+.pedido__subtotal {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* Radios en fila (A domicilio / Paso a recoger, Efectivo / Transferencia) */
+.opciones--fila {
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+
+.pedido__grupo {
+  display: grid;
+  gap: var(--espacio-4);
+}
+
+.pedido__ubicacion {
+  display: grid;
+  justify-items: start;
+  gap: var(--espacio-2);
+}
+
+.boton--contorno-oscuro {
+  border-color: rgb(246 238 223 / 0.3);
+  color: var(--color-crema);
+  font-weight: 600;
+}
+
+.pedido__envio {
+  padding: var(--espacio-4);
+  border-radius: var(--radio-chico);
+  background: rgb(227 176 98 / 0.1);
+  font-size: var(--texto-chico);
+  line-height: 1.55;
+  color: var(--color-crema-suave);
+}
+
+.pedido__envio h3 {
+  margin-bottom: var(--espacio-1);
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-base);
+  color: var(--color-dorado);
+}
+
+.pedido__cerrado {
+  padding: var(--espacio-3) var(--espacio-4);
+  border-left: 3px solid var(--color-dorado);
+  border-radius: 0.375rem;
+  background: rgb(227 176 98 / 0.12);
+  font-size: var(--texto-chico);
+}
+
+.pedido__enviar {
+  width: 100%;
+  min-height: 3.375rem;
+}
+
+.pedido__nota-envio {
+  margin-top: calc(-1 * var(--espacio-3));
+  text-align: center;
+}
+
+.pedido__enviado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  color: var(--color-crema-suave);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Al pasar el mouse se rellena de coral y el "+" da un cuarto de vuelta */
+  .renglon__agregar:hover { border-color: var(--color-coral); background: var(--color-coral); color: var(--color-texto-boton); }
+  .renglon__agregar:hover .renglon__icono--mas { transform: rotate(90deg); }
+  .renglon__agregar--hecho:hover { border-color: var(--color-dorado); background: var(--color-dorado); color: var(--color-tinta); }
+  .cantidad__boton:hover  { background: rgb(246 238 223 / 0.1); }
+  .opcion:hover    { border-color: rgb(246 238 223 / 0.4); }
+  .opcion:has(:checked):hover { border-color: var(--color-dorado); }
+  .barra-pedido:hover     { background: var(--color-oceano); }
+  .pedido__cerrar:hover   { background: rgb(246 238 223 / 0.1); }
+  .boton--contorno-oscuro:hover { background: rgb(246 238 223 / 0.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Solo se cruzan con un fundido: nada gira ni se encoge */
+  .renglon__icono,
+  .renglon__icono--listo,
+  .renglon__agregar--hecho .renglon__icono--mas,
+  .renglon__agregar:hover .renglon__icono--mas { transform: none; }
+  .renglon__agregar:active,
+  .cantidad__boton:active,
+  .barra-pedido:active,
+  .pedido__cerrar:active { transform: none; }
+  /* La ventana del pedido solo aparece y desaparece, sin deslizarse */
+  .dialogo--pedido,
+  .dialogo--pedido[open] { transform: none; }
+  @starting-style {
+    .dialogo--pedido[open] { transform: none; }
+  }
+  .barra-pedido--entra { animation: barra-aparece 200ms ease; }
+  .barra-pedido__cuenta--rebota { animation: none; }
+}
+
+@keyframes barra-aparece {
+  from { opacity: 0; }
+}

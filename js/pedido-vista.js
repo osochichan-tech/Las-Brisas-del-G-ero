@@ -1,0 +1,454 @@
+/* =============================================================
+   pedido-vista.js — Lo que el cliente ve y toca del pedido
+
+   pedido.js decide (sumar, guardar, armar el mensaje);
+   este archivo solo dibuja y escucha clics:
+     - la ventana para elegir tamaño y cantidad,
+     - la barra de abajo con "3 platillos · $318",
+     - la ventana "Tu pedido" (cantidades, notas, entrega y envío),
+     - el aviso para lector de pantalla ("Se agregó …").
+
+   Cada cambio sigue el mismo camino:
+     pedido = agregar(pedido, …)  →  cambiar(pedido)  →  guardar y dibujar
+   ============================================================= */
+
+import {
+  claveDe, nombreDe, cargarPedido, guardarPedido, agregar, cambiarCantidad, quitar,
+  ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos, resumenCuenta,
+} from "./pedido.js";
+
+const barra = document.querySelector("[data-barra-pedido]");
+const barraCuenta = document.querySelector("[data-barra-cuenta]");
+const anuncio = document.querySelector("[data-anuncio-pedido]");
+
+const dialogoTamano = document.querySelector("[data-dialogo-tamano]");
+const formaTamano = dialogoTamano.querySelector("form");
+const tituloTamano = dialogoTamano.querySelector("[data-titulo-tamano]");
+const contextoTamano = dialogoTamano.querySelector("[data-contexto-tamano]");
+const opcionesTamano = dialogoTamano.querySelector("[data-opciones-tamano]");
+const cantidadTamano = dialogoTamano.querySelector("[data-cantidad]");
+const confirmarTamano = dialogoTamano.querySelector("[data-confirmar-tamano]");
+
+const pesos = (n) => `$${n}`;
+
+let pedido = cargarPedido();
+let enVentana = null;   // { platillo, categoria, boton, cantidad } mientras la ventana está abierta
+
+
+/* ---------- Arranque ---------- */
+
+/** carta.js la llama cuando ya dibujó la carta. Pone al día los precios del
+ *  pedido guardado (pudieron cambiar desde la última visita). */
+export function iniciarPedido(carta) {
+  cambiar(sincronizar(pedido, carta), { animar: false });
+  // La barra del inicio trae aquí con carta.html#pedido: abrimos "Tu pedido"
+  // y quitamos el #pedido para que al recargar no se vuelva a abrir sola.
+  if (location.hash === "#pedido" && pedido.lineas.length) {
+    history.replaceState(null, "", location.pathname + location.search);
+    abrirPedido();
+  }
+}
+
+// Único lugar donde cambia el pedido: guarda y vuelve a dibujar
+function cambiar(nuevo, { animar = true } = {}) {
+  pedido = nuevo;
+  guardarPedido(pedido);
+  dibujarBarra(animar);
+}
+
+
+/* ---------- Agregar ---------- */
+
+/** El "+" de cada platillo. Si solo tiene un precio se agrega directo;
+ *  si tiene tamaños, abre la ventana para escoger. */
+export function pedirAgregar(platillo, categoria, boton) {
+  if (platillo.precios.length === 1) {
+    sumar(platillo, categoria, null, platillo.precios[0], 1);
+    marcarAgregado(boton);
+    return;
+  }
+  abrirTamano(platillo, categoria, boton);
+}
+
+function sumar(platillo, categoria, tamano, precio, cantidad) {
+  const linea = { clave: claveDe(platillo, tamano, categoria), nombre: nombreDe(platillo, categoria), tamano, precio };
+  cambiar(agregar(pedido, linea, cantidad));
+  anunciar(`Se agregó ${platillo.nombre}${tamano ? ` (${tamano})` : ""}`);
+}
+
+// El "+" se vuelve "✓" dorado un segundo: confirma sin tener que mirar la barra
+const tiemposHecho = new WeakMap();
+function marcarAgregado(boton) {
+  boton.classList.add("renglon__agregar--hecho");
+  clearTimeout(tiemposHecho.get(boton));
+  tiemposHecho.set(boton, setTimeout(() => boton.classList.remove("renglon__agregar--hecho"), 1000));
+}
+
+// role="status": el lector de pantalla lo lee sin mover el foco.
+// Se borra y se vuelve a escribir para que repita aunque sea el mismo texto.
+function anunciar(texto) {
+  anuncio.textContent = "";
+  requestAnimationFrame(() => { anuncio.textContent = texto; });
+}
+
+
+/* ---------- Ventana de tamaño ---------- */
+
+function abrirTamano(platillo, categoria, boton) {
+  enVentana = { platillo, categoria, boton, cantidad: 1 };
+  tituloTamano.textContent = platillo.nombre;
+  contextoTamano.textContent = categoria.nombre;
+
+  // Un radio por tamaño: "Chico $105", "Mediano $135"...
+  opcionesTamano.replaceChildren();
+  platillo.precios.forEach((precio, i) => {
+    const etiqueta = document.createElement("label");
+    etiqueta.className = "opcion";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "tamano";
+    radio.value = String(i);
+    radio.checked = i === 0;
+    const nombre = document.createElement("span");
+    nombre.textContent = categoria.tamanos?.[i] ?? `Opción ${i + 1}`;
+    const costo = document.createElement("span");
+    costo.className = "opcion__precio";
+    costo.textContent = ` ${pesos(precio)}`;   // el espacio separa "Mediano" de "$135" al leerlo
+    etiqueta.append(radio, nombre, costo);
+    opcionesTamano.append(etiqueta);
+  });
+
+  actualizarTotalTamano();
+  dialogoTamano.showModal();
+}
+
+function indiceElegido() {
+  return Number(formaTamano.elements.tamano.value || 0);
+}
+
+function actualizarTotalTamano() {
+  const { platillo, cantidad } = enVentana;
+  cantidadTamano.textContent = String(cantidad);
+  confirmarTamano.textContent = `Agregar · ${pesos(platillo.precios[indiceElegido()] * cantidad)}`;
+}
+
+function cambiarCantidadTamano(diferencia) {
+  enVentana.cantidad = Math.min(99, Math.max(1, enVentana.cantidad + diferencia));
+  actualizarTotalTamano();
+}
+
+opcionesTamano.addEventListener("change", actualizarTotalTamano);
+dialogoTamano.querySelector("[data-menos]").addEventListener("click", () => cambiarCantidadTamano(-1));
+dialogoTamano.querySelector("[data-mas]").addEventListener("click", () => cambiarCantidadTamano(1));
+dialogoTamano.querySelector("[data-cancelar]").addEventListener("click", () => dialogoTamano.close());
+
+formaTamano.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const { platillo, categoria, cantidad } = enVentana;
+  const i = indiceElegido();
+  sumar(platillo, categoria, categoria.tamanos?.[i] ?? null, platillo.precios[i], cantidad);
+  marcarAgregado(enVentana.boton);
+  dialogoTamano.close();
+});
+
+// Clic en el fondo oscuro (fuera de la tarjeta) = cancelar
+dialogoTamano.addEventListener("click", (evento) => {
+  if (evento.target === dialogoTamano) dialogoTamano.close();
+});
+
+// Al cerrar (Escape, Cancelar, Agregar o fondo) el foco regresa al "+"
+dialogoTamano.addEventListener("close", () => {
+  enVentana?.boton.focus();
+  enVentana = null;
+});
+
+
+/* ---------- Barra de abajo ---------- */
+
+function dibujarBarra(animar) {
+  const habia = !barra.hidden;
+  barra.hidden = pedido.lineas.length === 0;
+  document.body.classList.toggle("con-pedido", !barra.hidden);
+  if (barra.hidden) return;
+
+  barraCuenta.textContent = resumenCuenta(pedido);
+
+  if (!animar) return;
+  // La primera vez sube desde abajo; después solo el contador "rebota".
+  // Quitar la clase, forzar un cálculo (offsetWidth) y ponerla de nuevo
+  // reinicia la animación aunque ya se hubiera usado.
+  const [elemento, clase] = habia
+    ? [barraCuenta, "barra-pedido__cuenta--rebota"]
+    : [barra, "barra-pedido--entra"];
+  elemento.classList.remove(clase);
+  void elemento.offsetWidth;
+  elemento.classList.add(clase);
+}
+
+
+/* =============================================================
+   Ventana "Tu pedido"
+   ============================================================= */
+
+const dialogoPedido = document.querySelector("[data-dialogo-pedido]");
+const formaPedido = dialogoPedido.querySelector("[data-forma-pedido]");
+const listaLineas = dialogoPedido.querySelector("[data-lineas]");
+const subtotalPedido = dialogoPedido.querySelector("[data-subtotal]");
+const vacioPedido = dialogoPedido.querySelector("[data-pedido-vacio]");
+const mensajePedido = dialogoPedido.querySelector("[data-mensaje-pedido]");
+const avisoCerrado = dialogoPedido.querySelector("[data-aviso-cerrado]");
+const pagaCon = dialogoPedido.querySelector("[data-paga-con]");
+const enviado = dialogoPedido.querySelector("[data-pedido-enviado]");
+const botonUbicacion = dialogoPedido.querySelector("[data-ubicacion]");
+const textoUbicacion = dialogoPedido.querySelector("[data-texto-ubicacion]");
+const estadoUbicacion = dialogoPedido.querySelector("[data-estado-ubicacion]");
+const tituloPedido = dialogoPedido.querySelector("#titulo-pedido");
+
+// Los campos de texto se llaman igual que en pedido.entrega (name="nombre"...)
+const CAMPOS_TEXTO = ["nombre", "direccion", "referencias", "pagaCon"];
+
+barra.addEventListener("click", abrirPedido);
+dialogoPedido.querySelector("[data-cerrar-pedido]").addEventListener("click", () => dialogoPedido.close());
+dialogoPedido.querySelector("[data-ver-carta]").addEventListener("click", () => dialogoPedido.close());
+dialogoPedido.addEventListener("click", (evento) => {
+  if (evento.target === dialogoPedido) dialogoPedido.close();
+});
+
+function abrirPedido() {
+  enviado.hidden = true;
+  mensajePedido.textContent = "";
+  avisoCerrado.hidden = estaAbierto();   // se revisa cada vez que se abre
+  llenarEntrega();
+  dibujarPedido();
+  dialogoPedido.showModal();
+  // El foco va al título: el lector de pantalla dice "Tu pedido" y la
+  // persona sigue con Tab desde arriba, sin que se abra el teclado del celular.
+  tituloPedido.focus();
+}
+
+
+/* ---------- Platillos ---------- */
+
+function dibujarPedido() {
+  const vacio = pedido.lineas.length === 0;
+  vacioPedido.hidden = !vacio;
+  formaPedido.hidden = vacio;
+  subtotalPedido.textContent = pesos(cuenta(pedido).subtotal);
+  listaLineas.replaceChildren(...pedido.lineas.map(crearLinea));
+}
+
+function crearLinea(linea) {
+  const nombre = linea.tamano ? `${linea.nombre} (${linea.tamano})` : linea.nombre;
+  const li = document.createElement("li");
+  li.className = "linea";
+  li.dataset.linea = "";
+  li.dataset.clave = linea.clave;
+  li.classList.toggle("linea--no-disponible", Boolean(linea.noDisponible));
+
+  const cabeza = elemento("div", "linea__cabeza");
+  cabeza.append(elemento("p", "linea__nombre", nombre), elemento("p", "linea__precio", pesos(linea.precio * linea.cantidad)));
+  li.append(cabeza);
+  if (linea.noDisponible) li.append(elemento("p", "linea__aviso", "Ya no está en la carta"));
+
+  const controles = elemento("div", "linea__controles");
+  if (!linea.noDisponible) {
+    const cantidad = elemento("div", "cantidad cantidad--chica");
+    const menos = botonCantidad("−", `Quitar uno de ${nombre}`, "menos", () => cambiarLinea(linea.clave, linea.cantidad - 1, "menos"));
+    const numero = elemento("span", "cantidad__numero", String(linea.cantidad));
+    numero.dataset.cantidadLinea = "";
+    const mas = botonCantidad("+", `Agregar uno de ${nombre}`, "mas", () => cambiarLinea(linea.clave, linea.cantidad + 1, "mas"));
+    cantidad.append(menos, numero, mas);
+    controles.append(cantidad);
+  }
+  const quitarBoton = elemento("button", "boton-texto boton-texto--peligro", "Quitar");
+  quitarBoton.type = "button";
+  quitarBoton.dataset.quitar = "";
+  quitarBoton.setAttribute("aria-label", `Quitar ${nombre}`);
+  quitarBoton.addEventListener("click", () => quitarLinea(linea.clave));
+  controles.append(quitarBoton);
+  li.append(controles);
+
+  if (!linea.noDisponible) {
+    const id = `nota-${pedido.lineas.indexOf(linea)}`;
+    const campo = elemento("div", "linea__nota");
+    const etiqueta = elemento("label", "", "Nota ");
+    etiqueta.htmlFor = id;
+    etiqueta.append(elemento("span", "dialogo__opcional", "(opcional)"));
+    const nota = elemento("input", "dialogo__entrada dialogo__entrada--chica");
+    nota.id = id;
+    nota.dataset.nota = "";
+    nota.value = linea.nota;
+    nota.placeholder = "Sin cebolla, con aguacate…";
+    nota.maxLength = 140;
+    // Al escribir no se vuelve a dibujar la lista (perdería el cursor): solo se guarda
+    nota.addEventListener("input", () => {
+      pedido = ponerNota(pedido, linea.clave, nota.value);
+      guardarPedido(pedido);
+    });
+    campo.append(etiqueta, nota);
+    li.append(campo);
+  }
+  return li;
+}
+
+function elemento(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+function botonCantidad(simbolo, nombre, tipo, alTocar) {
+  const boton = elemento("button", "cantidad__boton");
+  boton.type = "button";
+  boton.dataset[tipo] = "";
+  boton.setAttribute("aria-label", nombre);
+  boton.append(elemento("span", "", simbolo));
+  boton.firstChild.setAttribute("aria-hidden", "true");
+  boton.addEventListener("click", alTocar);
+  return boton;
+}
+
+// Redibujar la lista crea botones nuevos; regresamos el foco al mismo botón
+// de la misma línea para que quien usa teclado no pierda su lugar.
+function cambiarLinea(clave, cantidad, tipo) {
+  cambiar(cambiarCantidad(pedido, clave, cantidad));
+  dibujarPedido();
+  enLinea(clave, `[data-${tipo}]`)?.focus();
+}
+
+function quitarLinea(clave) {
+  const indice = pedido.lineas.findIndex((l) => l.clave === clave);
+  cambiar(quitar(pedido, clave));
+  dibujarPedido();
+  anunciar("Platillo quitado");
+  // El foco pasa al "Quitar" de la línea que quedó en su lugar (o al título)
+  const siguiente = pedido.lineas[Math.min(indice, pedido.lineas.length - 1)];
+  const destino = siguiente ? enLinea(siguiente.clave, "[data-quitar]") : dialogoPedido.querySelector("[data-ver-carta]");
+  (destino ?? tituloPedido).focus();
+}
+
+function enLinea(clave, selector) {
+  const li = [...listaLineas.children].find((x) => x.dataset.clave === clave);
+  return li?.querySelector(selector);
+}
+
+
+/* ---------- Datos de entrega ---------- */
+
+function llenarEntrega() {
+  const e = pedido.entrega;
+  for (const nombre of CAMPOS_TEXTO) formaPedido.elements[nombre].value = e[nombre] ?? "";
+  formaPedido.elements.modo.value = e.modo;
+  formaPedido.elements.pago.value = e.pago;
+  formaPedido.elements.sucursal.value = e.sucursal ?? "";
+  dibujarUbicacion();
+  mostrarSegunModo();
+}
+
+// Cualquier cambio en un campo (escribir, elegir un radio) pasa por aquí
+formaPedido.addEventListener("input", (evento) => {
+  const campo = evento.target;
+  if (campo.matches("[data-nota]")) return;   // las notas se guardan en su línea
+  // "¿Con cuánto pagas?" solo acepta números: si escriben "$5o0", queda "50"
+  if (campo.name === "pagaCon") campo.value = soloDigitos(campo.value).slice(0, 5);
+  let entrega = { ...pedido.entrega, [campo.name]: campo.value };
+  if (campo.name === "modo") entrega = ajustarPago(entrega);
+  // Al recoger no hay repartidor que lleve cambio: se borra para que no
+  // salga en el mensaje ni se quede escondido en el campo
+  if (campo.name === "modo" && entrega.modo === "recoger") {
+    entrega = { ...entrega, pagaCon: "" };
+    formaPedido.elements.pagaCon.value = "";
+  }
+  pedido = { ...pedido, entrega };
+  guardarPedido(pedido);
+  campo.removeAttribute("aria-invalid");
+  mensajePedido.textContent = "";
+  if (campo.name === "modo" || campo.name === "pago") mostrarSegunModo();
+});
+
+// Transferencia solo existe a domicilio y tarjeta solo al recoger:
+// si el cliente cambia de modo con una de esas elegida, vuelve a efectivo.
+function ajustarPago(entrega) {
+  const permitidos = entrega.modo === "domicilio" ? ["efectivo", "transferencia"] : ["efectivo", "tarjeta"];
+  return permitidos.includes(entrega.pago) ? entrega : { ...entrega, pago: "efectivo" };
+}
+
+function mostrarSegunModo() {
+  const { modo, pago } = pedido.entrega;
+  formaPedido.elements.pago.value = pago;
+  for (const parte of formaPedido.querySelectorAll("[data-solo]")) {
+    parte.hidden = parte.dataset.solo !== modo;
+  }
+  pagaCon.hidden = !(modo === "domicilio" && pago === "efectivo");
+}
+
+
+/* ---------- Ubicación ----------
+   Solo se pide cuando el cliente toca el botón, nunca sola. Si dice que
+   no (o el teléfono no puede), no pasa nada: las referencias bastan. */
+
+botonUbicacion.addEventListener("click", () => {
+  if (pedido.entrega.ubicacion) {
+    ponerUbicacion(null, "");
+    return;
+  }
+  if (!navigator.geolocation) {
+    ponerUbicacion(null, "No pudimos obtener tu ubicación. Escribe bien tus referencias y listo.");
+    return;
+  }
+  estadoUbicacion.textContent = "Buscando tu ubicación…";
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      const enlace = `https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`;
+      ponerUbicacion(enlace, "Ubicación agregada ✓");
+    },
+    () => ponerUbicacion(null, "No pudimos obtener tu ubicación. Escribe bien tus referencias y listo."),
+    { enableHighAccuracy: true, timeout: 10000 },
+  );
+});
+
+function ponerUbicacion(ubicacion, estado) {
+  pedido = { ...pedido, entrega: { ...pedido.entrega, ubicacion } };
+  guardarPedido(pedido);
+  dibujarUbicacion(estado);
+}
+
+function dibujarUbicacion(estado) {
+  const tiene = Boolean(pedido.entrega.ubicacion);
+  textoUbicacion.textContent = tiene ? "Quitar mi ubicación" : "Compartir mi ubicación";
+  estadoUbicacion.textContent = estado ?? (tiene ? "Ubicación agregada ✓" : "");
+}
+
+
+/* ---------- Enviar ---------- */
+
+const CAMPO_CON_FALTA = {
+  nombre: () => formaPedido.elements.nombre,
+  direccion: () => formaPedido.elements.direccion,
+  sucursal: () => formaPedido.querySelector('[name="sucursal"]'),
+  lineas: () => tituloPedido,
+};
+
+formaPedido.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const revision = revisarEnvio(pedido);
+  if (!revision.ok) {
+    mensajePedido.textContent = revision.mensaje;
+    const campo = CAMPO_CON_FALTA[revision.campo]();
+    if (campo !== tituloPedido) campo.setAttribute("aria-invalid", "true");
+    campo.focus();
+    return;
+  }
+  const enlace = enlaceWhatsApp(pedido);
+  // window.open puede regresar null si el navegador bloquea la pestaña nueva:
+  // entonces abrimos WhatsApp en esta misma pestaña.
+  if (!window.open(enlace, "_blank")) location.href = enlace;
+  enviado.hidden = false;
+});
+
+// El pedido no se borra solo al enviar: el cliente decide si ya lo mandó.
+dialogoPedido.querySelector("[data-pedido-nuevo]").addEventListener("click", () => {
+  cambiar(vaciar(pedido));
+  dialogoPedido.close();
+});

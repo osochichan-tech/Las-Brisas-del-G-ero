@@ -14,6 +14,7 @@
 
 // Se carga como módulo (type="module"): ver la nota al inicio de main.js.
 import { cargarCarta } from "./datos-carta.js";
+import { iniciarPedido, pedirAgregar } from "./pedido-vista.js";
 
 const DURACION_FUNDIDO = 150; // ms; igual que en .carta__categorias (pages.css)
 
@@ -71,6 +72,7 @@ async function iniciarCarta() {
   dibujarCategorias();
   actualizarResumen();
   contenedor.removeAttribute("aria-busy");
+  iniciarPedido(carta);   // recupera el pedido guardado y muestra la barra
   irAlAncla();
 }
 
@@ -233,14 +235,15 @@ function crearCategoria(categoria) {
 
   const lista = crear("ul", "categoria__platillos");
   for (const platillo of categoria.platillos) {
-    lista.append(crearPlatillo(platillo, tamanos));
+    lista.append(crearPlatillo(platillo, categoria));
   }
   seccion.append(lista);
 
   return seccion;
 }
 
-function crearPlatillo(platillo, tamanos) {
+function crearPlatillo(platillo, categoria) {
+  const tamanos = categoria.tamanos || [];
   const fila = crear("li", "renglon");
 
   const texto = crear("div", "renglon__texto");
@@ -250,15 +253,48 @@ function crearPlatillo(platillo, tamanos) {
   }
   fila.append(texto);
 
+  // Precios y "+" van juntos: si el nombre no cabe al lado, bajan juntos
+  // a un segundo renglón en vez de encimarse con el nombre.
+  const precios = crear("div", "renglon__precios");
   platillo.precios.forEach((precio, i) => {
     const celda = crear("span", "renglon__precio");
     // Texto oculto para lector de pantalla: "Chico $105", "Mediano $135"...
     if (tamanos[i]) celda.append(crear("span", "solo-lector", `${tamanos[i]} `));
     celda.append(formatoPrecio.format(precio));
-    fila.append(celda);
+    precios.append(celda);
   });
 
+  // Botón "+" para agregar al pedido. El nombre accesible incluye la
+  // categoría porque "Camarón" aparece en cinco categorías distintas.
+  const agregar = crear("button", "renglon__agregar");
+  agregar.type = "button";
+  agregar.dataset.agregarPlatillo = "";
+  agregar.setAttribute("aria-label", `Agregar ${platillo.nombre}, ${categoria.nombre}`);
+  // Dos íconos encimados: "+" y "✓". El CSS muestra la palomita un
+  // momento cuando el platillo se agrega (clase renglon__agregar--hecho).
+  agregar.append(
+    icono("M12 5v14M5 12h14", "renglon__icono renglon__icono--mas"),
+    icono("M5 12.5l4.5 4.5L19 7.5", "renglon__icono renglon__icono--listo"),
+  );
+  agregar.addEventListener("click", () => pedirAgregar(platillo, categoria, agregar));
+  precios.append(agregar);
+  fila.append(precios);
+
   return fila;
+}
+
+
+// Ícono SVG de trazo (se dibuja con una línea, así se ve nítido a cualquier
+// tamaño y toma el color del botón con currentColor)
+function icono(trazo, clase) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", clase);
+  const ruta = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  ruta.setAttribute("d", trazo);
+  svg.append(ruta);
+  return svg;
 }
 
 
