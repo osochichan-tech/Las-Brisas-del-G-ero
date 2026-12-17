@@ -1,0 +1,589 @@
+/* ==========================================================================
+   dinamica.css — Los efectos del prototipo de Floot, en el sitio real
+   --------------------------------------------------------------------------
+   Burbujas, rayos de luz, parallax, la cinta de palabras, el portal del
+   buffet, tarjetas que se inclinan y el botón de WhatsApp que pulsa.
+   El JavaScript que los mueve está en js/inicio.js y js/main.js.
+
+   Reglas que seguimos aquí:
+   - Solo animamos transform, opacity (y filter en la entrada): son las
+     propiedades que el navegador mueve sin volver a acomodar la página.
+   - Todo lo de "pasar el mouse" va dentro de (hover: hover) and (pointer: fine).
+   - Al final, "reducir movimiento" apaga TODO lo que se mueve solo.
+   ========================================================================== */
+
+
+/* ---------- Barra de progreso (arriba de todo) ---------- */
+
+.progreso {
+  position: fixed;
+  z-index: 60;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-dorado), var(--color-coral), #5FD3E6);
+  box-shadow: 0 0 12px rgb(240 113 75 / 0.6);
+  transform: scaleX(0);
+  transform-origin: left;     /* crece desde la izquierda */
+  pointer-events: none;
+}
+
+
+/* ---------- Menú: se vuelve sólido al bajar ---------- */
+
+.encabezado {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 200ms ease,
+    visibility 200ms,
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.encabezado--solido {
+  background: rgb(11 22 34 / 0.97);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+.encabezado__logo img {
+  transition: transform 300ms var(--ease-out);
+  transform-origin: left center;
+}
+
+.encabezado--solido .encabezado__logo img { transform: scale(0.88); }
+
+/* Raya dorada que crece debajo del enlace al pasar el mouse */
+.encabezado__menu a { position: relative; }
+
+.encabezado__menu a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  background: var(--color-dorado);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .encabezado__menu a:hover::after { transform: scaleX(1); }
+}
+
+
+/* ---------- Portada ---------- */
+
+/* La foto entra desde oscuro y borroso, como si la cámara enfocara.
+   El parallax (js/inicio.js) le pone transform: por eso aquí la entrada
+   solo usa opacity y filter, para no pelear con el transform del JS. */
+.portada__foto {
+  transform: scale(1.04);
+  will-change: transform;
+  animation: foto-enfoca 1.8s var(--ease-out) both;
+}
+
+@keyframes foto-enfoca {
+  from { opacity: 0; filter: blur(12px) brightness(0.4); }
+  to   { opacity: 1; filter: none; }
+}
+
+/* Rayos de luz como bajo el agua: cuatro franjas borrosas que se mecen.
+   mix-blend-mode: screen solo aclara, nunca oscurece la foto. */
+.rayos {
+  position: absolute;
+  inset: 0;
+  z-index: 1;                 /* encima del degradado (::after), debajo del texto */
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.rayos span {
+  position: absolute;
+  top: -20%;
+  height: 140%;
+  background: linear-gradient(to bottom, rgb(95 211 230 / 0.35), transparent 75%);
+  filter: blur(18px);
+  animation: rayo 9s ease-in-out infinite alternate;
+}
+
+.rayos span:nth-child(1) { left: 48%; width: 120px; rotate: 18deg; }
+.rayos span:nth-child(2) { left: 62%; width: 70px;  rotate: 14deg; animation-delay: -3s; }
+.rayos span:nth-child(3) { left: 76%; width: 160px; rotate: 22deg; animation-delay: -5s; }
+.rayos span:nth-child(4) { left: 88%; width: 60px;  rotate: 16deg; animation-delay: -7s; }
+
+@keyframes rayo {
+  from { transform: translateX(-30px); opacity: 0.35; }
+  to   { transform: translateX(30px);  opacity: 0.9; }
+}
+
+/* Burbujas: js/inicio.js crea los <span> con su tamaño, lugar y velocidad */
+.burbujas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.burbujas span {
+  position: absolute;
+  bottom: -40px;
+  left: var(--x);
+  width: var(--tamano);
+  height: var(--tamano);
+  border: 1px solid rgb(246 238 223 / 0.45);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.5), rgb(95 211 230 / 0.08) 60%);
+  animation: burbuja var(--duracion) linear var(--retraso) infinite;
+}
+
+@keyframes burbuja {
+  0%   { transform: translate(0, 0); opacity: 0; }
+  10%  { opacity: 1; }
+  50%  { transform: translate(18px, -50vh); }
+  100% { transform: translate(-12px, -100vh); opacity: 0; }
+}
+
+/* Luz dorada que sigue al mouse (--mx y --my los pone js/inicio.js) */
+.foco-portada {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--mx, 70%) var(--my, 40%), rgb(227 176 98 / 0.18), transparent 70%);
+}
+
+.portada__contenido { z-index: 2; }   /* el texto siempre encima de los adornos */
+
+/* Título palabra por palabra: cada .palabra es una "ventana" (overflow
+   recortado) y la palabra de adentro sube desde abajo de esa ventana. */
+.palabra {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.25em;    /* deja ver la cola de letras como la "q" */
+  vertical-align: bottom;
+}
+
+.palabra > span {
+  display: inline-block;
+  animation: palabra-sube 0.9s var(--ease-out) var(--d, 0ms) both;
+}
+
+/* "casa" brilla en coral al llegar */
+.palabra > .acento {
+  text-shadow: 0 0 24px rgb(240 113 75 / 0.55);
+}
+
+@keyframes palabra-sube {
+  from { transform: translateY(110%) rotate(4deg); opacity: 0; filter: blur(6px); }
+  to   { transform: none; opacity: 1; filter: none; }
+}
+
+/* El resto de la portada sube después, uno tras otro (--d en el HTML) */
+.sube-intro {
+  animation: intro-sube 0.9s var(--ease-out) var(--d, 0ms) both;
+}
+
+@keyframes intro-sube {
+  from { transform: translateY(24px); opacity: 0; filter: blur(8px); }
+  to   { transform: none; opacity: 1; filter: none; }
+}
+
+/* Indicador "baja": un mouse dibujado. Solo en pantallas grandes. */
+.indicador-scroll {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: var(--espacio-5);
+  display: none;
+  width: 26px;
+  height: 42px;
+  margin-left: -13px;
+  border: 2px solid rgb(246 238 223 / 0.6);
+  border-radius: 14px;
+}
+
+.indicador-scroll span {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 4px;
+  height: 8px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--color-dorado);
+  animation: rueda 1.8s var(--ease-in-out) infinite;
+}
+
+@keyframes rueda {
+  0%   { transform: translateY(0);    opacity: 1; }
+  70%  { transform: translateY(12px); opacity: 0; }
+  100% { transform: translateY(0);    opacity: 0; }
+}
+
+@media (min-width: 45rem) {
+  .indicador-scroll { display: block; }
+}
+
+
+/* ---------- Botones con destello ---------- */
+
+/* Un reflejo diagonal cruza el botón cada 3.6 s */
+.boton--destello {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.boton--destello::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+  transform: translateX(-150%) skewX(-20deg);
+  animation: destello 3.6s var(--ease-in-out) infinite;
+}
+
+@keyframes destello {
+  0%, 55% { transform: translateX(-150%) skewX(-20deg); }
+  100%    { transform: translateX(350%) skewX(-20deg); }
+}
+
+.boton .flecha {
+  display: inline-block;
+  transition: transform 200ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton--destello:hover { box-shadow: 0 10px 30px rgb(240 113 75 / 0.45); }
+  .boton--destello:hover .flecha { transform: translateX(4px); }
+}
+
+
+/* ---------- Cinta de palabras ---------- */
+
+.cinta {
+  overflow: hidden;
+  padding-block: var(--espacio-5);
+  border-block: 1px solid rgb(246 238 223 / 0.08);
+  /* Las orillas se desvanecen: las palabras "salen" en vez de cortarse */
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.cinta__pista {
+  display: flex;
+  width: max-content;
+  animation: cinta 32s linear infinite;
+}
+
+.cinta__pista span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-6);
+  padding-right: var(--espacio-6);
+  font-family: var(--fuente-titulos);
+  font-size: 1.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  /* Letras de puro contorno... */
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(246 238 223 / 0.55);
+}
+
+/* ...y cada tercera, rellena de dorado */
+.cinta__pista span:nth-child(3n) {
+  color: var(--color-dorado);
+  -webkit-text-stroke: 0;
+}
+
+/* Rombo coral entre palabras */
+.cinta__pista i {
+  width: 10px;
+  height: 10px;
+  background: var(--color-coral);
+  rotate: 45deg;
+}
+
+@keyframes cinta {
+  to { transform: translateX(-50%); }
+}
+
+
+/* ---------- Entradas de las secciones: más profundas ----------
+   Mismo sistema de components.css; aquí solo cambiamos las variables
+   y le sumamos un poco de desenfoque y escala. */
+
+[data-entrada]        { --retraso: 0ms;   --duracion: 800ms; --sube: 40px; }
+[data-entrada="deco"] { --sube: 0px; }
+[data-entrada="1"]    { --retraso: 120ms; --duracion: 800ms; --sube: 40px; }
+[data-entrada="2"]    { --retraso: 240ms; --duracion: 800ms; --sube: 40px; }
+
+.con-entradas .entrada-visible [data-entrada] {
+  animation-name: entrar-hondo;
+}
+
+@keyframes entrar-hondo {
+  from { opacity: 0; transform: translateY(var(--sube)) scale(0.98); filter: blur(8px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+
+
+/* ---------- Lo más pedido: tarjetas que se inclinan ---------- */
+
+.rejilla-platillos { perspective: 1000px; }
+
+.platillo {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 400ms var(--ease-out),
+    border-color var(--duracion-tarjeta) ease;
+}
+
+/* Reflejo de luz donde está el mouse (--gx, --gy) */
+.platillo__brillo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: radial-gradient(300px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.12), transparent 60%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+/* El logo de cada tarjeta flota despacito */
+.platillo__foto img {
+  animation: flotar 6s ease-in-out infinite;
+  transition: scale 400ms var(--ease-out), rotate 400ms var(--ease-out);
+}
+
+.platillo:nth-child(2) .platillo__foto img { animation-delay: -1.5s; }
+.platillo:nth-child(3) .platillo__foto img { animation-delay: -3s; }
+.platillo:nth-child(4) .platillo__foto img { animation-delay: -4.5s; }
+
+@keyframes flotar {
+  50% { transform: translateY(-8px); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .platillo:hover {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+    border-color: var(--color-dorado);
+  }
+  .platillo:hover::after { box-shadow: 0 20px 50px rgb(240 113 75 / 0.25); }
+  .platillo:hover .platillo__brillo { opacity: 1; }
+  .platillo:hover .platillo__foto img { scale: 1.1; rotate: -4deg; }
+}
+
+/* "+ Agregar" recién usado: dorado, igual que la palomita de la carta */
+.boton--agregado,
+.boton--agregado:hover {
+  background: var(--color-dorado);
+}
+
+
+/* ---------- Buffet: el portal ----------
+   js/inicio.js pone la clase .buffet--portal (solo si hay movimiento) y
+   va abriendo el círculo con --portal según bajas. */
+
+.buffet { position: relative; overflow: hidden; isolation: isolate; }
+
+.buffet--portal {
+  clip-path: circle(var(--portal, 100%) at 50% 50%);
+}
+
+/* Remolino de color detrás del texto que gira despacio */
+.buffet__remolino {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 180vmax;
+  height: 180vmax;
+  margin: -90vmax 0 0 -90vmax;
+  background: conic-gradient(from 0deg, transparent, rgb(240 113 75 / 0.35), transparent 30%, rgb(227 176 98 / 0.2), transparent 60%, rgb(200 48 44 / 0.35), transparent);
+  rotate: var(--giro, 0deg);
+  animation: remolino 24s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes remolino {
+  to { transform: rotate(360deg); }
+}
+
+.buffet__contenido { position: relative; }
+
+/* El precio respira con un brillo cálido */
+.precio-brillo {
+  display: inline-block;
+  animation: precio-brilla 2.4s ease-in-out infinite;
+}
+
+@keyframes precio-brilla {
+  0%, 100% { text-shadow: 0 0 0 rgb(255 217 160 / 0); }
+  50%      { text-shadow: 0 0 22px rgb(255 217 160 / 0.8); }
+}
+
+
+/* ---------- Sucursales y reseñas ---------- */
+
+.sucursal__fotos picture { display: block; overflow: hidden; }
+
+.sucursal__foto,
+.sucursal__miniaturas img {
+  transition: transform 1.2s var(--ease-out), filter 400ms ease;
+}
+
+.sucursal__miniaturas > * { overflow: hidden; }
+
+.sucursal__icono { transition: transform 300ms var(--ease-out); }
+
+.resena {
+  transition: transform 300ms var(--ease-out), box-shadow 300ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sucursal:hover { box-shadow: 0 0 0 1px var(--color-dorado), 0 18px 40px rgb(227 176 98 / 0.15); }
+  .sucursal:hover .sucursal__foto { transform: scale(1.08); }
+  .sucursal__miniaturas img:hover { transform: scale(1.15); filter: brightness(1.1); }
+  .sucursal:hover .sucursal__icono { animation: pin-brinca 2.6s ease-in-out infinite; }
+
+  .resena:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+  }
+}
+
+@keyframes pin-brinca {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-5px); }
+}
+
+
+/* ---------- Cierre: un resplandor que respira ---------- */
+
+.cierre { position: relative; isolation: isolate; }
+
+/* Se queda dentro del contenedor (inset: 0) para no crear scroll de lado en 320px */
+.cierre__brillo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side at 40% 50%, rgb(240 113 75 / 0.22), transparent),
+    radial-gradient(closest-side at 60% 50%, rgb(95 211 230 / 0.14), transparent);
+  animation: respira 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes respira {
+  0%, 100% { transform: scale(0.9); opacity: 0.6; }
+  50%      { transform: scale(1);   opacity: 1; }
+}
+
+
+/* ---------- WhatsApp flotante ---------- */
+
+.whatsapp-flotante {
+  position: fixed;
+  z-index: 7;                 /* encima de la barra del pedido (6) */
+  right: var(--espacio-4);
+  bottom: calc(var(--espacio-4) + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+  transition: transform var(--duracion-presion) var(--ease-out), bottom 300ms var(--ease-out);
+}
+
+/* Anillo que sale del botón y se desvanece */
+.whatsapp-flotante::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #25D366;
+  z-index: -1;
+  animation: anillo 2.2s var(--ease-out) infinite;
+}
+
+@keyframes anillo {
+  from { transform: scale(1);   opacity: 0.55; }
+  to   { transform: scale(1.7); opacity: 0; }
+}
+
+.whatsapp-flotante svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.whatsapp-flotante:active { transform: scale(0.97); }
+
+/* Con la barra del pedido abajo, el botón se sube para no taparla */
+.con-pedido .whatsapp-flotante {
+  bottom: calc(var(--espacio-4) + 3.5rem + var(--espacio-3) + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 45rem) {
+  .whatsapp-flotante { width: 60px; height: 60px; right: var(--espacio-5); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .whatsapp-flotante:hover { transform: scale(1.06); }
+}
+
+
+/* ==========================================================================
+   Reducir movimiento: nada se mueve solo; las cosas solo aparecen
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .rayos,
+  .burbujas,
+  .foco-portada,
+  .indicador-scroll { display: none; }
+
+  .portada__foto,
+  .palabra > span,
+  .sube-intro { animation: aparece 400ms ease both; }
+
+  .portada__foto { transform: none; }
+
+  .cinta__pista,
+  .boton--destello::before,
+  .platillo__foto img,
+  .buffet__remolino,
+  .precio-brillo,
+  .cierre__brillo,
+  .whatsapp-flotante::before,
+  .sucursal:hover .sucursal__icono { animation: none; }
+
+  .boton--destello::before,
+  .whatsapp-flotante::before { display: none; }
+
+  .buffet--portal { clip-path: none; }
+
+  .platillo,
+  .platillo:hover,
+  .resena:hover,
+  .sucursal:hover .sucursal__foto,
+  .sucursal__miniaturas img:hover,
+  .encabezado--solido .encabezado__logo img { transform: none; }
+
+  .con-entradas .entrada-visible [data-entrada] { animation-name: entrar-fundido; }
+}
+
+@keyframes aparece {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}

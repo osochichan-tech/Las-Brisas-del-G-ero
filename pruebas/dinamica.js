@@ -1,0 +1,154 @@
+/* =============================================================
+   dinamica.js — Las animaciones del inicio y "+ Agregar"
+
+   Uso (con el servidor local corriendo en el puerto 8765):
+     python3 -m http.server 8765        (en otra terminal)
+     node pruebas/dinamica.js
+
+   No mide "qué tan bonito se ve" (eso se revisa con capturas): revisa
+   que cada efecto haga lo que promete, que nada quede escondido, y que
+   con "reducir movimiento" todo se quede quieto.
+   ============================================================= */
+
+const { chromium } = require("playwright");
+
+const BASE = "http://localhost:8765/";
+const SUPABASE = "**/*.supabase.co/**";
+
+let fallas = 0;
+function revisar(condicion, descripcion) {
+  console.log(`${condicion ? "✓" : "✗"} ${descripcion}`);
+  if (!condicion) fallas++;
+}
+
+const proxy = process.env.HTTPS_PROXY
+  ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" }
+  : undefined;
+
+async function abrirInicio(navegador, opciones = {}, prepararRutas) {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 800 }, ...opciones });
+  const p = await ctx.newPage();
+  const errores = [];
+  p.on("pageerror", (e) => errores.push(e.message));
+  if (prepararRutas) await prepararRutas(p);
+  await p.goto(BASE + "index.html");
+  await p.waitForLoadState("networkidle");
+  return { ctx, p, errores };
+}
+
+const bajarA = (p, y) => p.evaluate((y) => window.scrollTo(0, y), y);
+const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => e.scrollIntoView({ block: "center" }));
+
+(async () => {
+  const navegador = await chromium.launch({ proxy });
+  let { ctx, p, errores } = await abrirInicio(navegador);
+
+  console.log("1. Portada");
+  const titulo = await p.locator("h1").evaluate((h) => h.textContent.replace(/\s+/g, " ").trim());
+  revisar(titulo === "Mariscos frescos que saben a casa", `   el título se sigue leyendo completo ("${titulo}")`);
+  revisar(await p.locator("h1 .palabra").count() === 6, "   el título va palabra por palabra (6)");
+  revisar(await p.locator(".burbujas span").count() >= 10, "   burbujas en la portada");
+  revisar(await p.locator(".rayos span").count() === 4, "   cuatro rayos de luz");
+  revisar(await p.locator(".foco-portada").count() === 1, "   luz que sigue al mouse");
+  await p.mouse.move(400, 300);
+  await p.waitForTimeout(100);
+  const mx = await p.locator(".portada").evaluate((s) => s.style.getPropertyValue("--mx"));
+  revisar(mx.endsWith("px"), `   la luz se mueve con el mouse (--mx: ${mx})`);
+  await p.waitForTimeout(1800);
+  const numeros = await p.locator(".portada__confianza [data-contar]").allTextContents();
+  revisar(numeros.join(" ") === "4.3 378", `   los números terminan en 4.3 y 378 (${numeros.join(" ")})`);
+
+  console.log("2. Al bajar");
+  const progreso0 = await p.locator(".progreso").evaluate((b) => getComputedStyle(b).transform);
+  const alto = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  await bajarA(p, alto / 2);
+  await p.waitForTimeout(250);
+  const escala = await p.locator(".progreso").evaluate((b) => new DOMMatrix(getComputedStyle(b).transform).a);
+  revisar(Math.abs(escala - 0.5) < 0.05, `   barra de progreso a la mitad (${escala.toFixed(2)}, antes ${progreso0})`);
+  revisar(await p.locator(".encabezado").evaluate((e) => e.classList.contains("encabezado--solido")), "   el menú se vuelve sólido");
+  const foto = await p.locator(".portada__foto").evaluate((f) => f.style.transform);
+  revisar(foto.includes("translateY"), `   la foto de portada se mueve más lento (parallax: ${foto})`);
+  revisar(await p.locator(".cinta[aria-hidden='true'] .cinta__pista span").count() >= 8, "   cinta de palabras (decorativa, oculta al lector)");
+
+  console.log("3. Buffet que se abre como portal");
+  await bajarA(p, 0);
+  await p.waitForTimeout(200);
+  const cerrado = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).getPropertyValue("--portal").trim());
+  await bajarHasta(p, ".buffet");
+  await p.waitForTimeout(300);
+  const abierto = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).getPropertyValue("--portal").trim());
+  revisar(parseFloat(cerrado) < 20 && parseFloat(abierto) > 90, `   se abre al llegar (${cerrado} → ${abierto})`);
+
+  console.log("4. Nada se queda escondido");
+  for (let y = 0; y <= alto + 800; y += 500) { await bajarA(p, y); await p.waitForTimeout(60); }
+  await p.waitForTimeout(1000);
+  const ocultos = await p.evaluate(() => [...document.querySelectorAll("[data-entrada]")]
+    .filter((e) => parseFloat(getComputedStyle(e).opacity) < 0.99).length);
+  revisar(ocultos === 0, `   todo apareció al bajar (${ocultos} sin aparecer)`);
+  const score = await p.locator(".calificacion__numero").textContent();
+  revisar(score.trim() === "4.3", `   la calificación de reseñas cuenta hasta 4.3 (${score.trim()})`);
+  const fab = p.locator("a.whatsapp-flotante");
+  revisar(await fab.count() === 1 && (await fab.getAttribute("href")).startsWith("https://wa.me/527712211301") && Boolean(await fab.getAttribute("aria-label")), "   botón flotante de WhatsApp con nombre");
+  revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
+  await ctx.close();
+
+  console.log("5. «+ Agregar» en Lo más pedido");
+  ({ ctx, p, errores } = await abrirInicio(navegador, { viewport: { width: 390, height: 844 } }));
+  const agregarFilete = p.getByRole("button", { name: "Agregar Filete a las brisas" });
+  revisar(await agregarFilete.count() === 1, "   cada favorito tiene su botón «+ Agregar»");
+  // Esperamos a que termine la entrada de la sección (sube 40px en 0.8 s):
+  // si no, el clic cae donde estaba el botón un instante antes
+  await agregarFilete.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(1200);
+  await agregarFilete.click();
+  // La primera vez se descarga la carta (Supabase o el respaldo): esperamos a que termine
+  await p.locator("[data-agregar-favorito].boton--agregado").first().waitFor({ timeout: 8000 }).catch(() => {});
+  // Al cambiar el texto también cambia el nombre accesible: lo buscamos por su atributo
+  const fileteDespues = p.locator('[data-agregar-favorito][data-platillo="A las brisas"]');
+  revisar((await fileteDespues.textContent()).includes("Agregado"), "   cambia a «✓ Agregado»");
+  await p.getByRole("button", { name: "Agregar Cóctel de camarón grande" }).click();
+  const lineas = await p.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido")).lineas);
+  revisar(lineas[0]?.nombre === "Filetes · A las brisas" && lineas[0]?.precio === 165, `   entra al pedido como en la carta («${lineas[0]?.nombre}» $${lineas[0]?.precio})`);
+  revisar(lineas[1]?.nombre === "Cócteles · Camarón" && lineas[1]?.tamano === "Grande" && lineas[1]?.precio === 175, `   el cóctel entra en tamaño Grande ($${lineas[1]?.precio})`);
+  const barra = p.locator("[data-barra-pedido]");
+  await barra.waitFor({ state: "visible" });
+  revisar((await p.locator("[data-barra-cuenta]").textContent()) === "2 platillos · $340", "   la barra del pedido también aparece en el inicio");
+  const fabArriba = await p.evaluate(() => document.querySelector(".whatsapp-flotante").getBoundingClientRect().bottom <= document.querySelector("[data-barra-pedido]").getBoundingClientRect().top);
+  revisar(fabArriba, "   el WhatsApp flotante se sube para no encimarse con la barra");
+  await barra.click();
+  await p.waitForURL(/carta\.html/);
+  await p.locator("[data-dialogo-pedido]").waitFor({ state: "visible", timeout: 15000 });
+  revisar(await p.locator("[data-dialogo-pedido] [data-linea]").count() === 2, "   la barra lleva a la carta con «Tu pedido» abierto");
+  revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
+  await ctx.close();
+
+  console.log("6. «+ Agregar» con Supabase caído");
+  ({ ctx, p, errores } = await abrirInicio(navegador, {}, (x) => x.route(SUPABASE, (r) => r.abort())));
+  const agregarMojarra = p.getByRole("button", { name: "Agregar Mojarra al mojo de ajo" });
+  await agregarMojarra.scrollIntoViewIfNeeded();
+  await p.waitForTimeout(1200);
+  await agregarMojarra.click();
+  await p.locator("[data-agregar-favorito].boton--agregado").first().waitFor({ timeout: 8000 }).catch(() => {});
+  const clave = await p.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido"))?.lineas[0]?.clave);
+  revisar(clave === "nombre:mojarras/Al mojo de ajo|", `   usa el respaldo (${clave})`);
+  await ctx.close();
+
+  console.log("7. Con «reducir movimiento»");
+  ({ ctx, p, errores } = await abrirInicio(navegador, { reducedMotion: "reduce" }));
+  revisar(await p.locator(".burbujas").isHidden() && await p.locator(".rayos").isHidden(), "   sin burbujas ni rayos");
+  await bajarA(p, 400);
+  await p.waitForTimeout(200);
+  revisar(!(await p.locator(".portada__foto").evaluate((f) => f.style.transform)).includes("translateY"), "   sin parallax");
+  const pista = await p.locator(".cinta__pista").evaluate((c) => getComputedStyle(c).animationName);
+  revisar(pista === "none", `   la cinta no se mueve (${pista})`);
+  const recorte = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).clipPath);
+  revisar(recorte === "none", `   el buffet se ve completo sin portal (${recorte})`);
+  const anillo = await p.locator(".whatsapp-flotante").evaluate((a) => getComputedStyle(a, "::before").animationName);
+  revisar(anillo === "none", `   el WhatsApp flotante no pulsa (${anillo})`);
+  revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
+  await ctx.close();
+
+  await navegador.close();
+  console.log(fallas ? `\n${fallas} prueba(s) fallaron` : "\nTodo bien");
+  process.exit(fallas ? 1 : 0);
+})();

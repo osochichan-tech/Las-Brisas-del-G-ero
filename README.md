@@ -62,9 +62,11 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── components.css  Encabezado, botones, tarjetas y ventanas (<dialog>)
 │   ├── pages.css       Secciones propias de cada página
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
+│   ├── dinamica.css    Efectos del inicio: burbujas, portal, cinta, WhatsApp flotante
 │   └── admin.css       Login y panel del dueño
 ├── js/
-│   ├── main.js             Barra que se esconde al bajar en celular
+│   ├── main.js             Menú (se esconde y se vuelve sólido) y barra de progreso
+│   ├── inicio.js           Efectos del inicio y "+ Agregar" en Lo más pedido
 │   ├── carta.js            Dibuja la carta y maneja los filtros
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
@@ -152,6 +154,26 @@ Quedo pendiente de que me confirmen el total. ¡Gracias!
   está cerrado, pero el pedido se puede enviar igual.
 - La lógica (`js/pedido.js`) son funciones puras: reciben datos y regresan
   datos, sin tocar la página. Por eso se prueban con Node, sin navegador.
+- En el inicio, "Lo más pedido" también tiene "+ Agregar": usa las mismas
+  funciones, así que el platillo entra igual que desde la carta. La barra
+  lleva a `carta.html#pedido`, que abre "Tu pedido" directo.
+
+## Inicio dinámico
+
+Los efectos vienen de un prototipo hecho en Floot (React) y se pasaron a
+HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
+
+- Portada: la foto entra enfocándose, el título sube palabra por palabra,
+  rayos de luz y burbujas como bajo el agua, una luz que sigue al mouse y
+  parallax (la foto baja más lento que la página).
+- Números que cuentan desde 0 (4.3 y 378), cinta de palabras, barra de
+  progreso arriba y menú que se vuelve sólido al bajar.
+- Tarjetas que se inclinan con el mouse, buffet que se abre como un portal,
+  resplandor en el cierre y botón flotante de WhatsApp que pulsa.
+- Solo se animan `transform`, `opacity` y `filter`, y lo que depende del
+  scroll se calcula una vez por cuadro con `requestAnimationFrame`.
+- Con "reducir movimiento" en el sistema, nada se mueve solo: todo aparece
+  con un fundido y el buffet se ve completo.
 
 ## Panel del dueño
 
@@ -220,6 +242,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/carta-datos.js` | La carta carga de Supabase y, si falla, del respaldo |
 | `node pruebas/pedido-logica.mjs` | La lógica del pedido: sumas, guardado, mensaje y horario (sin navegador) |
 | `node pruebas/pedido.js` | Pedir desde la carta: "+", tamaños, ventana, faltantes, ubicación y WhatsApp |
+| `node pruebas/dinamica.js` | Efectos del inicio, "+ Agregar" en favoritos y "reducir movimiento" |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
 | `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
 | `node pruebas/admin-platillos.js` | Agregar, editar y borrar platillos |

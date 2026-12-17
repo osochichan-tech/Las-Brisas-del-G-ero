@@ -109,3 +109,36 @@ function prepararEntradas() {
 }
 
 prepararEntradas();
+
+
+/* ==========================================================================
+   Barra de progreso y menú sólido
+   --------------------------------------------------------------------------
+   Una línea arriba de la página que se llena al bajar, y el menú que pasa de
+   semitransparente a sólido después de los primeros 40px.
+
+   requestAnimationFrame: el evento scroll puede dispararse muchas veces por
+   cuadro; así solo calculamos una vez por cuadro (lo que la pantalla dibuja).
+   ========================================================================== */
+
+const progreso = document.querySelector(".progreso");
+let cuadroPedido = false;
+
+function actualizarAlBajar() {
+  cuadroPedido = false;
+  const y = window.scrollY;
+  const maximo = document.documentElement.scrollHeight - window.innerHeight;
+  // scaleX en vez de width: transform no obliga al navegador a reacomodar la página
+  if (progreso) progreso.style.transform = `scaleX(${maximo > 0 ? Math.min(1, y / maximo) : 0})`;
+  encabezado?.classList.toggle("encabezado--solido", y > 40);
+}
+
+function pedirCuadro() {
+  if (cuadroPedido) return;
+  cuadroPedido = true;
+  requestAnimationFrame(actualizarAlBajar);
+}
+
+window.addEventListener("scroll", pedirCuadro, { passive: true });
+window.addEventListener("resize", pedirCuadro);
+actualizarAlBajar();

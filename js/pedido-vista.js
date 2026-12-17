@@ -14,7 +14,7 @@
 
 import {
   claveDe, nombreDe, cargarPedido, guardarPedido, agregar, cambiarCantidad, quitar,
-  ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos,
+  ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos, resumenCuenta,
 } from "./pedido.js";
 
 const barra = document.querySelector("[data-barra-pedido]");
@@ -41,6 +41,12 @@ let enVentana = null;   // { platillo, categoria, boton, cantidad } mientras la 
  *  pedido guardado (pudieron cambiar desde la última visita). */
 export function iniciarPedido(carta) {
   cambiar(sincronizar(pedido, carta), { animar: false });
+  // La barra del inicio trae aquí con carta.html#pedido: abrimos "Tu pedido"
+  // y quitamos el #pedido para que al recargar no se vuelva a abrir sola.
+  if (location.hash === "#pedido" && pedido.lineas.length) {
+    history.replaceState(null, "", location.pathname + location.search);
+    abrirPedido();
+  }
 }
 
 // Único lugar donde cambia el pedido: guarda y vuelve a dibujar
@@ -160,16 +166,12 @@ dialogoTamano.addEventListener("close", () => {
 /* ---------- Barra de abajo ---------- */
 
 function dibujarBarra(animar) {
-  const { platillos, subtotal } = cuenta(pedido);
   const habia = !barra.hidden;
   barra.hidden = pedido.lineas.length === 0;
   document.body.classList.toggle("con-pedido", !barra.hidden);
   if (barra.hidden) return;
 
-  // Si todo lo guardado ya no está en la carta, mejor decirlo que "0 platillos · $0"
-  barraCuenta.textContent = platillos === 0
-    ? "Platillos no disponibles"
-    : `${platillos} ${platillos === 1 ? "platillo" : "platillos"} · ${pesos(subtotal)}`;
+  barraCuenta.textContent = resumenCuenta(pedido);
 
   if (!animar) return;
   // La primera vez sube desde abajo; después solo el contador "rebota".

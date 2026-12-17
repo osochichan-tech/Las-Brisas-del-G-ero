@@ -10,7 +10,7 @@
 import {
   claveDe, nombreDe, pedidoVacio, cargarPedido, guardarPedido, agregar, cambiarCantidad,
   quitar, ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, armarMensaje,
-  enlaceWhatsApp, estaAbierto,
+  enlaceWhatsApp, estaAbierto, resumenCuenta,
 } from "../js/pedido.js";
 
 let fallas = 0;
@@ -71,6 +71,9 @@ let lanzoAlLeer = false, cargado;
 try { cargado = cargarPedido(); guardarPedido(p); } catch { lanzoAlLeer = true; }
 if (original) Object.defineProperty(globalThis, "localStorage", original); else delete globalThis.localStorage;
 revisar(!lanzoAlLeer && JSON.stringify(cargado) === VACIO, "   cookies bloqueadas (leer localStorage lanza error) → sin error");
+
+revisar(resumenCuenta(agregar(pedidoVacio(), EMPANADA)) === "1 platillo · $48", "   resumen: «1 platillo · $48»");
+revisar(resumenCuenta(agregar(pedidoVacio(), COCTEL, 2)) === "2 platillos · $270", "   resumen: «2 platillos · $270»");
 
 console.log("4. Sincronizar con la carta actual");
 const carta = { categorias: [{ tamanos: undefined, platillos: [{ nombre: "Empanada de camarón", precios: [52] }] }] };

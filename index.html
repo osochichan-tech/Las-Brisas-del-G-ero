@@ -22,29 +22,27 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/pedido.css">
+  <link rel="stylesheet" href="css/dinamica.css">
 
   <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
 
   <!-- Este script va en línea y ANTES de pintar la página: si las secciones se van a
        animar, las oculta desde el primer cuadro (si no, se verían y luego desaparecerían).
-       Solo la primera vez por visita: sessionStorage se borra al cerrar la pestaña. -->
+       Sin IntersectionObserver (navegadores muy viejos) no se anima: todo se ve normal. -->
   <script>
-    try {
-      const clave = "entradas-vistas:" + location.pathname;
-      if (!sessionStorage.getItem(clave) && "IntersectionObserver" in window) {
-        document.documentElement.classList.add("con-entradas");
-        sessionStorage.setItem(clave, "1");
-      }
-    } catch (error) {
-      // Si el navegador bloquea sessionStorage (modo privado estricto), no animamos: todo se ve igual
-    }
+    if ("IntersectionObserver" in window) document.documentElement.classList.add("con-entradas");
   </script>
 
   <!-- type="module": cada archivo JS tiene su propio espacio de variables (no chocan
        entre sí) y, como "defer", corre cuando el HTML ya terminó de leerse -->
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/inicio.js"></script>
 </head>
 <body>
+  <!-- Línea que se llena al bajar por la página (main.js) -->
+  <div class="progreso" aria-hidden="true"></div>
+
   <!-- Primer elemento al presionar Tab: salta el menú y va directo al contenido -->
   <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
 
@@ -90,6 +88,12 @@
              width="1050" height="1400" fetchpriority="high">
       </picture>
 
+      <!-- Adornos de la portada (inicio.js y dinamica.css): rayos de luz como
+           bajo el agua, burbujas que suben y una luz que sigue al mouse -->
+      <div class="rayos" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="burbujas" aria-hidden="true"></div>
+      <div class="foco-portada" aria-hidden="true"></div>
+
       <div class="portada__contenido contenedor">
         <!-- El logo en grande, a petición del cliente: en celular va arriba del texto
              y en computadora ocupa su propia columna a la derecha (ver pages.css) -->
@@ -109,33 +113,55 @@
           </ul>
         </div>
 
-        <p class="etiqueta">Restaurante · Marisquería</p>
-        <h1 id="titulo-portada">Mariscos frescos que saben a <span class="acento">casa</span></h1>
-        <p class="portada__texto">
+        <p class="etiqueta sube-intro" style="--d: 0ms">Restaurante · Marisquería</p>
+        <!-- Cada palabra sube desde abajo de una "máscara", una tras otra.
+             --d es el retraso de cada una. El texto se sigue leyendo completo. -->
+        <h1 id="titulo-portada">
+          <span class="palabra"><span style="--d: 120ms">Mariscos</span></span>
+          <span class="palabra"><span style="--d: 210ms">frescos</span></span>
+          <span class="palabra"><span style="--d: 300ms">que</span></span>
+          <span class="palabra"><span style="--d: 390ms">saben</span></span>
+          <span class="palabra"><span style="--d: 480ms">a</span></span>
+          <span class="palabra"><span class="acento" style="--d: 620ms">casa</span></span>
+        </h1>
+        <p class="portada__texto sube-intro" style="--d: 800ms">
           Cócteles, aguachiles, filetes y pulpos preparados al momento,
           con el sazón de siempre de Las Brisas del Güero.
         </p>
 
-        <div class="grupo-botones">
-          <a class="boton boton--coral" href="carta.html">Ver la carta <span aria-hidden="true">→</span></a>
+        <div class="grupo-botones sube-intro" style="--d: 920ms">
+          <a class="boton boton--coral boton--destello" href="carta.html">Ver la carta <span class="flecha" aria-hidden="true">→</span></a>
           <a class="boton boton--contorno" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
         </div>
 
-        <ul class="portada__confianza">
+        <ul class="portada__confianza sube-intro" style="--d: 1040ms">
           <li>
-            <!-- Las estrellas son decorativas; el texto oculto es lo que lee el lector de pantalla -->
+            <!-- Las estrellas son decorativas; el texto oculto es lo que lee el lector de pantalla.
+                 data-contar: inicio.js cuenta desde 0 hasta ese número al aparecer. -->
             <span class="estrellas" aria-hidden="true">★★★★☆</span>
-            <strong>4.3</strong>
-            <span><span class="solo-lector">de 5 estrellas, </span>378 opiniones en Google</span>
+            <strong data-contar="4.3" data-decimales="1">4.3</strong>
+            <span><span class="solo-lector">de 5 estrellas, </span><span data-contar="378">378</span> opiniones en Google</span>
           </li>
           <li>2 sucursales · Abierto todos los días, 9&nbsp;am a 7&nbsp;pm</li>
         </ul>
       </div>
 
+      <!-- "Baja": un mouse dibujado con una rueda que se mueve (solo en computadora) -->
+      <a class="indicador-scroll" href="#lo-mas-pedido" aria-label="Bajar a lo más pedido"><span></span></a>
     </section>
 
+    <!-- ===================== CINTA =====================
+         Puro adorno (aria-hidden): las palabras se deslizan solas.
+         inicio.js las copia para que la vuelta no tenga hueco. -->
+    <div class="cinta" aria-hidden="true">
+      <div class="cinta__pista">
+        <span>Cócteles<i></i></span><span>Aguachiles<i></i></span><span>Filetes<i></i></span><span>Pulpo<i></i></span>
+        <span>Mojarras<i></i></span><span>Camarones<i></i></span><span>Ostiones<i></i></span><span>Buffet<i></i></span>
+      </div>
+    </div>
+
     <!-- ===================== LO MÁS PEDIDO ===================== -->
-    <section class="seccion contenedor" aria-labelledby="titulo-pedido" data-seccion-entrada>
+    <section class="seccion contenedor" id="lo-mas-pedido" aria-labelledby="titulo-pedido" data-seccion-entrada>
       <header class="seccion__encabezado seccion__encabezado--centro">
         <p class="etiqueta" data-entrada="deco">Favoritos de la casa</p>
         <h2 data-entrada="0" id="titulo-pedido">Lo más <span class="acento">pedido</span></h2>
@@ -146,6 +172,7 @@
            En el paso 3 estas tarjetas se podrán generar desde data/carta.json -->
       <div class="rejilla-platillos" data-entrada="2">
         <article class="platillo">
+          <div class="platillo__brillo" aria-hidden="true"></div>
           <div class="platillo__foto">
             <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
             <span class="insignia">#1 más pedido</span>
@@ -156,16 +183,17 @@
             <p class="platillo__detalle">El favorito de la casa. Con ensalada, espagueti, arroz y papas fritas.</p>
             <div class="platillo__pie">
               <p class="precio">$165</p>
-              <a class="boton boton--coral boton--chico"
-                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20un%20Filete%20a%20las%20brisas">
-                Pedir<span class="solo-lector"> Filete a las brisas</span>
-              </a>
+              <button class="boton boton--coral boton--chico boton--agregar" type="button"
+                      data-agregar-favorito data-categoria="filetes" data-platillo="A las brisas" data-nombre="Filete a las brisas">
+                <span data-texto>+ Agregar</span><span class="solo-lector"> Filete a las brisas</span>
+              </button>
             </div>
             <a class="enlace-flecha" href="carta.html#filetes">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
           </div>
         </article>
 
         <article class="platillo">
+          <div class="platillo__brillo" aria-hidden="true"></div>
           <div class="platillo__foto">
             <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
             <span class="insignia">Favorito</span>
@@ -176,16 +204,17 @@
             <p class="platillo__detalle">También en chico y mediano. Combinado con pulpo por $25 más.</p>
             <div class="platillo__pie">
               <p class="precio">$175</p>
-              <a class="boton boton--coral boton--chico"
-                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20un%20C%C3%B3ctel%20de%20camar%C3%B3n%20grande">
-                Pedir<span class="solo-lector"> Cóctel de camarón grande</span>
-              </a>
+              <button class="boton boton--coral boton--chico boton--agregar" type="button"
+                      data-agregar-favorito data-categoria="cocteles" data-platillo="Camarón" data-tamano="Grande" data-nombre="Cóctel de camarón grande">
+                <span data-texto>+ Agregar</span><span class="solo-lector"> Cóctel de camarón grande</span>
+              </button>
             </div>
             <a class="enlace-flecha" href="carta.html#cocteles">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
           </div>
         </article>
 
         <article class="platillo">
+          <div class="platillo__brillo" aria-hidden="true"></div>
           <div class="platillo__foto">
             <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
             <span class="insignia">Favorito</span>
@@ -196,16 +225,17 @@
             <p class="platillo__detalle">Con ensalada, espagueti, arroz y papas fritas.</p>
             <div class="platillo__pie">
               <p class="precio">$210</p>
-              <a class="boton boton--coral boton--chico"
-                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20una%20Mojarra%20al%20mojo%20de%20ajo">
-                Pedir<span class="solo-lector"> Mojarra al mojo de ajo</span>
-              </a>
+              <button class="boton boton--coral boton--chico boton--agregar" type="button"
+                      data-agregar-favorito data-categoria="mojarras" data-platillo="Al mojo de ajo" data-nombre="Mojarra al mojo de ajo">
+                <span data-texto>+ Agregar</span><span class="solo-lector"> Mojarra al mojo de ajo</span>
+              </button>
             </div>
             <a class="enlace-flecha" href="carta.html#mojarras">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
           </div>
         </article>
 
         <article class="platillo">
+          <div class="platillo__brillo" aria-hidden="true"></div>
           <div class="platillo__foto">
             <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
             <span class="insignia">Para niños</span>
@@ -216,10 +246,10 @@
             <p class="platillo__detalle">En harina, con ensalada, espagueti, arroz y papas. Los favoritos de los niños.</p>
             <div class="platillo__pie">
               <p class="precio">$115</p>
-              <a class="boton boton--coral boton--chico"
-                 href="https://wa.me/527712211301?text=Hola%2C%20quiero%20pedir%20unos%20Pescaditos%20fritos">
-                Pedir<span class="solo-lector"> Pescaditos fritos</span>
-              </a>
+              <button class="boton boton--coral boton--chico boton--agregar" type="button"
+                      data-agregar-favorito data-categoria="menu-infantil" data-platillo="Pescaditos fritos" data-nombre="Pescaditos fritos">
+                <span data-texto>+ Agregar</span><span class="solo-lector"> Pescaditos fritos</span>
+              </button>
             </div>
             <a class="enlace-flecha" href="carta.html#menu-infantil">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
           </div>
@@ -228,11 +258,13 @@
     </section>
 
     <!-- ===================== BUFFET ===================== -->
+    <!-- Con inicio.js el buffet "se abre" como un portal circular al bajar -->
     <section class="buffet ola-arriba ola-abajo" aria-labelledby="titulo-buffet" data-seccion-entrada>
+      <div class="buffet__remolino" aria-hidden="true"></div>
       <div class="buffet__contenido contenedor">
         <div>
           <p class="etiqueta" data-entrada="deco">Fin de semana</p>
-          <h2 data-entrada="0" id="titulo-buffet">Buffet de mariscos <span class="acento">$290</span></h2>
+          <h2 data-entrada="0" id="titulo-buffet">Buffet de mariscos <span class="acento precio-brillo">$290</span></h2>
           <p class="buffet__texto" data-entrada="1">Viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre.</p>
         </div>
         <a class="boton boton--claro" data-entrada="2"
@@ -334,7 +366,7 @@
             <h2 id="titulo-resenas">Nuestros clientes <span class="acento">opinan</span></h2>
           </div>
           <div class="calificacion" data-entrada="1">
-            <p class="calificacion__numero">4.3</p>
+            <p class="calificacion__numero" data-contar="4.3" data-decimales="1">4.3</p>
             <div>
               <span class="estrellas" aria-hidden="true">★★★★☆</span>
               <p><span class="solo-lector">de 5 estrellas, </span>378 opiniones en Google</p>
@@ -376,12 +408,13 @@
 
     <!-- ===================== CIERRE ===================== -->
     <section class="seccion contenedor cierre" aria-labelledby="titulo-cierre" data-seccion-entrada>
+      <div class="cierre__brillo" aria-hidden="true"></div>
       <h2 data-entrada="0" id="titulo-cierre">¿Listo para <span class="acento">pedir</span>?</h2>
       <p class="seccion__texto" data-entrada="1">
         Pide por WhatsApp al 771 221 1301. También cotizamos banquetes por tiempo o tipo buffet.
       </p>
       <div class="grupo-botones" data-entrada="2">
-        <a class="boton boton--coral" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
+        <a class="boton boton--coral boton--destello" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
         <a class="boton boton--contorno"
            href="https://wa.me/527712211301?text=Hola%2C%20quiero%20cotizar%20un%20banquete">Cotizar un banquete</a>
       </div>
@@ -402,5 +435,21 @@
       <p>© 2026 Las Brisas del Güero</p>
     </div>
   </footer>
+
+  <!-- ===================== PEDIDO Y WHATSAPP =====================
+       La barra aparece al usar "+ Agregar" y lleva a la carta, donde se
+       termina el pedido. El botón verde abre WhatsApp desde cualquier parte. -->
+  <aside aria-label="Tu pedido">
+    <p class="solo-lector" role="status" data-anuncio-pedido></p>
+
+    <button class="barra-pedido" type="button" data-barra-pedido hidden>
+      <span class="barra-pedido__texto">Ver mi pedido</span>
+      <span class="barra-pedido__cuenta" data-barra-cuenta></span>
+    </button>
+
+    <a class="whatsapp-flotante" href="https://wa.me/527712211301" aria-label="Pedir por WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>
+    </a>
+  </aside>
 </body>
 </html>

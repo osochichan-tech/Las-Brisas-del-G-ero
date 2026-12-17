@@ -115,6 +115,14 @@ export function cuenta(pedido) {
   return { platillos, subtotal };
 }
 
+/** Texto de la barra de abajo: "3 platillos · $318". Si nada de lo guardado
+ *  sigue en la carta, lo dice en vez de "0 platillos · $0". */
+export function resumenCuenta(pedido) {
+  const { platillos, subtotal } = cuenta(pedido);
+  if (platillos === 0) return "Platillos no disponibles";
+  return `${platillos} ${platillos === 1 ? "platillo" : "platillos"} · $${subtotal}`;
+}
+
 /* ---------- Ponerse al día con la carta ----------
    El pedido guardado puede ser de ayer: si el dueño cambió un precio,
    usamos el de hoy; si quitó el platillo, lo marcamos como no disponible. */
