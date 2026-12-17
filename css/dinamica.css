@@ -499,7 +499,20 @@
   background: #25D366;
   color: #FFFFFF;
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
-  transition: transform var(--duracion-presion) var(--ease-out), bottom 300ms var(--ease-out);
+  transition:
+    transform 300ms var(--ease-out),
+    bottom 300ms var(--ease-out),
+    opacity 200ms ease,
+    visibility 200ms;
+}
+
+/* En el celular, los "+" de la carta y "+ Agregar" están en la orilla
+   derecha, justo donde va este botón. Por eso se esconde junto con el menú
+   al bajar (main.js pone "encabezado-oculto") y regresa al subir. */
+.encabezado-oculto .whatsapp-flotante {
+  transform: translateY(calc(100% + 2rem));
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* Anillo que sale del botón y se desvanece */
@@ -571,6 +584,8 @@
   .boton--destello::before,
   .whatsapp-flotante::before { display: none; }
 
+  .encabezado-oculto .whatsapp-flotante { transform: none; }   /* solo se desvanece */
+
   .buffet--portal { clip-path: none; }
 
   .platillo,
@@ -586,4 +601,190 @@
 @keyframes aparece {
   from { opacity: 0; }
   to   { opacity: 1; }
+}
+
+
+/* ---------- Corrientes de luz ----------
+   Tres cintas que cruzan "Lo más pedido" como corrientes del mar.
+   --trazo (0 a 1) lo pone js/inicio.js al bajar; sin JavaScript vale 1 y
+   las líneas se ven completas. */
+
+/* El SVG mide todo el ancho de la pantalla (100vw) aunque la sección es
+   más angosta. 100vw incluye la barra de scroll, así que sobraría un poco
+   a la derecha: overflow-x: clip lo recorta sin crear scroll de lado
+   (y, a diferencia de hidden, no rompe el menú pegado con sticky). */
+body { overflow-x: clip; }
+
+#lo-mas-pedido {
+  position: relative;
+  isolation: isolate;          /* el z-index: -1 de abajo se queda dentro de la sección */
+}
+
+.corrientes {
+  --trazo: 1;
+  position: absolute;
+  z-index: -1;
+  /* Viven en el espacio libre de arriba del título (el relleno de la
+     sección), así nunca pasan por encima del texto */
+  top: 0.5rem;
+  left: 50%;
+  width: 100vw;
+  height: calc(var(--espacio-8) - 1.5rem);
+  margin-left: -50vw;
+  overflow: visible;
+  pointer-events: none;
+  /* El brillo: una sombra de color que sigue la forma de cada línea */
+  filter: drop-shadow(0 0 6px rgb(95 211 230 / 0.55));
+}
+
+.corriente,
+.corriente__chispa {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;   /* el grosor no se estira con el SVG */
+}
+
+/* La línea "se dibuja": el trazo es una sola raya del largo de la línea (1)
+   y la recorremos hacia atrás. Con --trazo = 0 no se ve nada; con 1, todo. */
+.corriente {
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--trazo));
+}
+
+/* Chispa: una raya cortita (4% de la línea) que viaja de izquierda a derecha.
+   Solo aparece cuando la línea ya casi termina de dibujarse. */
+.corriente__chispa {
+  stroke: #FFFFFF;
+  stroke-width: 3;
+  stroke-dasharray: 0.04 0.96;
+  opacity: clamp(0, (var(--trazo) - 0.8) * 5, 1);
+  animation: chispa var(--vel, 5s) linear infinite;
+}
+
+@keyframes chispa {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@media (min-width: 48rem) {
+  .corrientes { height: calc(var(--espacio-9) - 1.5rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corriente { stroke-dashoffset: 0; }          /* ya dibujadas, quietas */
+  .corriente__chispa { animation: none; display: none; }
+}
+
+
+/* ==========================================================================
+   CARTA
+   ========================================================================== */
+
+/* ---------- Portada: los mismos adornos que el inicio ----------
+   La foto de la carta es tenue (opacity 0.45, ver pages.css): su entrada
+   termina en 0.45, no en 1, para que el título se siga leyendo. */
+.carta-portada__foto {
+  transform: scale(1.04);
+  will-change: transform;
+  animation: foto-enfoca-tenue 1.8s var(--ease-out) both;
+}
+
+@keyframes foto-enfoca-tenue {
+  from { opacity: 0;    filter: blur(12px) brightness(0.4); }
+  to   { opacity: 0.45; filter: none; }
+}
+
+.carta-portada__contenido { z-index: 2; }
+
+
+/* ---------- Categorías que aparecen al bajar ----------
+   Solo opacidad y desenfoque, sin moverse (ver carta-efectos.js). */
+.con-categorias-animadas .categoria {
+  transition:
+    opacity 700ms var(--ease-out),
+    filter 700ms var(--ease-out);
+}
+
+.con-categorias-animadas .categoria:not(.categoria--vista) {
+  opacity: 0;
+  filter: blur(8px);
+}
+
+
+/* ---------- Antes de pedir: el plato que cambia ---------- */
+
+/* El aro punteado gira despacio, como un plato en la mesa */
+.avisos__aro {
+  animation: aro-gira 40s linear infinite;
+}
+
+@keyframes aro-gira {
+  to { transform: rotate(360deg); }
+}
+
+/* Al elegir otro aviso: el plato sale a la izquierda girando y borroso,
+   y regresa del mismo lado ya con el dibujo nuevo (cambia a la mitad) */
+.avisos__plato--cambia .avisos__dibujo {
+  animation: plato-cambia 900ms var(--ease-in-out);
+}
+
+@keyframes plato-cambia {
+  0%   { transform: none; opacity: 1; filter: none; }
+  48%  { transform: translateX(-45%) rotate(-120deg) scale(0.8); opacity: 0; filter: blur(10px); }
+  52%  { transform: translateX(-45%) rotate(120deg) scale(0.8);  opacity: 0; filter: blur(10px); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+
+/* El renglón elegido se ilumina y le crece una raya a la izquierda */
+.aviso {
+  transition: background-color 300ms ease, border-color 300ms ease;
+}
+
+.aviso::before {
+  content: "";
+  position: absolute;
+  inset: 0.75rem auto 0.75rem -1px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--color-dorado);
+  transform: scaleY(0);
+  transition: transform 400ms var(--ease-out);
+}
+
+.aviso--rojo::before { background: var(--color-coral); }
+
+.avisos__escena[data-activo="0"] [data-aviso="0"],
+.avisos__escena[data-activo="1"] [data-aviso="1"],
+.avisos__escena[data-activo="2"] [data-aviso="2"] {
+  border-color: rgb(227 176 98 / 0.35);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.avisos__escena[data-activo="2"] [data-aviso="2"] { border-color: rgb(240 113 75 / 0.45); }
+
+.avisos__escena[data-activo="0"] [data-aviso="0"]::before,
+.avisos__escena[data-activo="1"] [data-aviso="1"]::before,
+.avisos__escena[data-activo="2"] [data-aviso="2"]::before {
+  transform: scaleY(1);
+}
+
+/* Las corrientes de esta sección van en su franja de arriba, como en el inicio */
+.avisos .corrientes {
+  height: calc(var(--espacio-9) - 1.5rem);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .carta-portada__foto {
+    transform: none;
+    animation: aparece-tenue 400ms ease both;
+  }
+  .avisos__aro,
+  .avisos__plato--cambia .avisos__dibujo { animation: none; }
+}
+
+@keyframes aparece-tenue {
+  from { opacity: 0; }
+  to   { opacity: 0.45; }
 }

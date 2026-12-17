@@ -66,7 +66,9 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   └── admin.css       Login y panel del dueño
 ├── js/
 │   ├── main.js             Menú (se esconde y se vuelve sólido) y barra de progreso
+│   ├── efectos.js          Efectos compartidos: burbujas, luz, parallax, corrientes
 │   ├── inicio.js           Efectos del inicio y "+ Agregar" en Lo más pedido
+│   ├── carta-efectos.js    Efectos de la carta y la sección "Antes de pedir"
 │   ├── carta.js            Dibuja la carta y maneja los filtros
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
@@ -170,6 +172,15 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
   progreso arriba y menú que se vuelve sólido al bajar.
 - Tarjetas que se inclinan con el mouse, buffet que se abre como un portal,
   resplandor en el cierre y botón flotante de WhatsApp que pulsa.
+- Corrientes de luz: tres líneas brillantes que se dibujan al bajar hacia
+  "Lo más pedido" y luego las recorren chispas. Usan `pathLength="1"` en el
+  SVG para dibujarse con `stroke-dashoffset` sin medir el largo de cada línea.
+- En la carta: la misma portada animada, categorías que aparecen al bajar
+  (solo con desenfoque, sin moverse, para que un toque al "+" nunca falle) y
+  "Antes de pedir": un "plato" que sale girando y regresa con el dibujo del
+  aviso que elijas, inspirado en el video de un restaurante.
+- En el celular, el WhatsApp flotante se esconde junto con el menú al bajar,
+  para no tapar los botones "+" de la orilla derecha.
 - Solo se animan `transform`, `opacity` y `filter`, y lo que depende del
   scroll se calcula una vez por cuadro con `requestAnimationFrame`.
 - Con "reducir movimiento" en el sistema, nada se mueve solo: todo aparece
@@ -243,6 +254,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/pedido-logica.mjs` | La lógica del pedido: sumas, guardado, mensaje y horario (sin navegador) |
 | `node pruebas/pedido.js` | Pedir desde la carta: "+", tamaños, ventana, faltantes, ubicación y WhatsApp |
 | `node pruebas/dinamica.js` | Efectos del inicio, "+ Agregar" en favoritos y "reducir movimiento" |
+| `node pruebas/dinamica-carta.js` | Efectos de la carta, "Antes de pedir" y "reducir movimiento" |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
 | `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
 | `node pruebas/admin-platillos.js` | Agregar, editar y borrar platillos |

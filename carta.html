@@ -27,6 +27,7 @@
        entre sí) y, como "defer", corre cuando el HTML ya terminó de leerse -->
   <script type="module" src="js/main.js"></script>
   <script type="module" src="js/carta.js"></script>
+  <script type="module" src="js/carta-efectos.js"></script>
 </head>
 <body class="pagina-carta">
   <!-- Línea que se llena al bajar por la página (main.js) -->
@@ -63,19 +64,31 @@
   <main id="contenido">
 
     <!-- ===================== PORTADA DE LA CARTA ===================== -->
-    <section class="carta-portada ola-abajo" aria-labelledby="titulo-carta">
+    <section class="carta-portada ola-abajo" data-foco aria-labelledby="titulo-carta">
       <!-- alt="" porque aquí la foto es solo ambiente detrás del título -->
       <picture>
         <source type="image/webp"
                 srcset="assets/img/local-cubitos-800.webp 800w, assets/img/local-cubitos-1400.webp 1400w"
                 sizes="100vw">
-        <img class="carta-portada__foto" src="assets/img/local-cubitos.jpg" alt=""
+        <img class="carta-portada__foto" data-parallax src="assets/img/local-cubitos.jpg" alt=""
              width="1400" height="1050">
       </picture>
+
+      <!-- Los mismos adornos de la portada del inicio (efectos.js y dinamica.css) -->
+      <div class="rayos" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="burbujas" aria-hidden="true"></div>
+      <div class="foco-portada" aria-hidden="true"></div>
+
       <div class="carta-portada__contenido contenedor">
-        <p class="etiqueta">Nuestra carta</p>
-        <h1 id="titulo-carta">Todo se prepara al <span class="acento">momento</span></h1>
-        <p class="carta-portada__texto">
+        <p class="etiqueta sube-intro" style="--d: 0ms">Nuestra carta</p>
+        <h1 id="titulo-carta" tabindex="-1">
+          <span class="palabra"><span style="--d: 120ms">Todo</span></span>
+          <span class="palabra"><span style="--d: 210ms">se</span></span>
+          <span class="palabra"><span style="--d: 300ms">prepara</span></span>
+          <span class="palabra"><span style="--d: 390ms">al</span></span>
+          <span class="palabra"><span class="acento" style="--d: 520ms">momento</span></span>
+        </h1>
+        <p class="carta-portada__texto sube-intro" style="--d: 700ms">
           Cada platillo tarda de 10 a 25 minutos según lo que pidas.
           Si eres alérgico a algún ingrediente, avísale a tu mesero.
         </p>
@@ -115,28 +128,79 @@
       </noscript>
     </section>
 
-    <!-- ===================== AVISOS ===================== -->
-    <section class="avisos contenedor" aria-labelledby="titulo-avisos">
-      <h2 class="solo-lector" id="titulo-avisos">Antes de pedir</h2>
-      <div class="avisos__rejilla">
-        <div class="aviso">
-          <h3>Cancelaciones</h3>
-          <p>Un platillo que ya se está preparando en cocina no se puede cancelar.</p>
+    <!-- ===================== ANTES DE PEDIR =====================
+         Inspirada en el video del restaurante: a la izquierda un "plato"
+         grande y a la derecha la lista. Al pasar el mouse, tocar o llegar
+         con el teclado a un aviso, el plato sale girando y regresa con su
+         dibujo (js/carta-efectos.js). Todo el texto está en la lista: el
+         plato es solo adorno, por eso va con aria-hidden. -->
+    <section class="avisos ola-arriba" aria-labelledby="titulo-avisos">
+      <svg class="corrientes" aria-hidden="true" focusable="false" viewBox="0 0 1440 360" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="carta-corriente-cian" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
+            <stop offset="0" stop-color="#5FD3E6" stop-opacity="0"/><stop offset=".45" stop-color="#5FD3E6"/><stop offset="1" stop-color="#5FD3E6" stop-opacity=".15"/>
+          </linearGradient>
+          <linearGradient id="carta-corriente-crema" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
+            <stop offset="0" stop-color="#F6EEDF" stop-opacity="0"/><stop offset=".55" stop-color="#F6EEDF" stop-opacity=".7"/><stop offset="1" stop-color="#F6EEDF" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="carta-corriente-dorado" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
+            <stop offset="0" stop-color="#E3B062" stop-opacity=".1"/><stop offset=".6" stop-color="#E3B062"/><stop offset="1" stop-color="#F0714B" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path class="corriente" d="M-20 230 C 240 120, 420 330, 720 210 S 1200 90, 1460 170" pathLength="1" stroke="url(#carta-corriente-cian)"/>
+        <path class="corriente__chispa" d="M-20 230 C 240 120, 420 330, 720 210 S 1200 90, 1460 170" pathLength="1" style="--vel: 4.5s"/>
+        <path class="corriente" d="M-20 272 C 300 200, 480 360, 760 252 S 1180 160, 1460 232" pathLength="1" stroke="url(#carta-corriente-crema)"/>
+        <path class="corriente__chispa" d="M-20 272 C 300 200, 480 360, 760 252 S 1180 160, 1460 232" pathLength="1" style="--vel: 6s"/>
+        <path class="corriente" d="M-20 186 C 200 92, 520 282, 800 162 S 1220 62, 1460 122" pathLength="1" stroke="url(#carta-corriente-dorado)"/>
+        <path class="corriente__chispa" d="M-20 186 C 200 92, 520 282, 800 162 S 1220 62, 1460 122" pathLength="1" style="--vel: 5.2s"/>
+      </svg>
+
+      <div class="avisos__escena contenedor" data-activo="0" data-dibujo="0">
+        <div class="avisos__plato" aria-hidden="true">
+          <svg class="avisos__aro" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48"/></svg>
+          <div class="avisos__dibujo">
+          <svg class="avisos__icono" data-icono="0" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3c.8 3.2 4.6 5 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.2 1-3.6 2.3-4.6 0 2 .9 3.3 2.1 3.6-.4-3.2.2-5.8.2-8.6z"/><path d="M8 21h8"/></svg>
+          <svg class="avisos__icono" data-icono="1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12c3-4 7-5.5 10.5-5 3 .4 5 2.4 6.5 5-1.5 2.6-3.5 4.6-6.5 5-3.5.5-7.5-1-10.5-5z"/><path d="M4 12 2 8.5M4 12l-2 3.5"/><circle cx="16.5" cy="11" r=".9"/></svg>
+          <svg class="avisos__icono" data-icono="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 17h18M5 17a7 7 0 0 1 14 0"/><path d="M12 10V7.5M10.5 7.5h3"/><path d="M2.5 20h19"/></svg>
+          </div>
+          <p class="avisos__contador"><span data-contador-numero>01</span> · <span data-contador-nombre>Cancelaciones</span></p>
         </div>
-        <div class="aviso">
-          <h3>Alimentos crudos</h3>
-          <p>Su consumo es responsabilidad de quien lo consume. Avísanos de cualquier alergia.</p>
-        </div>
-        <div class="aviso aviso--rojo">
-          <h3>Banquetes</h3>
-          <p>Por tiempo o tipo buffet. Pide tu cotización al <a href="https://wa.me/527712211301?text=Hola%2C%20quiero%20cotizar%20un%20banquete">771 221 1301</a>.</p>
+
+        <div class="avisos__lista">
+          <h2 id="titulo-avisos">Antes de <span class="acento">pedir</span></h2>
+          <ol class="avisos__renglones">
+            <li class="aviso" data-aviso="0">
+              <span class="aviso__numero" aria-hidden="true">01</span>
+              <span class="aviso__miniatura" aria-hidden="true"><svg class="aviso__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3c.8 3.2 4.6 5 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.2 1-3.6 2.3-4.6 0 2 .9 3.3 2.1 3.6-.4-3.2.2-5.8.2-8.6z"/><path d="M8 21h8"/></svg></span>
+              <div class="aviso__texto">
+                <h3>Cancelaciones</h3>
+                <p>Un platillo que ya se está preparando en cocina no se puede cancelar.</p>
+              </div>
+            </li>
+            <li class="aviso" data-aviso="1">
+              <span class="aviso__numero" aria-hidden="true">02</span>
+              <span class="aviso__miniatura" aria-hidden="true"><svg class="aviso__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12c3-4 7-5.5 10.5-5 3 .4 5 2.4 6.5 5-1.5 2.6-3.5 4.6-6.5 5-3.5.5-7.5-1-10.5-5z"/><path d="M4 12 2 8.5M4 12l-2 3.5"/><circle cx="16.5" cy="11" r=".9"/></svg></span>
+              <div class="aviso__texto">
+                <h3>Alimentos crudos</h3>
+                <p>Su consumo es responsabilidad de quien lo consume. Avísanos de cualquier alergia.</p>
+              </div>
+            </li>
+            <li class="aviso aviso--rojo" data-aviso="2">
+              <span class="aviso__numero" aria-hidden="true">03</span>
+              <span class="aviso__miniatura" aria-hidden="true"><svg class="aviso__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 17h18M5 17a7 7 0 0 1 14 0"/><path d="M12 10V7.5M10.5 7.5h3"/><path d="M2.5 20h19"/></svg></span>
+              <div class="aviso__texto">
+                <h3>Banquetes</h3>
+                <p>Por tiempo o tipo buffet. Pide tu cotización al <a href="https://wa.me/527712211301?text=Hola%2C%20quiero%20cotizar%20un%20banquete">771 221 1301</a>.</p>
+              </div>
+            </li>
+          </ol>
         </div>
       </div>
     </section>
   </main>
 
   <!-- ===================== PIE ===================== -->
-  <footer class="pie ola-arriba">
+  <footer class="pie">
     <div class="pie__fila contenedor">
       <picture>
         <source srcset="assets/img/logo-brisas.webp" type="image/webp">
@@ -160,6 +224,13 @@
     <span class="barra-pedido__texto">Ver mi pedido</span>
     <span class="barra-pedido__cuenta" data-barra-cuenta></span>
   </button>
+
+  <!-- WhatsApp flotante, igual que en el inicio (dinamica.css) -->
+  <aside aria-label="WhatsApp">
+    <a class="whatsapp-flotante" href="https://wa.me/527712211301" aria-label="Pedir por WhatsApp">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>
+    </a>
+  </aside>
 
   <!-- Ventana para escoger tamaño y cantidad (cócteles, aguas...) -->
   <dialog class="dialogo" data-dialogo-tamano aria-labelledby="titulo-tamano">

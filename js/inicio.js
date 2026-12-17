@@ -8,6 +8,7 @@
      4. Tarjetas de "Lo más pedido" que se inclinan con el mouse.
      5. "+ Agregar": el platillo entra al pedido de verdad.
      6. Buffet que se abre como un portal al bajar.
+     7. Corrientes de luz que se dibujan al bajar (idea del video de TikTok).
 
    Regla de todo el archivo: si la persona pidió "reducir movimiento"
    en su sistema, nada se mueve; solo aparece (ver dinamica.css).
@@ -15,82 +16,26 @@
 
 import { cargarCarta } from "./datos-carta.js";
 import { claveDe, nombreDe, cargarPedido, guardarPedido, agregar, resumenCuenta } from "./pedido.js";
+import { quieto, conMouse, crearBurbujas, seguirMouse, alBajar, prepararParallax, prepararCorrientes } from "./efectos.js";
 
-const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-// Inclinar tarjetas o mover la luz solo tiene sentido con un mouse
-const conMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-const portada = document.querySelector(".portada");
-const fotoPortada = document.querySelector(".portada__foto");
 const buffet = document.querySelector(".buffet");
 
 
-/* ---------- 1. Portada ---------- */
-
-// Burbujas: 14 círculos con tamaño, lugar y velocidad distintos.
-// Los números salen de multiplicar el índice: se ven "al azar" pero
-// son siempre iguales, así la portada no cambia en cada visita.
-function crearBurbujas() {
-  const caja = document.querySelector(".burbujas");
-  if (!caja || quieto) return;
-  for (let i = 0; i < 14; i++) {
-    const burbuja = document.createElement("span");
-    burbuja.style.setProperty("--tamano", `${6 + ((i * 7) % 18)}px`);
-    burbuja.style.setProperty("--x", `${40 + ((i * 37) % 58)}%`);
-    burbuja.style.setProperty("--duracion", `${9 + ((i * 3) % 8)}s`);
-    burbuja.style.setProperty("--retraso", `${i * -1.3}s`);   // negativo: ya van subiendo al cargar
-    caja.append(burbuja);
-  }
-}
-
-// Luz dorada que sigue al mouse: solo guardamos la posición en dos
-// variables CSS; el degradado de .foco-portada hace el dibujo.
-function seguirMouse() {
-  if (!portada || quieto || !conMouse) return;
-  portada.addEventListener("mousemove", (evento) => {
-    const caja = portada.getBoundingClientRect();
-    portada.style.setProperty("--mx", `${evento.clientX - caja.left}px`);
-    portada.style.setProperty("--my", `${evento.clientY - caja.top}px`);
-  });
-}
+/* ---------- 1. Portada y 7. corrientes: ver efectos.js ---------- */
 
 
-/* ---------- Todo lo que depende del scroll, una vez por cuadro ---------- */
-
-let cuadroPedido = false;
-
-function alBajar() {
-  cuadroPedido = false;
-  const y = window.scrollY;
-  const altoVentana = window.innerHeight;
-
-  // Parallax: la foto baja a 35% de la velocidad de la página, así parece
-  // que está más lejos. Solo mientras la portada se ve.
-  if (fotoPortada && y < portada.offsetHeight) {
-    fotoPortada.style.transform = `translateY(${y * 0.35}px) scale(1.04)`;
-  }
-
-  // Portal: t va de 0 (el buffet apenas asoma abajo) a 1 (ya subió 3/4 de
-  // pantalla). Con t abrimos el círculo de 8% a 100% y giramos el remolino.
-  if (buffet) {
+/* ---------- 6. Buffet que se abre como portal ----------
+   t va de 0 (el buffet apenas asoma abajo) a 1 (ya subió 3/4 de
+   pantalla). Con t abrimos el círculo de 8% a 100% y giramos el remolino. */
+function prepararPortal() {
+  if (!buffet || quieto) return;
+  buffet.classList.add("buffet--portal");
+  alBajar((y, altoVentana) => {
     const arriba = buffet.getBoundingClientRect().top;
     const t = Math.min(1, Math.max(0, (altoVentana - arriba) / (altoVentana * 0.75)));
     buffet.style.setProperty("--portal", `${8 + t * 92}%`);
     buffet.style.setProperty("--giro", `${(1 - t) * -90}deg`);
-  }
-}
-
-function pedirCuadro() {
-  if (cuadroPedido) return;
-  cuadroPedido = true;
-  requestAnimationFrame(alBajar);
-}
-
-if (!quieto) {
-  buffet?.classList.add("buffet--portal");
-  window.addEventListener("scroll", pedirCuadro, { passive: true });
-  window.addEventListener("resize", pedirCuadro);
-  alBajar();
+  });
 }
 
 
@@ -226,6 +171,9 @@ function prepararPedido() {
 
 crearBurbujas();
 seguirMouse();
+prepararParallax();
+prepararCorrientes();
+prepararPortal();
 prepararContadores();
 prepararCinta();
 inclinarTarjetas();

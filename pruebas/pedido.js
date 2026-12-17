@@ -145,7 +145,7 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
     const errs = [];
     pg.on("pageerror", (e) => errs.push(e.message));
     await pg.clock.setFixedTime(hora);
-    await pg.addInitScript(() => { window.open = (url) => { window.__abierto = url; return {}; }; });
+    await pg.addInitScript(() => { window.open = (url) => { window.__abierto = url; window.__veces = (window.__veces || 0) + 1; return {}; }; });
     await pg.goto(URL_CARTA);
     await pg.waitForSelector("[data-carta][data-origen]", { timeout: 15000 });
     return { ctx, pg, errs };
@@ -154,6 +154,11 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
     await pg.locator("[data-barra-pedido]").click();
     await pg.locator("[data-dialogo-pedido]").waitFor({ state: "visible" });
   };
+  // ¿Dónde quedó el foco? Debe ser algo visible de la página, no "la nada" (body)
+  const focoVisible = (pg) => pg.evaluate(() => {
+    const e = document.activeElement;
+    return e && e !== document.body && e.getClientRects().length > 0 ? e.id || e.tagName : null;
+  });
   const mensajeEsperado = (pg) => pg.evaluate(async () => {
     const m = await import("/js/pedido.js");
     return m.armarMensaje(m.cargarPedido());
@@ -236,6 +241,8 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
   await ventanaPedido.locator("[data-pedido-nuevo]").click();
   await ventanaPedido.waitFor({ state: "hidden" });
   revisar(await pg.locator("[data-barra-pedido]").isHidden(), "   «Empezar un pedido nuevo» vacía y oculta la barra");
+  const focoNuevo = await focoVisible(pg);
+  revisar(focoNuevo === "titulo-carta", `   el foco no se pierde: va al título de la carta (${focoNuevo})`);
   revisar(errs.length === 0, `   sin errores de JavaScript ${errs.join(" | ")}`);
 
   console.log("12. Pedido vacío");
@@ -246,6 +253,28 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
   await ventanaPedido.getByRole("button", { name: "Ver la carta" }).click();
   await ventanaPedido.waitFor({ state: "hidden" });
   revisar(await pg.locator("[data-barra-pedido]").isHidden(), "   «Ver la carta» cierra y la barra se oculta");
+  const focoVacio = await focoVisible(pg);
+  revisar(focoVacio === "titulo-carta", `   el foco no se pierde (${focoVacio})`);
+  await ctx.close();
+
+  console.log("12b. El aviso de sucursal se quita al elegir cualquiera");
+  ({ ctx, pg, errs } = await nuevaPagina());
+  await mas(pg, "entradas", "Empanada de camarón").click();
+  await abrirVentana(pg);
+  const ventanaB = pg.locator("[data-dialogo-pedido]");
+  await ventanaB.locator('[name="modo"][value="recoger"]').check();
+  await pg.locator("#pedido-nombre").fill("Ana");
+  await pg.locator("[data-enviar-pedido]").click();
+  revisar(await ventanaB.locator('[name="sucursal"][aria-invalid="true"]').count() > 0, "   sin sucursal: se marca el error");
+  await ventanaB.locator('[name="sucursal"][value="Plutarco"]').check();
+  const marcados = await ventanaB.locator('[aria-invalid="true"]').count();
+  revisar(marcados === 0, `   al elegir Plutarco no queda nada marcado (${marcados})`);
+
+  console.log("12c. Doble toque en «Enviar»");
+  await pg.locator("[data-enviar-pedido]").dblclick();
+  await pg.locator("[data-enviar-pedido]").click();
+  const veces = await pg.evaluate(() => window.__veces);
+  revisar(veces === 1, `   WhatsApp se abre una sola vez (${veces})`);
   await ctx.close();
 
   console.log("13. Ubicación");
