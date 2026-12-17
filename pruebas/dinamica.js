@@ -127,6 +127,12 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   const barra = p.locator("[data-barra-pedido]");
   await barra.waitFor({ state: "visible" });
   revisar((await p.locator("[data-barra-cuenta]").textContent()) === "2 platillos · $340", "   la barra del pedido también aparece en el inicio");
+  // En el celular el botón se esconde al bajar (para no tapar los «+»):
+  // subimos un poco para que regrese y entonces revisamos dónde quedó
+  const yAhora = await p.evaluate(() => scrollY);
+  for (let y = yAhora; y >= yAhora - 300; y -= 100) { await bajarA(p, y); await p.waitForTimeout(40); }
+  await p.waitForTimeout(500);
+  revisar(await p.locator("a.whatsapp-flotante").evaluate((f) => getComputedStyle(f).visibility === "visible"), "   al subir, el WhatsApp flotante regresa");
   const fabArriba = await p.evaluate(() => document.querySelector(".whatsapp-flotante").getBoundingClientRect().bottom <= document.querySelector("[data-barra-pedido]").getBoundingClientRect().top);
   revisar(fabArriba, "   el WhatsApp flotante se sube para no encimarse con la barra");
   await barra.click();

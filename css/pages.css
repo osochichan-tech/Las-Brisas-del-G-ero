@@ -870,46 +870,184 @@
 
 /* ---------- Avisos ---------- */
 
+/* ---------- Antes de pedir ----------
+   Banda oscura con un "plato" grande y la lista de avisos. Lo que se
+   mueve (el plato que gira, el aro) está en dinamica.css. */
+
 .avisos {
-  padding-bottom: var(--espacio-8);
+  position: relative;
+  isolation: isolate;
+  margin-top: var(--espacio-6);
+  padding-block: var(--espacio-9) var(--espacio-8);
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 40%, rgb(31 58 94 / 0.55), transparent 70%),
+    var(--color-abismo);
+  color: var(--color-crema);
 }
 
-.avisos__rejilla {
+.avisos__escena {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--espacio-4);
+  gap: var(--espacio-7);
+  align-items: center;
 }
 
+@media (min-width: 48rem) {
+  .avisos__escena { grid-template-columns: minmax(15rem, 24rem) 1fr; }
+}
+
+/* El aro y el plato van en la misma celda (encimados); el contador abajo */
+.avisos__plato {
+  display: grid;
+  justify-items: center;
+  gap: var(--espacio-4);
+  --plato: min(56vw, 13rem);
+}
+
+@media (min-width: 48rem) {
+  .avisos__plato { --plato: min(30vw, 18rem); }
+}
+
+.avisos__aro,
+.avisos__dibujo {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
+.avisos__aro {
+  width: calc(var(--plato) + 2.5rem);
+  height: calc(var(--plato) + 2.5rem);
+  overflow: visible;
+}
+
+.avisos__aro circle {
+  fill: none;
+  stroke: rgb(227 176 98 / 0.5);
+  stroke-width: 0.6;
+  stroke-dasharray: 1.5 3.5;
+}
+
+.avisos__dibujo {
+  display: grid;
+  place-items: center;
+  width: var(--plato);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--color-oceano-claro), #0F1D2E 70%);
+  box-shadow:
+    inset 0 0 0 1px rgb(246 238 223 / 0.12),
+    0 30px 60px rgb(0 0 0 / 0.45),
+    0 0 80px rgb(95 211 230 / 0.12);
+}
+
+/* Los tres dibujos están encimados; solo se ve el de data-dibujo */
+.avisos__icono {
+  grid-area: 1 / 1;
+  width: 42%;
+  fill: none;
+  stroke: var(--color-dorado);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 10px rgb(227 176 98 / 0.5));
+  opacity: 0;
+}
+
+.avisos__icono[data-icono="2"] {
+  stroke: var(--color-coral);
+  filter: drop-shadow(0 0 10px rgb(240 113 75 / 0.55));
+}
+
+.avisos__escena[data-dibujo="0"] [data-icono="0"],
+.avisos__escena[data-dibujo="1"] [data-icono="1"],
+.avisos__escena[data-dibujo="2"] [data-icono="2"] {
+  opacity: 1;
+}
+
+.avisos__contador {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-arena);
+}
+
+.avisos__contador [data-contador-numero] { color: var(--color-dorado); }
+
+.avisos__lista h2 {
+  margin-bottom: var(--espacio-5);
+}
+
+.avisos__renglones {
+  display: grid;
+  gap: var(--espacio-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada aviso: número, miniatura con su dibujo y el texto */
 .aviso {
-  padding: 1.375rem;
-  border-radius: 1.125rem;
-  background: var(--color-abismo);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: start;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4) var(--espacio-5);
+  border: 1px solid rgb(246 238 223 / 0.08);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.02);
   color: var(--color-crema-suave);
   font-size: var(--texto-chico);
   line-height: 1.55;
 }
 
+.aviso__numero {
+  padding-top: 0.6rem;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  color: var(--color-dorado);
+}
+
+.aviso__miniatura {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(227 176 98 / 0.35);
+  border-radius: 50%;
+}
+
+.aviso__icono {
+  width: 60%;
+  fill: none;
+  stroke: var(--color-dorado);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .aviso h3 {
-  margin-bottom: 0.375rem;
+  margin-bottom: 0.25rem;
   font-family: var(--fuente-texto);
   font-size: var(--texto-base);
   font-weight: 700;
   letter-spacing: 0;
-  color: var(--color-dorado);
+  color: var(--color-crema);
 }
 
 .aviso a {
   font-weight: 700;
+  color: var(--color-dorado);
   text-decoration: underline;
 }
 
-.aviso--rojo {
-  background: var(--color-rojo);
-  color: #FFF7EE;
-}
+/* Banquetes conserva su color: coral en vez de dorado */
+.aviso--rojo .aviso__numero,
+.aviso--rojo h3 { color: var(--color-coral); }
+.aviso--rojo .aviso__miniatura { border-color: rgb(240 113 75 / 0.45); }
+.aviso--rojo .aviso__icono { stroke: var(--color-coral); }
 
-.aviso--rojo h3 {
-  color: #FFF7EE;
+@media (max-width: 22rem) {
+  .aviso { gap: var(--espacio-3); padding-inline: var(--espacio-4); }
 }
 
 

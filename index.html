@@ -76,14 +76,14 @@
   <main id="contenido">
 
     <!-- ===================== PORTADA ===================== -->
-    <section class="portada" aria-labelledby="titulo-portada">
+    <section class="portada" data-foco aria-labelledby="titulo-portada">
       <!-- srcset + sizes: le damos al navegador dos tamaños de la misma foto y él
            elige. Un celular descarga la de 700px (116 KB) en vez de la de 1050px. -->
       <picture>
         <source type="image/webp"
                 srcset="assets/img/local-plutarco-700.webp 700w, assets/img/local-plutarco-1050.webp 1050w"
                 sizes="100vw">
-        <img class="portada__foto" src="assets/img/local-plutarco.jpg"
+        <img class="portada__foto" data-parallax src="assets/img/local-plutarco.jpg"
              alt="Comedor de la sucursal Plutarco con luces colgantes, plantas y la mesa del buffet"
              width="1050" height="1400" fetchpriority="high">
       </picture>
