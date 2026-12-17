@@ -120,6 +120,162 @@ const textoBarra = (p) => p.locator("[data-barra-cuenta]").textContent();
   const claves = await r.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido")).lineas.map((l) => l.clave));
   revisar(claves.length === 2 && claves.every((c) => c.startsWith("nombre:")), `   dos líneas distintas por nombre: ${claves.join(" , ")}`);
   revisar(erroresR.length === 0, `   sin errores de JavaScript ${erroresR.join(" | ")}`);
+  await otro.close();
+
+  /* ----- De aquí en adelante: la ventana "Tu pedido" (Tarea 3) ----- */
+
+  // Contexto nuevo con hora fija en horario (mediodía en Pachuca) y window.open
+  // interceptado: así la prueba ve la URL de WhatsApp sin abrir otra pestaña.
+  async function nuevaPagina(opciones = {}, hora = "2026-12-17T18:00:00Z") {
+    const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, ...opciones });
+    const pg = await ctx.newPage();
+    const errs = [];
+    pg.on("pageerror", (e) => errs.push(e.message));
+    await pg.clock.setFixedTime(hora);
+    await pg.addInitScript(() => { window.open = (url) => { window.__abierto = url; return {}; }; });
+    await pg.goto(URL_CARTA);
+    await pg.waitForSelector("[data-carta][data-origen]", { timeout: 15000 });
+    return { ctx, pg, errs };
+  }
+  const abrirVentana = async (pg) => {
+    await pg.locator("[data-barra-pedido]").click();
+    await pg.locator("[data-dialogo-pedido]").waitFor({ state: "visible" });
+  };
+  const mensajeEsperado = (pg) => pg.evaluate(async () => {
+    const m = await import("/js/pedido.js");
+    return m.armarMensaje(m.cargarPedido());
+  });
+
+  console.log("8. Ventana del pedido: cantidades, quitar y notas");
+  let { ctx, pg, errs } = await nuevaPagina();
+  await mas(pg, "entradas", "Empanada de camarón").click();
+  await mas(pg, "cocteles", "Camarón").click();
+  await pg.locator("[data-dialogo-tamano] [data-confirmar-tamano]").click();
+  await abrirVentana(pg);
+  const ventanaPedido = pg.locator("[data-dialogo-pedido]");
+  revisar(await ventanaPedido.locator("[data-linea]").count() === 2, "   dos líneas");
+  const masEmp = ventanaPedido.getByRole("button", { name: "Agregar uno de Entradas · Empanada de camarón", exact: true });
+  const menosEmp = ventanaPedido.getByRole("button", { name: "Quitar uno de Entradas · Empanada de camarón", exact: true });
+  revisar(await masEmp.count() === 1 && await menosEmp.count() === 1, '   botones "Agregar uno de …" / "Quitar uno de …"');
+  await masEmp.click();
+  const subtotal = () => ventanaPedido.locator("[data-subtotal]").textContent();
+  revisar((await subtotal()) === "$201", `   + sube el subtotal (${await subtotal()})`);
+  revisar(await pg.evaluate(() => document.activeElement.getAttribute("aria-label")) === "Agregar uno de Entradas · Empanada de camarón", "   el foco se queda en el botón");
+  await menosEmp.click();
+  await menosEmp.click();
+  const cantidadEmp = await ventanaPedido.locator("[data-linea]").first().locator("[data-cantidad-linea]").textContent();
+  revisar(cantidadEmp === "1", `   − en 1 se queda en 1 (${cantidadEmp})`);
+  await ventanaPedido.locator("[data-linea]").first().locator("[data-nota]").fill("sin cebolla & bien dorada");
+  await ventanaPedido.getByRole("button", { name: "Quitar Cócteles · Camarón (Chico)", exact: true }).click();
+  revisar(await ventanaPedido.locator("[data-linea]").count() === 1, "   Quitar borra la línea");
+  revisar((await subtotal()) === "$48", `   subtotal: ${await subtotal()}`);
+
+  console.log("9. Domicilio y recoger");
+  const textoEnvio = "Sin costo dentro de la misma colonia. Para otras zonas, el costo depende de la distancia; te lo confirmamos por WhatsApp junto con el total de tu pedido.";
+  const avisoEnvio = ventanaPedido.locator("[data-aviso-envio]");
+  revisar(await avisoEnvio.isVisible() && (await avisoEnvio.textContent()).trim() === textoEnvio, "   a domicilio: aviso de envío con el texto exacto");
+  const pagos = async () => (await ventanaPedido.locator('[name="pago"]:visible').evaluateAll((r) => r.map((x) => x.value))).join(",");
+  revisar((await pagos()) === "efectivo,transferencia", `   a domicilio: efectivo o transferencia (${await pagos()})`);
+  revisar(await pg.locator("#pedido-paga-con").getAttribute("inputmode") === "numeric", "   «¿Con cuánto pagas?» abre teclado de números");
+  await ventanaPedido.locator('[name="modo"][value="recoger"]').check();
+  revisar(await avisoEnvio.isHidden(), "   al recoger: sin aviso de envío");
+  revisar((await pagos()) === "efectivo,tarjeta", `   al recoger: efectivo o tarjeta (${await pagos()})`);
+  revisar(await ventanaPedido.locator('[name="sucursal"]').count() === 2, "   al recoger: elige sucursal");
+  revisar(await pg.locator("#pedido-direccion").isHidden(), "   al recoger: no pide dirección");
+
+  console.log("10. Faltan datos");
+  await ventanaPedido.locator('[name="modo"][value="domicilio"]').check();
+  await pg.locator("[data-enviar-pedido]").click();
+  const falta = await ventanaPedido.locator("[data-mensaje-pedido]").textContent();
+  revisar(falta === "Escribe tu nombre.", `   mensaje: "${falta}"`);
+  revisar(await pg.evaluate(() => document.activeElement.id) === "pedido-nombre", "   el foco va al nombre");
+  revisar(await pg.evaluate(() => window.__abierto) === undefined, "   no se abre WhatsApp");
+
+  console.log("11. Enviar");
+  await pg.locator("#pedido-nombre").fill("Ana López");
+  revisar(await ventanaPedido.locator("[data-mensaje-pedido]").textContent() === "", "   al escribir, el mensaje de error se borra");
+  await pg.locator("#pedido-direccion").fill("Calle Hidalgo 12 #3, col. Centro");
+  await pg.locator("#pedido-referencias").fill("casa azul ¿la ves? 🏠");
+  await pg.locator("#pedido-paga-con").fill("500");
+  await pg.locator("[data-enviar-pedido]").click();
+  const abierto = await pg.evaluate(() => window.__abierto);
+  revisar(abierto?.startsWith("https://wa.me/527712211301?text="), "   abre wa.me/527712211301");
+  const esperado = await mensajeEsperado(pg);
+  revisar(abierto && decodeURIComponent(abierto.split("?text=")[1]) === esperado, "   el texto es exactamente el mensaje armado");
+  revisar(esperado.includes("Nota: sin cebolla & bien dorada") && esperado.includes("Pago: efectivo (paga con $500)"), "   lleva la nota y el pago");
+  await pg.reload();
+  await pg.waitForSelector("[data-carta][data-origen]");
+  await abrirVentana(pg);
+  revisar(await pg.locator("#pedido-nombre").inputValue() === "Ana López", "   al recargar recuerda el nombre");
+  revisar(await ventanaPedido.locator("[data-nota]").first().inputValue() === "sin cebolla & bien dorada", "   y la nota");
+  await pg.locator("[data-enviar-pedido]").click();
+  await ventanaPedido.locator("[data-pedido-nuevo]").waitFor({ state: "visible" });
+  await ventanaPedido.locator("[data-pedido-nuevo]").click();
+  await ventanaPedido.waitFor({ state: "hidden" });
+  revisar(await pg.locator("[data-barra-pedido]").isHidden(), "   «Empezar un pedido nuevo» vacía y oculta la barra");
+  revisar(errs.length === 0, `   sin errores de JavaScript ${errs.join(" | ")}`);
+
+  console.log("12. Pedido vacío");
+  await mas(pg, "entradas", "Empanada de camarón").click();
+  await abrirVentana(pg);
+  await ventanaPedido.getByRole("button", { name: "Quitar Entradas · Empanada de camarón", exact: true }).click();
+  revisar(await ventanaPedido.getByText("Aún no agregas platillos").isVisible(), '   dice "Aún no agregas platillos"');
+  await ventanaPedido.getByRole("button", { name: "Ver la carta" }).click();
+  await ventanaPedido.waitFor({ state: "hidden" });
+  revisar(await pg.locator("[data-barra-pedido]").isHidden(), "   «Ver la carta» cierra y la barra se oculta");
+  await ctx.close();
+
+  console.log("13. Ubicación");
+  ({ ctx, pg, errs } = await nuevaPagina({ permissions: ["geolocation"], geolocation: { latitude: 20.1234, longitude: -98.7321 } }));
+  await mas(pg, "entradas", "Empanada de camarón").click();
+  await abrirVentana(pg);
+  await pg.locator("[data-ubicacion]").click();
+  await pg.getByText("Ubicación agregada ✓").waitFor({ timeout: 5000 }).catch(() => {});
+  revisar(await pg.getByText("Ubicación agregada ✓").isVisible(), "   con permiso: «Ubicación agregada ✓»");
+  revisar((await mensajeEsperado(pg)).includes("Ubicación: https://maps.google.com/?q=20.1234"), "   el mensaje lleva el enlace del mapa");
+  await ctx.close();
+  ({ ctx, pg, errs } = await nuevaPagina());
+  await mas(pg, "entradas", "Empanada de camarón").click();
+  await abrirVentana(pg);
+  await pg.locator("[data-ubicacion]").click();
+  const sinPermiso = "No pudimos obtener tu ubicación. Escribe bien tus referencias y listo.";
+  await pg.getByText(sinPermiso).waitFor({ timeout: 5000 }).catch(() => {});
+  revisar(await pg.getByText(sinPermiso).isVisible(), "   sin permiso: aviso amable");
+  await pg.locator("#pedido-nombre").fill("Ana");
+  await pg.locator("#pedido-direccion").fill("Calle 1");
+  await pg.locator("[data-enviar-pedido]").click();
+  revisar(Boolean(await pg.evaluate(() => window.__abierto)), "   y se puede enviar igual");
+  revisar(errs.length === 0, `   sin errores de JavaScript ${errs.join(" | ")}`);
+  await ctx.close();
+
+  console.log("14. Platillo que ya no está en la carta");
+  ({ ctx, pg, errs } = await nuevaPagina());
+  await pg.evaluate(() => localStorage.setItem("brisas-pedido", JSON.stringify({
+    version: 1,
+    lineas: [{ clave: "nombre:entradas/Platillo que ya no existe|", nombre: "Entradas · Platillo que ya no existe", tamano: null, precio: 99, cantidad: 1, nota: "" }],
+    entrega: { nombre: "Ana", direccion: "Calle 1" },
+  })));
+  await pg.reload();
+  await pg.waitForSelector("[data-carta][data-origen]");
+  await abrirVentana(pg);
+  revisar(await pg.locator("[data-dialogo-pedido]").getByText("Ya no está en la carta").isVisible(), "   la línea dice «Ya no está en la carta»");
+  await pg.locator("[data-enviar-pedido]").click();
+  const nada = await pg.locator("[data-dialogo-pedido]").locator("[data-mensaje-pedido]").textContent();
+  revisar(nada === "Ninguno de tus platillos está disponible ahora.", `   no se puede enviar: "${nada}"`);
+  revisar(await pg.evaluate(() => window.__abierto) === undefined, "   no se abre WhatsApp");
+  revisar(await pg.locator("[data-dialogo-pedido]").locator("[data-aviso-cerrado]").isHidden(), "   en horario: sin aviso de cerrado");
+  await ctx.close();
+
+  console.log("15. Fuera de horario (9 pm en Pachuca)");
+  ({ ctx, pg, errs } = await nuevaPagina({}, "2026-12-17T03:00:00Z"));
+  await mas(pg, "entradas", "Empanada de camarón").click();
+  await abrirVentana(pg);
+  revisar(await pg.locator("[data-dialogo-pedido]").locator("[data-aviso-cerrado]").isVisible(), "   aviso de cerrado visible");
+  await pg.locator("#pedido-nombre").fill("Ana");
+  await pg.locator("#pedido-direccion").fill("Calle 1");
+  await pg.locator("[data-enviar-pedido]").click();
+  revisar(Boolean(await pg.evaluate(() => window.__abierto)), "   y se puede enviar igual");
+  await ctx.close();
 
   await navegador.close();
   console.log(fallas ? `\n${fallas} prueba(s) fallaron` : "\nTodo bien");

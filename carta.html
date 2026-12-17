@@ -172,7 +172,7 @@
 
       <fieldset class="dialogo__precios">
         <legend>Tamaño</legend>
-        <div class="opciones-tamano" data-opciones-tamano></div>
+        <div class="opciones" data-opciones-tamano></div>
       </fieldset>
 
       <div class="cantidad" role="group" aria-labelledby="etiqueta-cantidad">
@@ -187,6 +187,110 @@
         <button class="boton boton--coral" type="submit" data-confirmar-tamano>Agregar</button>
       </div>
     </form>
+  </dialog>
+  <!-- Ventana "Tu pedido": revisar platillos, datos de entrega y enviar.
+       En celular sube desde abajo; en computadora es un panel a la derecha. -->
+  <dialog class="dialogo dialogo--pedido" data-dialogo-pedido aria-labelledby="titulo-pedido">
+    <div class="pedido">
+      <header class="pedido__cabeza">
+        <h2 id="titulo-pedido" tabindex="-1">Tu pedido</h2>
+        <button class="pedido__cerrar" type="button" data-cerrar-pedido aria-label="Cerrar">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+
+      <div class="pedido__vacio" data-pedido-vacio hidden>
+        <p>Aún no agregas platillos.</p>
+        <button class="boton boton--coral" type="button" data-ver-carta>Ver la carta</button>
+      </div>
+
+      <!-- novalidate: nosotros revisamos los datos (revisarEnvio en pedido.js)
+           para dar un mensaje claro y poner el foco donde falta -->
+      <form class="pedido__forma" data-forma-pedido novalidate>
+        <ul class="pedido__lineas" data-lineas></ul>
+
+        <p class="pedido__subtotal">
+          <span>Subtotal</span>
+          <span data-subtotal></span>
+        </p>
+
+        <fieldset class="dialogo__precios">
+          <legend>¿Cómo lo quieres?</legend>
+          <div class="opciones opciones--fila">
+            <label class="opcion"><input type="radio" name="modo" value="domicilio"> A domicilio</label>
+            <label class="opcion"><input type="radio" name="modo" value="recoger"> Paso a recoger</label>
+          </div>
+        </fieldset>
+
+        <div class="dialogo__campo">
+          <label for="pedido-nombre">Nombre</label>
+          <input class="dialogo__entrada" id="pedido-nombre" name="nombre" autocomplete="name" required>
+        </div>
+
+        <div class="pedido__grupo" data-solo="domicilio">
+          <div class="dialogo__campo">
+            <label for="pedido-direccion">Dirección <span class="dialogo__opcional">(calle, número y colonia)</span></label>
+            <input class="dialogo__entrada" id="pedido-direccion" name="direccion" autocomplete="street-address" required>
+          </div>
+          <div class="dialogo__campo">
+            <label for="pedido-referencias">Referencias <span class="dialogo__opcional">(opcional)</span></label>
+            <input class="dialogo__entrada" id="pedido-referencias" name="referencias" placeholder="Casa azul, junto a la tienda…">
+          </div>
+          <div class="pedido__ubicacion">
+            <button class="boton boton--contorno-oscuro boton--chico" type="button" data-ubicacion>
+              <span aria-hidden="true">📍</span> <span data-texto-ubicacion>Compartir mi ubicación</span>
+            </button>
+            <p class="dialogo__ayuda" data-estado-ubicacion role="status"></p>
+          </div>
+        </div>
+
+        <fieldset class="dialogo__precios" data-solo="recoger">
+          <legend>Sucursal</legend>
+          <div class="opciones opciones--fila">
+            <label class="opcion"><input type="radio" name="sucursal" value="Cubitos"> Cubitos</label>
+            <label class="opcion"><input type="radio" name="sucursal" value="Plutarco"> Plutarco</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="dialogo__precios">
+          <legend>Pago</legend>
+          <div class="opciones opciones--fila">
+            <label class="opcion"><input type="radio" name="pago" value="efectivo"> Efectivo</label>
+            <label class="opcion" data-solo="domicilio"><input type="radio" name="pago" value="transferencia"> Transferencia</label>
+            <label class="opcion" data-solo="recoger"><input type="radio" name="pago" value="tarjeta"> Tarjeta</label>
+          </div>
+        </fieldset>
+
+        <!-- type="text" + inputmode="numeric": teclado de números sin las
+             flechitas ni los problemas de type="number" -->
+        <div class="dialogo__campo" data-paga-con>
+          <label for="pedido-paga-con">¿Con cuánto pagas? <span class="dialogo__opcional">(opcional, para llevarte cambio)</span></label>
+          <input class="dialogo__entrada" id="pedido-paga-con" name="pagaCon" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 500">
+        </div>
+
+        <div class="pedido__envio" data-solo="domicilio">
+          <h3>Envío</h3>
+          <p data-aviso-envio>Sin costo dentro de la misma colonia. Para otras zonas, el costo depende de la distancia; te lo confirmamos por WhatsApp junto con el total de tu pedido.</p>
+        </div>
+
+        <p class="pedido__cerrado" data-aviso-cerrado hidden>
+          En este momento estamos cerrados. Abrimos todos los días de 9 am a 7 pm;
+          puedes enviar tu pedido y te respondemos al abrir.
+        </p>
+
+        <p class="formulario__mensaje" data-mensaje-pedido role="alert"></p>
+
+        <button class="boton boton--coral pedido__enviar" type="submit" data-enviar-pedido>
+          Enviar pedido por WhatsApp
+        </button>
+        <p class="dialogo__ayuda pedido__nota-envio">Se abrirá WhatsApp con tu pedido escrito. Solo tienes que tocar Enviar.</p>
+
+        <div class="pedido__enviado" data-pedido-enviado hidden>
+          <p>¿Ya lo enviaste?</p>
+          <button class="boton-texto" type="button" data-pedido-nuevo>Empezar un pedido nuevo</button>
+        </div>
+      </form>
+    </div>
   </dialog>
 </body>
 </html>
