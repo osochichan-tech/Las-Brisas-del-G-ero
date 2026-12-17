@@ -373,8 +373,10 @@
         </button>
         <p class="dialogo__ayuda pedido__nota-envio">Se abrirá WhatsApp con tu pedido escrito. Solo tienes que tocar Enviar.</p>
 
-        <div class="pedido__enviado" data-pedido-enviado hidden>
-          <p>¿Ya lo enviaste?</p>
+        <!-- Respuesta inmediata al pedido: la página no puede contestar dentro de
+             WhatsApp, pero sí avisar aquí qué sigue (role="status" lo lee en voz alta) -->
+        <div class="pedido__enviado" data-pedido-enviado role="status" hidden>
+          <p><strong>¡Gracias!</strong> Cuando lo envíes en WhatsApp, en un momento te atendemos para confirmar tu pedido y el total.</p>
           <button class="boton-texto" type="button" data-pedido-nuevo>Empezar un pedido nuevo</button>
         </div>
       </form>
