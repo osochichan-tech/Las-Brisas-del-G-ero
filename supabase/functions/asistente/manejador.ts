@@ -118,7 +118,7 @@ Datos del restaurante:
 - Pago: efectivo y tarjeta.
 - Envío a domicilio: ${TEXTO_ENVIO}
 - Cómo llegar: en la sección "Dónde estamos" de la página de inicio hay un botón de Google Maps para cada sucursal.
-- Buffet: viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre. Precio e informes por WhatsApp.
+- Buffet: $295. Viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre. Informes por WhatsApp.
 - Banquetes y eventos: se cotizan por WhatsApp.
 
 ${cartaTexto ? `Carta con precios actuales (pesos mexicanos):${cartaTexto}` : "La carta no está disponible en este momento: para precios, invita a ver la página Carta o a escribir por WhatsApp."}`;
