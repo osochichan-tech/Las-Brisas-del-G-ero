@@ -4,7 +4,7 @@ Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos
 
 Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
-**Ver en línea:** <https://osochichan-tech.github.io/Las-Brisas-del-G-ero/>
+**Ver en línea:** <https://las-brisas-del-g-ero.pages.dev/>
 
 > Avance por pasos:
 >
@@ -195,10 +195,15 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
   horario, carta y pagos, para que Google entienda que es un restaurante.
 - `sitemap.xml`: la lista de páginas públicas que se entrega en Google
   Search Console. El panel lleva `noindex` y no aparece en la lista.
+- La página se publica en **Cloudflare Pages** (se actualiza sola con cada
+  cambio en `main`). Cloudflare quita el `.html` de las direcciones
+  (`carta.html` → `/carta`), por eso las direcciones oficiales van sin él.
+- `404.html`: sin esta página, Cloudflare mostraría el inicio en cualquier
+  dirección que no existe. `robots.txt` le dice a Google dónde está el sitemap.
 
 ## Panel del dueño
 
-Los dueños entran a [`admin.html`](https://osochichan-tech.github.io/Las-Brisas-del-G-ero/admin.html)
+Los dueños entran a [`admin.html`](https://las-brisas-del-g-ero.pages.dev/admin)
 con su correo y contraseña. Ahí pueden:
 
 - **Cambiar precios**: eligen un grupo, escriben el precio y tocan *Guardar*.

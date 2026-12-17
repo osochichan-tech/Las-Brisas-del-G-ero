@@ -1,0 +1,7 @@
+# Reglas para los buscadores (Google, Bing...).
+# Pueden leer toda la página. El panel del dueño no se bloquea aquí: lleva
+# la etiqueta "noindex", y Google necesita poder abrirlo para leerla.
+User-agent: *
+Allow: /
+
+Sitemap: https://las-brisas-del-g-ero.pages.dev/sitemap.xml

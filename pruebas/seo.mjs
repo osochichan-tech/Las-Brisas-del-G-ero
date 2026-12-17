@@ -12,7 +12,10 @@
 
 import { readFileSync, existsSync } from "node:fs";
 
-const SITIO = "https://osochichan-tech.github.io/Las-Brisas-del-G-ero/";
+// Dirección oficial: Cloudflare Pages. Ojo: Cloudflare quita el ".html"
+// (carta.html redirige a /carta), así que la dirección oficial va sin él.
+const SITIO = "https://las-brisas-del-g-ero.pages.dev/";
+const CARTA = `${SITIO}carta`;
 
 let fallas = 0;
 function revisar(condicion, texto) {
@@ -25,7 +28,7 @@ const meta = (html, atributo, nombre) =>
   html.match(new RegExp(`<meta ${atributo}="${nombre}" content="([^"]*)"`))?.[1];
 const canonica = (html) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
 
-for (const [archivo, url] of [["index.html", SITIO], ["carta.html", `${SITIO}carta.html`]]) {
+for (const [archivo, url] of [["index.html", SITIO], ["carta.html", CARTA]]) {
   console.log(`\n${archivo}`);
   const html = leer(archivo);
   revisar(canonica(html) === url, `canónica = ${url}`);
@@ -50,7 +53,7 @@ console.log("\nDatos de restaurante (JSON-LD) en index.html");
   revisar(datos !== null, "el JSON-LD es JSON válido");
   revisar(datos?.["@context"] === "https://schema.org" && datos?.["@type"] === "Restaurant", "es un Restaurant de schema.org");
   revisar(datos?.name === "Las Brisas del Güero", "con el nombre");
-  revisar(datos?.url === SITIO && datos?.menu === `${SITIO}carta.html`, "con la página y la carta");
+  revisar(datos?.url === SITIO && datos?.menu === CARTA, "con la página y la carta");
   revisar(datos?.telephone === "+52 771 221 1301", "con el teléfono");
   revisar(JSON.stringify(datos?.openingHoursSpecification ?? "").includes('"opens":"09:00"') &&
           JSON.stringify(datos?.openingHoursSpecification ?? "").includes('"closes":"19:00"'), "con el horario 9:00 a 19:00");
@@ -63,12 +66,30 @@ console.log("\nsitemap.xml y panel");
 {
   const mapa = existsSync(new URL("../sitemap.xml", import.meta.url)) ? leer("sitemap.xml") : "";
   revisar(mapa.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), "sitemap.xml existe");
-  revisar(mapa.includes(`<loc>${SITIO}</loc>`) && mapa.includes(`<loc>${SITIO}carta.html</loc>`), "lista inicio y carta");
+  revisar(mapa.includes(`<loc>${SITIO}</loc>`) && mapa.includes(`<loc>${CARTA}</loc>`), "lista inicio y carta");
   revisar(!mapa.includes("admin"), "NO lista el panel");
   revisar(leer("admin.html").includes('<meta name="robots" content="noindex, nofollow">'), "el panel le pide a Google no mostrarlo");
   for (const archivo of ["index.html", "carta.html"]) {
     revisar(!/<meta name="robots" content="[^"]*noindex/.test(leer(archivo)), `${archivo} sí se deja mostrar`);
   }
+}
+
+console.log("\nrobots.txt y página 404");
+{
+  // Sin 404.html, Cloudflare manda el inicio (con código 200) para CUALQUIER
+  // dirección, aunque no exista. Google lo toma como páginas repetidas.
+  const hay404 = existsSync(new URL("../404.html", import.meta.url));
+  const pagina404 = hay404 ? leer("404.html") : "";
+  revisar(hay404, "existe 404.html");
+  revisar(pagina404.includes('<html lang="es-MX">') && /<title>[^<]+<\/title>/.test(pagina404), "en español y con título");
+  revisar(pagina404.includes('<meta name="robots" content="noindex">'), "Google no la muestra");
+  revisar(pagina404.includes(`href="${SITIO}"`) && pagina404.includes(`href="${CARTA}"`), "lleva al inicio y a la carta");
+  revisar(!/(href|src)="\.?\/?(css|js|assets)\//.test(pagina404), "no usa rutas relativas (puede abrirse desde cualquier carpeta)");
+
+  const robots = existsSync(new URL("../robots.txt", import.meta.url)) ? leer("robots.txt") : "";
+  revisar(robots.includes("User-agent: *"), "robots.txt existe");
+  revisar(robots.includes(`Sitemap: ${SITIO}sitemap.xml`), "robots.txt dice dónde está el sitemap");
+  revisar(!/Disallow: \/\s*$/m.test(robots), "robots.txt no bloquea toda la página");
 }
 
 console.log("\nVerificación de Google Search Console");
