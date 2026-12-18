@@ -63,6 +63,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── pages.css       Secciones propias de cada página
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
 │   ├── dinamica.css    Efectos del inicio: burbujas, portal, cinta, WhatsApp flotante
+│   ├── asistente.css   Burbuja y plática de "Pregúntale al Güero"
 │   └── admin.css       Login y panel del dueño
 ├── js/
 │   ├── main.js             Menú (se esconde y se vuelve sólido) y barra de progreso
@@ -73,6 +74,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
 │   ├── pedido-vista.js     Pedido: botón "+", barra y ventanas
+│   ├── asistente.js        "Pregúntale al Güero": la plática con la IA (vía Floot)
 │   ├── supabase-config.js  URL y clave PÚBLICA de Supabase
 │   ├── supabase-cliente.js Conexión con sesión (login y "Recordarme")
 │   ├── admin.js            Panel: iniciar y cerrar sesión
@@ -186,6 +188,36 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
 - Con "reducir movimiento" en el sistema, nada se mueve solo: todo aparece
   con un fundido y el buffet se ve completo.
 
+## Asistente con IA: "Pregúntale al Güero"
+
+Una burbuja abajo a la izquierda (WhatsApp sigue a la derecha) abre una
+plática que contesta dudas de la carta, precios, horarios, envío y buffet.
+
+```
+Página (Cloudflare)  ──POST {mensajes}──▶  App de Floot /_api/asistente  ──▶  IA de Floot
+   js/asistente.js   ◀──{respuesta}──────   lee la carta de Supabase          (gpt-6-luna)
+```
+
+- **¿Por qué Floot?** La IA de Floot (`@floot/ai`) ya viene lista y se paga
+  con los créditos de la cuenta de Floot: no hace falta una clave de API.
+  Solo corre en los servidores de Floot, por eso la página le pregunta a la
+  app de Floot publicada. El código de ese lado está en Floot:
+  `endpoints/asistente_POST.ts` y `helpers/asistenteWeb.tsx`.
+- **Precios correctos:** Floot lee la carta de **Supabase** en cada pregunta,
+  la misma que edita el dueño en su panel.
+- **CORS:** el navegador solo deja que otra página llame a Floot si Floot lo
+  permite. El endpoint solo acepta a `las-brisas-del-g-ero.pages.dev` (y sus
+  vistas previas) y a `localhost:8765`.
+- **Que nadie se acabe los créditos:** máximo 8 preguntas por minuto y 60 al
+  día por persona, y 600 al día en total (se cuentan en la base de Floot,
+  tabla `asistente_limites`). Si se acaban los créditos, la burbuja dice
+  "El asistente está descansando" y ofrece WhatsApp.
+- **Seguridad:** las respuestas se muestran con `textContent` (nunca
+  `innerHTML`), así que un `<script>` se ve como texto y no se ejecuta.
+- Si `js/asistente.js` no carga, la página funciona igual, solo sin burbuja.
+- La dirección de Floot está en la primera línea de `js/asistente.js`
+  (`URL_ASISTENTE`).
+
 ## Google y vista previa al compartir
 
 - `<link rel="canonical">`: la dirección oficial de cada página.
@@ -269,6 +301,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/pedido-logica.mjs` | La lógica del pedido: sumas, guardado, mensaje y horario (sin navegador) |
 | `node pruebas/pedido.js` | Pedir desde la carta: "+", tamaños, ventana, faltantes, ubicación y WhatsApp |
 | `node pruebas/dinamica.js` | Efectos del inicio, "+ Agregar" en favoritos y "reducir movimiento" |
+| `node pruebas/asistente.js` | "Pregúntale al Güero": abrir, preguntar, XSS, errores de Floot y teclado (sin gastar créditos: la IA es falsa) |
 | `node pruebas/seo.mjs` | Lo que lee Google: canónica, vista previa al compartir, datos del restaurante y sitemap (sin navegador) |
 | `node pruebas/dinamica-carta.js` | Efectos de la carta, "Antes de pedir" y "reducir movimiento" |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
