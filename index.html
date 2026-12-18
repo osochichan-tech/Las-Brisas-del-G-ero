@@ -30,6 +30,17 @@
   <!-- Datos estructurados (JSON-LD): le dicen a Google, en su idioma
        (schema.org), que esta página es de un restaurante y cuáles son sus
        datos. Solo lleva datos que ya están en la página; nada inventado. -->
+  <!-- Nombre del sitio para Google: sin esto, Google pone "Cloudflare"
+       (la empresa que aloja la página) arriba de la dirección. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Las Brisas del Güero",
+    "alternateName": ["Brisas del Güero", "Mariscos Las Brisas del Güero"],
+    "url": "https://las-brisas-del-g-ero.pages.dev/"
+  }
+  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -67,7 +78,11 @@
   <link rel="stylesheet" href="css/dinamica.css">
   <link rel="stylesheet" href="css/asistente.css">
 
-  <link rel="icon" href="assets/img/logo-brisas.png" type="image/png">
+  <!-- Íconos CUADRADOS: Google solo muestra un favicon cuadrado y de
+       medida múltiplo de 48 px (si no, pone un globito). -->
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="assets/img/icono-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 
   <!-- Este script va en línea y ANTES de pintar la página: si las secciones se van a
        animar, las oculta desde el primer cuadro (si no, se verían y luego desaparecerían).

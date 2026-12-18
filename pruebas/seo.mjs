@@ -47,10 +47,17 @@ for (const [archivo, url] of [["index.html", SITIO], ["carta.html", CARTA]]) {
 
 console.log("\nDatos de restaurante (JSON-LD) en index.html");
 {
-  const bloque = leer("index.html").match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+  // Hay varios bloques (Restaurant y WebSite): buscamos el del restaurante
+  const bloques = [...leer("index.html").matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   let datos = null;
-  try { datos = JSON.parse(bloque); } catch { /* queda null */ }
-  revisar(datos !== null, "el JSON-LD es JSON válido");
+  let validos = true;
+  for (const [, texto] of bloques) {
+    try {
+      const json = JSON.parse(texto);
+      if (json["@type"] === "Restaurant") datos = json;
+    } catch { validos = false; }
+  }
+  revisar(bloques.length > 0 && validos, "el JSON-LD es JSON válido");
   revisar(datos?.["@context"] === "https://schema.org" && datos?.["@type"] === "Restaurant", "es un Restaurant de schema.org");
   revisar(datos?.name === "Las Brisas del Güero", "con el nombre");
   revisar(datos?.url === SITIO && datos?.menu === CARTA, "con la página y la carta");
@@ -99,6 +106,30 @@ console.log("\nVerificación de Google Search Console");
   const archivo = "googlec5fc23c96ec6cbb4.html";
   const hay = existsSync(new URL(`../${archivo}`, import.meta.url));
   revisar(hay && leer(archivo).trim() === `google-site-verification: ${archivo}`, `${archivo} con el texto exacto`);
+}
+
+console.log("\nNombre y logo en los resultados de Google");
+{
+  // Sin un WebSite con "name", Google pone "Cloudflare" arriba de la dirección.
+  const html = leer("index.html");
+  const bloques = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const sitio = bloques.find((b) => b["@type"] === "WebSite");
+  revisar(sitio?.name === "Las Brisas del Güero" && sitio?.url === SITIO, "WebSite con el nombre del restaurante y la dirección oficial");
+
+  // Google solo usa un favicon CUADRADO y múltiplo de 48 px; si no, pone un globito.
+  // Un PNG guarda su ancho y alto en los bytes 16 a 23 (el bloque "IHDR").
+  const medida = (archivo) => {
+    const b = readFileSync(new URL(`../${archivo}`, import.meta.url));
+    return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  };
+  for (const archivo of ["index.html", "carta.html"]) {
+    const h = leer(archivo);
+    const png = h.match(/<link rel="icon" href="([^"]+\.png)"/)?.[1];
+    const [ancho, alto] = png ? medida(png) : [0, 0];
+    revisar(ancho === alto && ancho % 48 === 0, `${archivo}: ícono cuadrado y múltiplo de 48 (${ancho}×${alto})`);
+    revisar(h.includes('<link rel="icon" href="favicon.ico"'), `${archivo}: favicon.ico`);
+  }
+  revisar(existsSync(new URL("../favicon.ico", import.meta.url)), "favicon.ico existe en la raíz");
 }
 
 console.log(fallas ? `\n${fallas} revisión(es) fallaron.` : "\nTodo bien.");
