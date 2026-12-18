@@ -15,10 +15,10 @@
   place-items: center;
   width: 1.875rem;             /* 30px se ven… */
   height: 1.875rem;
-  border: 1.5px solid #A3341F; /* vino del listón del logo: 6.9:1 sobre el papel */
+  border: 1.5px solid var(--color-coral); /* coral sobre azul marino: más de 5:1 */
   border-radius: 50%;
   background: transparent;
-  color: #A3341F;
+  color: var(--color-coral);
   transition:
     background-color var(--duracion-hover) ease,
     border-color var(--duracion-hover) ease,

@@ -586,10 +586,11 @@
 
 /* ============================ CARTA ============================ */
 
-/* La carta tiene fondo claro: se lee como un menú impreso */
+/* La carta es oscura, como el resto del sitio: tarjetas azul marino,
+   precios dorados y detalles en coral (igual que el diseño de Floot) */
 .pagina-carta {
-  background: var(--color-crema);
-  color: var(--color-tinta);
+  background: var(--color-abismo);
+  color: var(--color-crema);
 }
 
 /* ---------- Portada de la carta ---------- */
@@ -650,10 +651,10 @@
   /* Se pega justo debajo del menú. main.js mide el menú y guarda su altura */
   top: var(--alto-encabezado, 0px);
   z-index: var(--capa-filtros);
-  background: rgb(246 238 223 / 0.96);
+  background: rgb(11 22 34 / 0.92);   /* abismo casi opaco */
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--color-linea-clara);
+  border-bottom: 1px solid rgb(246 238 223 / 0.08);
   transition: transform 300ms var(--ease-out);
 }
 
@@ -687,13 +688,13 @@
   flex-shrink: 0;
   min-height: 2.75rem;
   padding: 0 1.125rem;
-  border: 1.5px solid #CDBDA3;
+  border: 1.5px solid rgb(246 238 223 / 0.18);
   border-radius: var(--radio-pildora);
   background: transparent;
   font-size: var(--texto-chico);
   font-weight: 600;
   white-space: nowrap;
-  color: var(--color-tinta);
+  color: var(--color-crema);
   transition:
     background-color var(--duracion-tarjeta) var(--ease-in-out),
     color var(--duracion-tarjeta) var(--ease-in-out),
@@ -705,29 +706,30 @@
   transform: scale(0.97);
 }
 
-/* Estado activo: lo decide aria-pressed, el mismo dato que oye el lector de pantalla */
+/* Estado activo: lo decide aria-pressed, el mismo dato que oye el lector de pantalla.
+   Pastilla coral→dorado con texto oscuro (contraste 6.5:1 o más) */
 .filtro[aria-pressed="true"] {
-  border-color: var(--color-abismo);
-  background: var(--color-abismo);
-  color: var(--color-crema);
+  border-color: transparent;
+  background: linear-gradient(120deg, var(--color-coral), var(--color-dorado));
+  color: var(--color-texto-boton);
   font-weight: 700;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .filtro[aria-pressed="false"]:hover {
-    border-color: var(--color-abismo);
-    background: #EADFCB;
+    border-color: var(--color-dorado);
+    color: var(--color-dorado);
   }
 }
 
-/* Línea vino que se desliza debajo del filtro activo */
+/* Línea dorada que se desliza debajo del filtro activo */
 .filtros__indicador {
   position: absolute;
   top: 0;
   left: 0;
   width: 1px;                /* carta.js la estira con scaleX al ancho del botón */
   height: 3px;
-  background: var(--color-vino);
+  background: var(--color-dorado);
   transform-origin: left;
   pointer-events: none;
 }
@@ -751,18 +753,18 @@
 .carta__resumen {
   margin-bottom: var(--espacio-5);
   font-size: var(--texto-chico);
-  color: var(--color-tinta-suave);
+  color: var(--color-arena);
   /* al subir con scrollIntoView, deja espacio para el menú y los filtros */
   scroll-margin-top: calc(var(--alto-encabezado, 0px) + var(--alto-filtros, 4.5rem) + 1rem);
 }
 
 .carta__mensaje {
   padding-block: var(--espacio-7);
-  color: var(--color-tinta-suave);
+  color: var(--color-crema-suave);
 }
 
 .carta__mensaje a {
-  color: #A3341F;
+  color: var(--color-coral-hover);
   font-weight: 700;
   text-decoration: underline;
 }
@@ -783,16 +785,16 @@
   break-inside: avoid;       /* una tarjeta nunca se parte entre dos columnas */
   margin-bottom: 1.75rem;
   padding: 1.625rem 1.625rem 1.125rem;
-  border: 1px solid #E8DCC6;
+  border: 1px solid rgb(246 238 223 / 0.09);
   border-radius: 1.25rem;
-  background: var(--color-papel);
+  background: linear-gradient(160deg, rgb(31 58 94 / 0.55), rgb(19 36 58 / 0.9));
   scroll-margin-top: calc(var(--alto-encabezado, 0px) + var(--alto-filtros, 4.5rem) + 1rem);
 }
 
 .categoria h2 {
   font-size: 1.75rem;
   line-height: 1.1;
-  color: var(--color-abismo);
+  color: var(--color-crema);
 }
 
 /* Rayita coral debajo del título */
@@ -811,7 +813,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.45;
-  color: #A3341F;
+  color: var(--color-coral-hover);
 }
 
 .categoria__tamanos {
@@ -823,7 +825,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-tinta-suave);
+  color: var(--color-arena);
 }
 
 /* Mismo ancho que .renglon__precio: así cada encabezado queda sobre su columna */
@@ -842,7 +844,7 @@
   align-items: baseline;
   gap: 0.625rem;
   padding-block: 0.5625rem;
-  border-bottom: 1px dashed var(--color-linea-clara);
+  border-bottom: 1px dashed rgb(246 238 223 / 0.12);
 }
 
 .renglon:last-child {
@@ -864,7 +866,7 @@
   padding-top: 2px;
   font-size: 0.8125rem;
   line-height: 1.4;
-  color: var(--color-tinta-suave);
+  color: var(--color-arena);
 }
 
 .renglon__precio {
@@ -875,7 +877,7 @@
   font-weight: 700;
   font-size: 1.03125rem;
   font-variant-numeric: tabular-nums;
-  color: var(--color-abismo);
+  color: var(--color-dorado);
 }
 
 /* ---------- Avisos ---------- */
