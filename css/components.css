@@ -4,7 +4,7 @@
    Nombres al estilo BEM:  bloque__elemento--variante
      .boton            → el bloque
      .boton--coral     → una variante del bloque
-     .platillo__foto   → un elemento dentro del bloque
+     .platillo__cuerpo → un elemento dentro del bloque
    Así, con solo leer la clase, sabes a qué pertenece cada cosa.
 
    Mobile-first: los estilos "sueltos" son para celular y los
@@ -267,22 +267,24 @@
   transform: scale(0.98);
 }
 
-/* Mientras no hay fotos: degradado con el logo como marca de agua */
-.platillo__foto {
+/* Marco de la foto real. overflow: hidden recorta la foto con las
+   esquinas redondas; así la foto puede moverse por dentro (efecto 3D en
+   dinamica.css) sin que se vean sus orillas. */
+.destacado__foto {
   position: relative;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
+  overflow: hidden;
   border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
-  background: radial-gradient(circle at 50% 45%, var(--color-oceano-claro) 0%, var(--color-oceano) 70%);
+  background: var(--color-oceano-claro);   /* se ve mientras carga la foto */
 }
 
-.platillo__foto img {
-  width: 58%;
-  opacity: 0.55;
+.destacado__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;          /* llena el marco sin deformarse (recorta lo que sobra) */
 }
 
-.platillo__foto .insignia {
+.destacado__foto .insignia {
   position: absolute;
   top: var(--espacio-3);
   left: var(--espacio-3);

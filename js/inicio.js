@@ -5,7 +5,7 @@
      1. Portada: burbujas, luz que sigue al mouse y foto con parallax.
      2. Números que cuentan desde 0 (4.3 y 378).
      3. Cinta de palabras que se desliza.
-     4. Tarjetas de "Lo más pedido" que se inclinan con el mouse.
+     4. "Lo más destacado": fotos que se inclinan con el mouse (efecto 3D).
      5. "+ Agregar": el platillo entra al pedido de verdad.
      6. Buffet que se abre como un portal al bajar.
      7. Corrientes de luz que se dibujan al bajar (idea del video de TikTok).
@@ -89,11 +89,14 @@ function prepararCinta() {
 }
 
 
-/* ---------- 4. Tarjetas que se inclinan ---------- */
+/* ---------- 4. Tarjetas que se inclinan ----------
+   Solo con mouse (en el celular no hay "encima") y sin "reducir
+   movimiento". --rx/--ry giran la tarjeta; --mx/--my (de -0.5 a 0.5)
+   mueven la foto al revés para que parezca que está más al fondo. */
 
 function inclinarTarjetas() {
   if (quieto || !conMouse) return;
-  for (const tarjeta of document.querySelectorAll(".platillo")) {
+  for (const tarjeta of document.querySelectorAll("[data-inclinar]")) {
     tarjeta.addEventListener("mousemove", (evento) => {
       const caja = tarjeta.getBoundingClientRect();
       const x = (evento.clientX - caja.left) / caja.width;   // 0 a 1
@@ -102,10 +105,12 @@ function inclinarTarjetas() {
       tarjeta.style.setProperty("--ry", `${(x - 0.5) * 12}deg`);
       tarjeta.style.setProperty("--gx", `${x * 100}%`);
       tarjeta.style.setProperty("--gy", `${y * 100}%`);
+      tarjeta.style.setProperty("--mx", (x - 0.5).toFixed(3));
+      tarjeta.style.setProperty("--my", (y - 0.5).toFixed(3));
     });
     tarjeta.addEventListener("mouseleave", () => {
-      tarjeta.style.setProperty("--rx", "0deg");
-      tarjeta.style.setProperty("--ry", "0deg");
+      for (const variable of ["--rx", "--ry"]) tarjeta.style.setProperty(variable, "0deg");
+      for (const variable of ["--mx", "--my"]) tarjeta.style.setProperty(variable, "0");
     });
   }
 }

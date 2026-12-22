@@ -205,7 +205,7 @@
       </div>
 
       <!-- "Baja": un mouse dibujado con una rueda que se mueve (solo en computadora) -->
-      <a class="indicador-scroll" href="#lo-mas-pedido" aria-label="Bajar a lo más pedido"><span></span></a>
+      <a class="indicador-scroll" href="#lo-mas-destacado" aria-label="Bajar a lo más destacado"><span></span></a>
     </section>
 
     <!-- ===================== CINTA =====================
@@ -219,7 +219,7 @@
     </div>
 
     <!-- ===================== LO MÁS PEDIDO ===================== -->
-    <section class="seccion contenedor" id="lo-mas-pedido" aria-labelledby="titulo-pedido" data-seccion-entrada>
+    <section class="seccion contenedor" id="lo-mas-destacado" aria-labelledby="titulo-destacado" data-seccion-entrada>
       <!-- Corrientes de luz: se dibujan al bajar (inicio.js pone --trazo de 0 a 1)
            y luego unas chispas las recorren. pathLength="1" hace que cada línea
            "mida 1", así el CSS no necesita saber su largo real. -->
@@ -244,96 +244,62 @@
       </svg>
       <header class="seccion__encabezado seccion__encabezado--centro">
         <p class="etiqueta" data-entrada="deco">Favoritos de la casa</p>
-        <h2 data-entrada="0" id="titulo-pedido">Lo más <span class="acento">pedido</span></h2>
-        <p class="seccion__texto" data-entrada="1">Lo que nuestros clientes piden una y otra vez.</p>
+        <h2 data-entrada="0" id="titulo-destacado">Lo más <span class="acento">destacado</span></h2>
+        <p class="seccion__texto" data-entrada="1">Fotos reales, tal como salen de nuestra cocina.</p>
       </header>
 
-      <!-- Cada platillo es un <article>: un bloque que tiene sentido por sí solo.
-           En el paso 3 estas tarjetas se podrán generar desde data/carta.json -->
-      <div class="rejilla-platillos" data-entrada="2">
-        <article class="platillo">
+      <!-- La torre es la tarjeta grande (con precio y "+ Agregar"); las dos
+           fotos de tostadas la acompañan solo como fotos, sin nombre ni
+           precio, hasta que nos confirmen cómo se llaman en la carta.
+           srcset + sizes: el navegador elige el tamaño de foto que necesita
+           la pantalla (480, 800 o 1200 px), así el celular baja menos datos.
+           data-inclinar: inicio.js las inclina con el mouse (efecto 3D). -->
+      <div class="destacados" data-entrada="2">
+        <article class="platillo destacado--torre" data-inclinar>
           <div class="platillo__brillo" aria-hidden="true"></div>
-          <div class="platillo__foto">
-            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
-            <span class="insignia">#1 más pedido</span>
+          <div class="destacado__foto">
+            <img src="assets/img/destacado-torre-800.webp"
+                 srcset="assets/img/destacado-torre-480.webp 480w, assets/img/destacado-torre-800.webp 800w, assets/img/destacado-torre-1200.webp 1200w"
+                 sizes="(min-width: 64rem) 560px, (min-width: 48rem) 90vw, 100vw"
+                 alt="Torre de mariscos con pulpo, camarón y aguacate, servida frente a la carta del restaurante"
+                 width="800" height="1067" loading="lazy" decoding="async">
+            <span class="insignia">Destacado</span>
           </div>
           <div class="platillo__cuerpo">
-            <p class="platillo__categoria">Filetes</p>
-            <h3>Filete a las brisas</h3>
-            <p class="platillo__detalle">El favorito de la casa. Con ensalada, espagueti, arroz y papas fritas.</p>
+            <p class="platillo__categoria">Entradas</p>
+            <h3>Torre de mariscos</h3>
             <div class="platillo__pie">
-              <p class="precio">$165</p>
+              <p class="precio">$260</p>
               <button class="boton boton--coral boton--chico boton--agregar" type="button"
-                      data-agregar-favorito data-categoria="filetes" data-platillo="A las brisas" data-nombre="Filete a las brisas">
-                <span data-texto>+ Agregar</span><span class="solo-lector"> Filete a las brisas</span>
+                      data-agregar-favorito data-categoria="entradas" data-platillo="Torre de mariscos" data-nombre="Torre de mariscos">
+                <span data-texto>+ Agregar</span><span class="solo-lector"> Torre de mariscos</span>
               </button>
             </div>
-            <a class="enlace-flecha" href="carta.html#filetes">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+            <a class="enlace-flecha" href="carta.html#entradas">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
           </div>
         </article>
 
-        <article class="platillo">
+        <figure class="platillo destacado--foto" data-inclinar>
           <div class="platillo__brillo" aria-hidden="true"></div>
-          <div class="platillo__foto">
-            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
-            <span class="insignia">Favorito</span>
+          <div class="destacado__foto">
+            <img src="assets/img/destacado-tostadas-1-800.webp"
+                 srcset="assets/img/destacado-tostadas-1-480.webp 480w, assets/img/destacado-tostadas-1-800.webp 800w, assets/img/destacado-tostadas-1-1200.webp 1200w"
+                 sizes="(min-width: 64rem) 520px, 50vw"
+                 alt="Orden de tres tostadas con cebolla morada, salsa oscura y aguacate, acompañadas de limón"
+                 width="800" height="498" loading="lazy" decoding="async">
           </div>
-          <div class="platillo__cuerpo">
-            <p class="platillo__categoria">Cócteles</p>
-            <h3>Cóctel de camarón grande</h3>
-            <p class="platillo__detalle">También en chico y mediano. Combinado con pulpo por $25 más.</p>
-            <div class="platillo__pie">
-              <p class="precio">$175</p>
-              <button class="boton boton--coral boton--chico boton--agregar" type="button"
-                      data-agregar-favorito data-categoria="cocteles" data-platillo="Camarón" data-tamano="Grande" data-nombre="Cóctel de camarón grande">
-                <span data-texto>+ Agregar</span><span class="solo-lector"> Cóctel de camarón grande</span>
-              </button>
-            </div>
-            <a class="enlace-flecha" href="carta.html#cocteles">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
-          </div>
-        </article>
+        </figure>
 
-        <article class="platillo">
+        <figure class="platillo destacado--foto" data-inclinar>
           <div class="platillo__brillo" aria-hidden="true"></div>
-          <div class="platillo__foto">
-            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
-            <span class="insignia">Favorito</span>
+          <div class="destacado__foto">
+            <img src="assets/img/destacado-tostadas-2-800.webp"
+                 srcset="assets/img/destacado-tostadas-2-480.webp 480w, assets/img/destacado-tostadas-2-800.webp 800w, assets/img/destacado-tostadas-2-1200.webp 1200w"
+                 sizes="(min-width: 64rem) 520px, 50vw"
+                 alt="Las mismas tostadas vistas desde arriba, con pepino y ajonjolí negro"
+                 width="800" height="600" loading="lazy" decoding="async">
           </div>
-          <div class="platillo__cuerpo">
-            <p class="platillo__categoria">Mojarras</p>
-            <h3>Mojarra al mojo de ajo</h3>
-            <p class="platillo__detalle">Con ensalada, espagueti, arroz y papas fritas.</p>
-            <div class="platillo__pie">
-              <p class="precio">$210</p>
-              <button class="boton boton--coral boton--chico boton--agregar" type="button"
-                      data-agregar-favorito data-categoria="mojarras" data-platillo="Al mojo de ajo" data-nombre="Mojarra al mojo de ajo">
-                <span data-texto>+ Agregar</span><span class="solo-lector"> Mojarra al mojo de ajo</span>
-              </button>
-            </div>
-            <a class="enlace-flecha" href="carta.html#mojarras">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <article class="platillo">
-          <div class="platillo__brillo" aria-hidden="true"></div>
-          <div class="platillo__foto">
-            <img src="assets/img/logo-brisas.webp" alt="" width="900" height="486" loading="lazy">
-            <span class="insignia">Para niños</span>
-          </div>
-          <div class="platillo__cuerpo">
-            <p class="platillo__categoria">Menú infantil</p>
-            <h3>Pescaditos fritos</h3>
-            <p class="platillo__detalle">En harina, con ensalada, espagueti, arroz y papas. Los favoritos de los niños.</p>
-            <div class="platillo__pie">
-              <p class="precio">$115</p>
-              <button class="boton boton--coral boton--chico boton--agregar" type="button"
-                      data-agregar-favorito data-categoria="menu-infantil" data-platillo="Pescaditos fritos" data-nombre="Pescaditos fritos">
-                <span data-texto>+ Agregar</span><span class="solo-lector"> Pescaditos fritos</span>
-              </button>
-            </div>
-            <a class="enlace-flecha" href="carta.html#menu-infantil">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
-          </div>
-        </article>
+        </figure>
       </div>
     </section>
 

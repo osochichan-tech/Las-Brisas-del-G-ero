@@ -1,6 +1,6 @@
 # Las Brisas del Güero 🦐
 
-Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos más pedidos, el buffet de fin de semana, las sucursales y reseñas de clientes. Desde la carta el cliente arma su pedido y lo manda por WhatsApp. Los dueños cambian precios y platillos desde un panel con su propia cuenta.
+Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos destacados (con fotos reales), el buffet de fin de semana, las sucursales y reseñas de clientes. Desde la carta el cliente arma su pedido y lo manda por WhatsApp. Los dueños cambian precios y platillos desde un panel con su propia cuenta.
 
 Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
@@ -68,7 +68,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ├── js/
 │   ├── main.js             Menú (se esconde y se vuelve sólido) y barra de progreso
 │   ├── efectos.js          Efectos compartidos: burbujas, luz, parallax, corrientes
-│   ├── inicio.js           Efectos del inicio y "+ Agregar" en Lo más pedido
+│   ├── inicio.js           Efectos del inicio y "+ Agregar" en Lo más destacado
 │   ├── carta-efectos.js    Efectos de la carta y la sección "Antes de pedir"
 │   ├── carta.js            Dibuja la carta y maneja los filtros
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
@@ -89,7 +89,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ├── pruebas/            Pruebas de las reglas de acceso, la carta y el pedido
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
-    └── img/            Logo y fotos
+    └── img/            Logo y fotos (destacado-*.webp: fotos reales de platillos)
 ```
 
 ## Cómo correrlo
@@ -158,7 +158,7 @@ Quedo pendiente de que me confirmen el total. ¡Gracias!
   está cerrado, pero el pedido se puede enviar igual.
 - La lógica (`js/pedido.js`) son funciones puras: reciben datos y regresan
   datos, sin tocar la página. Por eso se prueban con Node, sin navegador.
-- En el inicio, "Lo más pedido" también tiene "+ Agregar": usa las mismas
+- En el inicio, la torre de "Lo más destacado" también tiene "+ Agregar": usa las mismas
   funciones, así que el platillo entra igual que desde la carta. La barra
   lleva a `carta.html#pedido`, que abre "Tu pedido" directo.
 
@@ -174,8 +174,14 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
   progreso arriba y menú que se vuelve sólido al bajar.
 - Tarjetas que se inclinan con el mouse, buffet que se abre como un portal,
   resplandor en el cierre y botón flotante de WhatsApp que pulsa.
+- "Lo más destacado": fotos reales del restaurante (no de internet). Con
+  mouse, cada tarjeta se inclina hacia él y la foto se mueve un poco al
+  revés: así parece que tiene profundidad (efecto 3D hecho solo con
+  `transform`, sin modelos 3D pesados). Cada foto viene en 480, 800 y
+  1200 px y el navegador elige con `srcset`/`sizes`. Las tostadas van sin
+  nombre ni precio hasta confirmar cómo se llaman en la carta.
 - Corrientes de luz: tres líneas brillantes que se dibujan al bajar hacia
-  "Lo más pedido" y luego las recorren chispas. Usan `pathLength="1"` en el
+  "Lo más destacado" y luego las recorren chispas. Usan `pathLength="1"` en el
   SVG para dibujarse con `stroke-dashoffset` sin medir el largo de cada línea.
 - En la carta: la misma portada animada, categorías que aparecen al bajar
   (solo con desenfoque, sin moverse, para que un toque al "+" nunca falle) y

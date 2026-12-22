@@ -330,9 +330,11 @@
 }
 
 
-/* ---------- Lo más pedido: tarjetas que se inclinan ---------- */
+/* ---------- Lo más destacado: tarjetas que se inclinan (efecto 3D) ----------
+   inicio.js pone --rx/--ry (cuánto girar) y --mx/--my (dónde está el
+   mouse, de -0.5 a 0.5). perspective da la sensación de profundidad. */
 
-.rejilla-platillos { perspective: 1000px; }
+.destacados { perspective: 1000px; }
 
 .platillo {
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
@@ -353,18 +355,13 @@
   pointer-events: none;
 }
 
-/* El logo de cada tarjeta flota despacito */
-.platillo__foto img {
-  animation: flotar 6s ease-in-out infinite;
-  transition: scale 400ms var(--ease-out), rotate 400ms var(--ease-out);
-}
-
-.platillo:nth-child(2) .platillo__foto img { animation-delay: -1.5s; }
-.platillo:nth-child(3) .platillo__foto img { animation-delay: -3s; }
-.platillo:nth-child(4) .platillo__foto img { animation-delay: -4.5s; }
-
-@keyframes flotar {
-  50% { transform: translateY(-8px); }
+/* Profundidad: la tarjeta gira hacia el mouse y la foto se mueve al
+   revés, un poquito, como si estuviera más al fondo. Está agrandada 8%
+   para que al moverse nunca se vean sus orillas. */
+.destacado__foto img {
+  scale: 1.08;
+  translate: calc(var(--mx, 0) * -24px) calc(var(--my, 0) * -24px);
+  transition: translate 400ms var(--ease-out), scale 600ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -374,7 +371,7 @@
   }
   .platillo:hover::after { box-shadow: 0 20px 50px rgb(240 113 75 / 0.25); }
   .platillo:hover .platillo__brillo { opacity: 1; }
-  .platillo:hover .platillo__foto img { scale: 1.1; rotate: -4deg; }
+  .platillo:hover .destacado__foto img { scale: 1.14; }
 }
 
 /* "+ Agregar" recién usado: dorado, igual que la palomita de la carta */
@@ -574,7 +571,6 @@
 
   .cinta__pista,
   .boton--destello::before,
-  .platillo__foto img,
   .buffet__remolino,
   .precio-brillo,
   .cierre__brillo,
@@ -587,6 +583,8 @@
   .encabezado-oculto .whatsapp-flotante { transform: none; }   /* solo se desvanece */
 
   .buffet--portal { clip-path: none; }
+
+  .destacado__foto img { translate: none; }
 
   .platillo,
   .platillo:hover,
@@ -605,7 +603,7 @@
 
 
 /* ---------- Corrientes de luz ----------
-   Tres cintas que cruzan "Lo más pedido" como corrientes del mar.
+   Tres cintas que cruzan "Lo más destacado" como corrientes del mar.
    --trazo (0 a 1) lo pone js/inicio.js al bajar; sin JavaScript vale 1 y
    las líneas se ven completas. */
 
@@ -615,7 +613,7 @@
    (y, a diferencia de hidden, no rompe el menú pegado con sticky). */
 body { overflow-x: clip; }
 
-#lo-mas-pedido {
+#lo-mas-destacado {
   position: relative;
   isolation: isolate;          /* el z-index: -1 de abajo se queda dentro de la sección */
 }

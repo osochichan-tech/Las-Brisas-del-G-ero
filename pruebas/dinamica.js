@@ -88,7 +88,7 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   await p.waitForTimeout(250);
   const trazo = () => corrientes.evaluate((c) => parseFloat(getComputedStyle(c).getPropertyValue("--trazo")));
   const trazoArriba = await trazo();
-  await bajarHasta(p, "#lo-mas-pedido");
+  await bajarHasta(p, "#lo-mas-destacado");
   await p.waitForTimeout(300);
   const trazoAbajo = await trazo();
   revisar(trazoArriba < 0.2 && trazoAbajo > 0.9, `   se dibujan al bajar (${trazoArriba.toFixed(2)} → ${trazoAbajo.toFixed(2)})`);
@@ -108,27 +108,58 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
   await ctx.close();
 
-  console.log("5. «+ Agregar» en Lo más pedido");
+  console.log("5. Lo más destacado: fotos reales con efecto 3D");
+  ({ ctx, p, errores } = await abrirInicio(navegador));
+  const seccion = p.locator("#lo-mas-destacado");
+  revisar((await seccion.locator("h2").textContent()).replace(/\s+/g, " ").trim() === "Lo más destacado", "   el título dice «Lo más destacado»");
+  revisar(await seccion.locator("img[src*='logo-brisas']").count() === 0, "   ya no quedan logos de relleno");
+  const fotos = seccion.locator("img[src*='destacado-']");
+  revisar(await fotos.count() === 3, `   tres fotos reales: la torre y dos de las tostadas (${await fotos.count()})`);
+  revisar(await fotos.evaluateAll((imgs) => imgs.every((i) => i.alt.trim().length > 10 && i.srcset && i.sizes)), "   cada foto tiene texto alternativo y varios tamaños (srcset)");
+  await bajarHasta(p, "#lo-mas-destacado");
+  await p.waitForTimeout(1200);
+  revisar(await fotos.evaluateAll((imgs) => imgs.every((i) => i.complete && i.naturalWidth > 0)), "   las tres fotos cargan");
+  revisar(await seccion.locator("h3").allTextContents().then((t) => t.join("|")) === "Torre de mariscos", "   solo la torre lleva nombre (las tostadas aún no)");
+  revisar(await seccion.locator(".precio").allTextContents().then((t) => t.join("|")) === "$260", "   solo la torre lleva precio: $260");
+  // Efecto 3D: al mover el mouse la tarjeta se inclina y la foto se mueve al revés (profundidad)
+  const torre = seccion.locator(".destacado--torre");
+  const caja = await torre.boundingBox();
+  await p.mouse.move(caja.x + caja.width * 0.9, caja.y + caja.height * 0.2, { steps: 4 });
+  await p.waitForTimeout(500);
+  const giro = await torre.evaluate((t) => t.style.getPropertyValue("--ry"));
+  const fotoTorre = await torre.locator("img").evaluate((i) => getComputedStyle(i).translate);
+  revisar(parseFloat(giro) > 2, `   la tarjeta se inclina hacia el mouse (--ry: ${giro})`);
+  revisar(fotoTorre !== "none" && parseFloat(fotoTorre) < 0, `   la foto se mueve al revés y da profundidad (translate: ${fotoTorre})`);
+  const fotoTostada = seccion.locator(".destacado--foto").first();
+  const cajaT = await fotoTostada.boundingBox();
+  await p.mouse.move(cajaT.x + cajaT.width * 0.1, cajaT.y + cajaT.height * 0.9, { steps: 4 });
+  await p.waitForTimeout(500);
+  revisar(parseFloat(await fotoTostada.evaluate((t) => t.style.getPropertyValue("--ry"))) < -2, "   las fotos de tostadas también se inclinan");
+  revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
+  await ctx.close();
+
+  console.log("5b. «+ Agregar» la torre de mariscos");
   ({ ctx, p, errores } = await abrirInicio(navegador, { viewport: { width: 390, height: 844 } }));
-  const agregarFilete = p.getByRole("button", { name: "Agregar Filete a las brisas" });
-  revisar(await agregarFilete.count() === 1, "   cada favorito tiene su botón «+ Agregar»");
+  const anchoDeMas = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  revisar(anchoDeMas <= 0, `   en el celular nada se sale de lado (${anchoDeMas}px)`);
+  const agregarTorre = p.getByRole("button", { name: "Agregar Torre de mariscos" });
+  revisar(await agregarTorre.count() === 1, "   la torre tiene su botón «+ Agregar»");
   // Esperamos a que termine la entrada de la sección (sube 40px en 0.8 s):
   // si no, el clic cae donde estaba el botón un instante antes
-  await agregarFilete.scrollIntoViewIfNeeded();
+  await agregarTorre.scrollIntoViewIfNeeded();
   await p.waitForTimeout(1200);
-  await agregarFilete.click();
+  await agregarTorre.click();
   // La primera vez se descarga la carta (Supabase o el respaldo): esperamos a que termine
   await p.locator("[data-agregar-favorito].boton--agregado").first().waitFor({ timeout: 8000 }).catch(() => {});
   // Al cambiar el texto también cambia el nombre accesible: lo buscamos por su atributo
-  const fileteDespues = p.locator('[data-agregar-favorito][data-platillo="A las brisas"]');
-  revisar((await fileteDespues.textContent()).includes("Agregado"), "   cambia a «✓ Agregado»");
-  await p.getByRole("button", { name: "Agregar Cóctel de camarón grande" }).click();
+  const torreDespues = p.locator('[data-agregar-favorito][data-platillo="Torre de mariscos"]');
+  revisar((await torreDespues.textContent()).includes("Agregado"), "   cambia a «✓ Agregado»");
+  await torreDespues.click();
   const lineas = await p.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido")).lineas);
-  revisar(lineas[0]?.nombre === "Filetes · A las brisas" && lineas[0]?.precio === 165, `   entra al pedido como en la carta («${lineas[0]?.nombre}» $${lineas[0]?.precio})`);
-  revisar(lineas[1]?.nombre === "Cócteles · Camarón" && lineas[1]?.tamano === "Grande" && lineas[1]?.precio === 175, `   el cóctel entra en tamaño Grande ($${lineas[1]?.precio})`);
+  revisar(lineas.length === 1 && lineas[0]?.nombre === "Entradas · Torre de mariscos" && lineas[0]?.precio === 260, `   entra al pedido como en la carta («${lineas[0]?.nombre}» $${lineas[0]?.precio})`);
   const barra = p.locator("[data-barra-pedido]");
   await barra.waitFor({ state: "visible" });
-  revisar((await p.locator("[data-barra-cuenta]").textContent()) === "2 platillos · $340", "   la barra del pedido también aparece en el inicio");
+  revisar((await p.locator("[data-barra-cuenta]").textContent()) === "2 platillos · $520", "   la barra del pedido también aparece en el inicio");
   // En el celular el botón se esconde al bajar (para no tapar los «+»):
   // subimos un poco para que regrese y entonces revisamos dónde quedó
   const yAhora = await p.evaluate(() => scrollY);
@@ -140,19 +171,19 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   await barra.click();
   await p.waitForURL(/carta\.html/);
   await p.locator("[data-dialogo-pedido]").waitFor({ state: "visible", timeout: 15000 });
-  revisar(await p.locator("[data-dialogo-pedido] [data-linea]").count() === 2, "   la barra lleva a la carta con «Tu pedido» abierto");
+  revisar(await p.locator("[data-dialogo-pedido] [data-linea]").count() === 1, "   la barra lleva a la carta con «Tu pedido» abierto");
   revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
   await ctx.close();
 
   console.log("6. «+ Agregar» con Supabase caído");
   ({ ctx, p, errores } = await abrirInicio(navegador, {}, (x) => x.route(SUPABASE, (r) => r.abort())));
-  const agregarMojarra = p.getByRole("button", { name: "Agregar Mojarra al mojo de ajo" });
-  await agregarMojarra.scrollIntoViewIfNeeded();
+  const agregarTorreSinRed = p.getByRole("button", { name: "Agregar Torre de mariscos" });
+  await agregarTorreSinRed.scrollIntoViewIfNeeded();
   await p.waitForTimeout(1200);
-  await agregarMojarra.click();
+  await agregarTorreSinRed.click();
   await p.locator("[data-agregar-favorito].boton--agregado").first().waitFor({ timeout: 8000 }).catch(() => {});
   const clave = await p.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido"))?.lineas[0]?.clave);
-  revisar(clave === "nombre:mojarras/Al mojo de ajo|", `   usa el respaldo (${clave})`);
+  revisar(clave === "nombre:entradas/Torre de mariscos|", `   usa el respaldo (${clave})`);
   await ctx.close();
 
   console.log("7. Con «reducir movimiento»");
