@@ -63,7 +63,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── pages.css       Secciones propias de cada página
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
 │   ├── dinamica.css    Efectos del inicio: burbujas, portal, cinta, WhatsApp flotante
-│   ├── servir.css          "Lo más destacado": el plato llega servido
+│   ├── servir.css      "Lo más destacado": el plato llega servido
 │   ├── asistente.css   Burbuja y plática de "Pregúntale al Güero"
 │   └── admin.css       Login y panel del dueño
 ├── js/
