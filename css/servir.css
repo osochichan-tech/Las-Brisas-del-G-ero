@@ -1,0 +1,240 @@
+/* ==========================================================================
+   servir.css — "Lo más destacado": el plato llega servido a la mesa
+   --------------------------------------------------------------------------
+   Idea del video que mandó Christian: unas manos traen el plato a la mesa
+   y, al elegir otro platillo de la lista, el plato se va por donde llegó
+   y llega el nuevo.
+
+   Cómo funciona:
+     - Los dos platos están encimados dentro de .servir__mesa.
+     - El que no se ve espera FUERA de la mesa, girado: cada plato tiene
+       su punto de partida en --desde (por donde vienen sus manos).
+     - servir__plato--activo lo trae a su lugar (transform: none).
+       Quitarle la clase lo regresa a --desde: eso es "se lo llevan".
+     - Solo animamos transform y opacity: son las propiedades que el
+       navegador mueve sin volver a dibujar la página (van fluidas).
+     - overflow: hidden en la mesa recorta las muñecas en la orilla, así
+       parece que los brazos vienen de afuera.
+   ========================================================================== */
+
+.servir {
+  display: grid;
+  gap: var(--espacio-5);
+  perspective: 1200px;          /* profundidad para el giro 3D de la mesa */
+}
+
+/* ---------- La mesa ---------- */
+
+.servir__mesa {
+  position: relative;
+  margin: 0;                    /* <figure> trae margen de fábrica */
+  aspect-ratio: 1097 / 864;     /* el mismo que la foto de las tostadas */
+  overflow: hidden;
+  border: 1px solid rgb(246 238 223 / 0.08);
+  border-radius: var(--radio-tarjeta);
+  /* Luz cálida al centro, como una lámpara sobre la mesa */
+  background:
+    radial-gradient(60% 55% at 50% 45%, rgb(227 176 98 / 0.10), transparent 70%),
+    radial-gradient(circle at 50% 45%, var(--color-oceano-claro) 0%, var(--color-oceano) 55%, var(--color-abismo) 100%);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 500ms var(--ease-out);
+}
+
+.servir__plato {
+  position: absolute;
+  /* Sombra del plato sobre la mesa (no se anima: solo se mueve con él) */
+  filter: drop-shadow(0 1.5rem 1.75rem rgb(0 0 0 / 0.45));
+  opacity: 0;
+  visibility: hidden;           /* el que no está no se lee ni se enfoca */
+  transform: translate(var(--desde-x), var(--desde-y)) rotate(var(--desde-giro));
+  /* Al irse: primero viaja y al final se esconde (visibility espera 900ms) */
+  transition:
+    transform 800ms var(--ease-in-out),
+    opacity 400ms ease 400ms,
+    visibility 0s linear 800ms;
+}
+
+.servir__plato--activo {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  /* Al llegar: frena suave al final (ease-out). Espera 450ms para que
+     primero se vea cómo se llevan el otro plato */
+  transition:
+    transform 1100ms var(--ease-out) 450ms,
+    opacity 300ms ease 450ms,
+    visibility 0s;
+}
+
+/* La torre: el mesero la trae desde abajo a la derecha (ahí están sus
+   manos), por eso la foto va pegada a esa esquina. */
+.servir__plato--torre {
+  --desde-x: 35%;
+  --desde-y: 60%;
+  --desde-giro: 16deg;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  width: auto;
+}
+
+/* Las tostadas llenan la mesa (una mano entra por abajo y otra por
+   arriba): llegan desde abajo, girando al revés que la torre. */
+.servir__plato--tostadas {
+  --desde-x: -12%;
+  --desde-y: 75%;
+  --desde-giro: -14deg;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Reflejo de luz donde está el mouse (inicio.js pone --gx y --gy) */
+.servir__brillo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.10), transparent 60%);
+  opacity: 0;
+  transition: opacity 300ms ease;
+  pointer-events: none;
+}
+
+.servir__nota {
+  position: absolute;
+  z-index: 3;
+  left: var(--espacio-3);
+  bottom: var(--espacio-3);
+  padding: var(--espacio-1) var(--espacio-3);
+  border-radius: var(--radio-pildora);
+  background: rgb(11 22 34 / 0.72);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  color: var(--color-crema-suave);
+}
+
+/* ---------- La lista ---------- */
+
+.servir__lista {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--espacio-3);
+}
+
+.servir__ayuda {
+  font-size: var(--texto-etiqueta);
+  font-weight: 700;
+  letter-spacing: var(--espaciado-etiqueta);
+  text-transform: uppercase;
+  color: var(--color-dorado);
+}
+
+.servir__lista ul {
+  display: grid;
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.servir__opcion {
+  border: 1px solid rgb(246 238 223 / 0.08);
+  border-radius: var(--radio-tarjeta);
+  background: rgb(19 36 58 / 0.6);
+  transition: border-color var(--duracion-tarjeta) ease, background-color var(--duracion-tarjeta) ease;
+}
+
+/* :has() = "la opción que tiene adentro el botón elegido" */
+.servir__opcion:has([aria-pressed="true"]) {
+  border-color: rgb(227 176 98 / 0.6);
+  background: var(--color-oceano);
+}
+
+.servir__elegir {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.servir__mini {
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  border: 2px solid rgb(246 238 223 / 0.15);
+  transition: transform 400ms var(--ease-out), border-color var(--duracion-tarjeta) ease;
+}
+
+[aria-pressed="true"] .servir__mini {
+  border-color: var(--color-dorado);
+  transform: rotate(-12deg) scale(1.06);
+}
+
+.servir__texto {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.servir__categoria {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-dorado);
+}
+
+.servir__nombre {
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-crema);
+}
+
+.servir__precio { flex-shrink: 0; }
+
+.servir__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding: 0 var(--espacio-4) var(--espacio-3) calc(var(--espacio-4) * 2 + 3.5rem);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .servir__mesa:hover .servir__brillo { opacity: 1; }
+  .servir__opcion:hover { border-color: rgb(227 176 98 / 0.35); }
+}
+
+/* ---------- Computadora: mesa a la izquierda, lista a la derecha ---------- */
+
+@media (min-width: 64rem) {
+  .servir {
+    grid-template-columns: 1.45fr 1fr;
+    gap: var(--espacio-7);
+    align-items: center;
+  }
+}
+
+/* ---------- Reducir movimiento: el plato cambia sin viajar ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .servir__mesa,
+  .servir__plato,
+  .servir__plato--activo,
+  [aria-pressed="true"] .servir__mini { transform: none; }
+  .servir__plato { transition: opacity 200ms ease, visibility 0s linear 200ms; }
+  .servir__plato--activo { transition: opacity 200ms ease, visibility 0s; }
+}

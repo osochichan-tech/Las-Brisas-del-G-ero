@@ -247,49 +247,7 @@
   .etiquetas-portada li:hover { transform: rotate(var(--giro)); }
 }
 
-/* ---------- Lo más destacado ----------
-   Celular: la torre a todo lo ancho y abajo las dos fotos de tostadas
-   lado a lado. Computadora: la torre grande a la izquierda y las dos
-   fotos una sobre otra a la derecha. minmax(0, 1fr) deja que las
-   columnas se encojan aunque la foto sea más ancha. */
-
-.destacados {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--espacio-3);
-}
-
-.destacado--torre { grid-column: 1 / -1; }
-
-/* object-position: la torre está abajo y al centro de la foto */
-.destacado--torre .destacado__foto { aspect-ratio: 4 / 5; }
-.destacado--torre .destacado__foto img { object-position: 50% 70%; }
-
-.destacado--foto {
-  margin: 0;                  /* <figure> trae margen de fábrica */
-  aspect-ratio: 1;
-}
-
-.destacado--foto .destacado__foto {
-  height: 100%;
-  border-radius: inherit;
-}
-
-@media (min-width: 36rem) {
-  .destacados { gap: var(--espacio-5); }
-  .destacado--torre .destacado__foto { aspect-ratio: 4 / 3; }
-  .destacado--foto { aspect-ratio: 4 / 3; }
-}
-
-@media (min-width: 64rem) {
-  .destacados { grid-template-columns: 1.1fr 1fr; }
-  .destacado--torre { grid-column: 1; grid-row: 1 / span 2; }
-  /* La altura la ponen las dos fotos de la derecha; la de la torre
-     ocupa lo que sobre arriba del texto */
-  .destacado--torre .destacado__foto { aspect-ratio: auto; flex: 1 1 0; min-height: 16rem; }
-  .destacado--torre .platillo__cuerpo { flex-grow: 0; }   /* el espacio que sobra es para la foto */
-  .destacado--torre .destacado__foto img { position: absolute; inset: 0; object-position: 50% 65%; }
-}
+/* Lo más destacado ("servir a la mesa"): ver servir.css */
 
 
 /* ---------- Buffet ---------- */

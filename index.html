@@ -76,6 +76,7 @@
   <link rel="stylesheet" href="css/pages.css">
   <link rel="stylesheet" href="css/pedido.css">
   <link rel="stylesheet" href="css/dinamica.css">
+  <link rel="stylesheet" href="css/servir.css">
   <link rel="stylesheet" href="css/asistente.css">
 
   <!-- Íconos CUADRADOS: Google solo muestra un favicon cuadrado y de
@@ -248,58 +249,61 @@
         <p class="seccion__texto" data-entrada="1">Fotos reales, tal como salen de nuestra cocina.</p>
       </header>
 
-      <!-- La torre es la tarjeta grande (con precio y "+ Agregar"); las dos
-           fotos de tostadas la acompañan solo como fotos, sin nombre ni
-           precio, hasta que nos confirmen cómo se llaman en la carta.
-           srcset + sizes: el navegador elige el tamaño de foto que necesita
-           la pantalla (480, 800 o 1200 px), así el celular baja menos datos.
-           data-inclinar: inicio.js las inclina con el mouse (efecto 3D). -->
-      <div class="destacados" data-entrada="2">
-        <article class="platillo destacado--torre" data-inclinar>
-          <div class="platillo__brillo" aria-hidden="true"></div>
-          <div class="destacado__foto">
-            <img src="assets/img/destacado-torre-800.webp"
-                 srcset="assets/img/destacado-torre-480.webp 480w, assets/img/destacado-torre-800.webp 800w, assets/img/destacado-torre-1200.webp 1200w"
-                 sizes="(min-width: 64rem) 560px, (min-width: 48rem) 90vw, 100vw"
-                 alt="Torre de mariscos con pulpo, camarón y aguacate, servida frente a la carta del restaurante"
-                 width="800" height="1067" loading="lazy" decoding="async">
-            <span class="insignia">Destacado</span>
-          </div>
-          <div class="platillo__cuerpo">
-            <p class="platillo__categoria">Entradas</p>
-            <h3>Torre de mariscos</h3>
-            <div class="platillo__pie">
-              <p class="precio">$260</p>
-              <button class="boton boton--coral boton--chico boton--agregar" type="button"
-                      data-agregar-favorito data-categoria="entradas" data-platillo="Torre de mariscos" data-nombre="Torre de mariscos">
-                <span data-texto>+ Agregar</span><span class="solo-lector"> Torre de mariscos</span>
+      <!-- "Servir a la mesa" (idea del video): a la izquierda la mesa, donde
+           unas manos traen el plato; a la derecha la lista. Al elegir otro
+           platillo, el plato actual regresa por donde llegó y llega el nuevo
+           (inicio.js, sección 8). Las fotos son PNG/WebP con fondo transparente:
+           la comida es la foto real del restaurante y solo las manos se
+           hicieron con IA (lo avisamos en la nota de abajo).
+           Sin JavaScript se ve la torre ya servida (servir__plato--activo). -->
+      <div class="servir" data-entrada="2" data-servir>
+        <figure class="servir__mesa" data-inclinar>
+          <div class="servir__brillo" aria-hidden="true"></div>
+          <img class="servir__plato servir__plato--torre servir__plato--activo" data-plato="torre"
+               src="assets/img/servir-torre-726.webp"
+               srcset="assets/img/servir-torre-480.webp 480w, assets/img/servir-torre-726.webp 726w"
+               sizes="(min-width: 64rem) 520px, 85vw"
+               alt="Unas manos sirven la torre de mariscos: pulpo, camarón y aguacate en un plato negro"
+               width="726" height="642" loading="lazy" decoding="async">
+          <img class="servir__plato servir__plato--tostadas" data-plato="tostadas"
+               src="assets/img/servir-tostadas-1097.webp"
+               srcset="assets/img/servir-tostadas-560.webp 560w, assets/img/servir-tostadas-1097.webp 1097w"
+               sizes="(min-width: 64rem) 640px, 100vw"
+               alt="Unas manos sirven una orden de tres tostadas con cebolla morada, pepino, ajonjolí negro y limón"
+               width="1097" height="864" loading="lazy" decoding="async">
+          <figcaption class="servir__nota">Comida real de nuestra cocina · manos hechas con IA</figcaption>
+        </figure>
+
+        <div class="servir__lista">
+          <p class="servir__ayuda">Elige un platillo</p>
+          <ul role="list">
+            <li class="servir__opcion">
+              <button class="servir__elegir" type="button" data-elegir="torre" aria-pressed="true">
+                <img class="servir__mini" src="assets/img/servir-torre-mini.webp" alt="" width="56" height="56">
+                <span class="servir__texto">
+                  <span class="servir__categoria">Entradas</span>
+                  <span class="servir__nombre">Torre de mariscos</span>
+                </span>
+                <span class="precio servir__precio">$260</span>
               </button>
-            </div>
-            <a class="enlace-flecha" href="carta.html#entradas">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
-          </div>
-        </article>
-
-        <figure class="platillo destacado--foto" data-inclinar>
-          <div class="platillo__brillo" aria-hidden="true"></div>
-          <div class="destacado__foto">
-            <img src="assets/img/destacado-tostadas-1-800.webp"
-                 srcset="assets/img/destacado-tostadas-1-480.webp 480w, assets/img/destacado-tostadas-1-800.webp 800w, assets/img/destacado-tostadas-1-1200.webp 1200w"
-                 sizes="(min-width: 64rem) 520px, 50vw"
-                 alt="Orden de tres tostadas con cebolla morada, salsa oscura y aguacate, acompañadas de limón"
-                 width="800" height="498" loading="lazy" decoding="async">
-          </div>
-        </figure>
-
-        <figure class="platillo destacado--foto" data-inclinar>
-          <div class="platillo__brillo" aria-hidden="true"></div>
-          <div class="destacado__foto">
-            <img src="assets/img/destacado-tostadas-2-800.webp"
-                 srcset="assets/img/destacado-tostadas-2-480.webp 480w, assets/img/destacado-tostadas-2-800.webp 800w, assets/img/destacado-tostadas-2-1200.webp 1200w"
-                 sizes="(min-width: 64rem) 520px, 50vw"
-                 alt="Las mismas tostadas vistas desde arriba, con pepino y ajonjolí negro"
-                 width="800" height="600" loading="lazy" decoding="async">
-          </div>
-        </figure>
+              <div class="servir__acciones">
+                <button class="boton boton--coral boton--chico boton--agregar" type="button"
+                        data-agregar-favorito data-categoria="entradas" data-platillo="Torre de mariscos" data-nombre="Torre de mariscos">
+                  <span data-texto>+ Agregar</span><span class="solo-lector"> Torre de mariscos</span>
+                </button>
+                <a class="enlace-flecha" href="carta.html#entradas">Ver en la carta <span class="flecha" aria-hidden="true">→</span></a>
+              </div>
+            </li>
+            <li class="servir__opcion">
+              <button class="servir__elegir" type="button" data-elegir="tostadas" aria-pressed="false">
+                <img class="servir__mini" src="assets/img/servir-tostadas-mini.webp" alt="" width="56" height="56">
+                <span class="servir__texto">
+                  <span class="servir__nombre">Tostadas</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
 

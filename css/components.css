@@ -4,7 +4,7 @@
    Nombres al estilo BEM:  bloque__elemento--variante
      .boton            → el bloque
      .boton--coral     → una variante del bloque
-     .platillo__cuerpo → un elemento dentro del bloque
+     .servir__plato    → un elemento dentro del bloque
    Así, con solo leer la clase, sabes a qué pertenece cada cosa.
 
    Mobile-first: los estilos "sueltos" son para celular y los
@@ -233,93 +233,7 @@
 }
 
 
-/* ---------- Tarjeta de platillo ---------- */
-
-.platillo {
-  position: relative;
-  isolation: isolate;        /* crea su propia "capa" para que la sombra ::after quede detrás */
-  display: flex;
-  flex-direction: column;
-  background: var(--color-oceano);
-  border: 1px solid rgb(246 238 223 / 0.08);
-  border-radius: var(--radio-tarjeta);
-  transition:
-    transform var(--duracion-tarjeta) var(--ease-out),
-    border-color var(--duracion-tarjeta) ease;
-}
-
-/* La sombra grande vive en ::after y solo cambiamos su opacidad.
-   Animar box-shadow directamente obliga al navegador a repintar en cada
-   cuadro; animar opacity es mucho más ligero. */
-.platillo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  box-shadow: var(--sombra-tarjeta);
-  opacity: 0;
-  transition: opacity var(--duracion-tarjeta) var(--ease-out);
-  pointer-events: none;
-}
-
-.platillo:active {
-  transform: scale(0.98);
-}
-
-/* Marco de la foto real. overflow: hidden recorta la foto con las
-   esquinas redondas; así la foto puede moverse por dentro (efecto 3D en
-   dinamica.css) sin que se vean sus orillas. */
-.destacado__foto {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
-  background: var(--color-oceano-claro);   /* se ve mientras carga la foto */
-}
-
-.destacado__foto img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;          /* llena el marco sin deformarse (recorta lo que sobra) */
-}
-
-.destacado__foto .insignia {
-  position: absolute;
-  top: var(--espacio-3);
-  left: var(--espacio-3);
-}
-
-.platillo__cuerpo {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;              /* así todas las tarjetas de una fila miden lo mismo */
-  gap: var(--espacio-2);
-  padding: var(--espacio-5);
-}
-
-.platillo__categoria {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-dorado);
-}
-
-.platillo__detalle {
-  flex-grow: 1;              /* empuja el precio hasta abajo */
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  color: var(--color-arena);
-}
-
-.platillo__pie {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espacio-3);
-  padding-top: var(--espacio-2);
-}
+/* ---------- Enlace con flecha ("Ver en la carta →") ---------- */
 
 .enlace-flecha {
   display: inline-flex;
@@ -338,18 +252,11 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .platillo:hover {
-    transform: translateY(-4px);
-    border-color: rgb(227 176 98 / 0.55);
-  }
-  .platillo:hover::after { opacity: 1; }
-  .platillo:hover .flecha { transform: translateX(4px); }
+  .enlace-flecha:hover .flecha { transform: translateX(4px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .platillo:hover,
-  .platillo:active,
-  .platillo:hover .flecha { transform: none; }
+  .enlace-flecha:hover .flecha { transform: none; }
 }
 
 

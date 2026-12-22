@@ -330,50 +330,6 @@
 }
 
 
-/* ---------- Lo más destacado: tarjetas que se inclinan (efecto 3D) ----------
-   inicio.js pone --rx/--ry (cuánto girar) y --mx/--my (dónde está el
-   mouse, de -0.5 a 0.5). perspective da la sensación de profundidad. */
-
-.destacados { perspective: 1000px; }
-
-.platillo {
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition:
-    transform 400ms var(--ease-out),
-    border-color var(--duracion-tarjeta) ease;
-}
-
-/* Reflejo de luz donde está el mouse (--gx, --gy) */
-.platillo__brillo {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  background: radial-gradient(300px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.12), transparent 60%);
-  opacity: 0;
-  transition: opacity 300ms ease;
-  pointer-events: none;
-}
-
-/* Profundidad: la tarjeta gira hacia el mouse y la foto se mueve al
-   revés, un poquito, como si estuviera más al fondo. Está agrandada 8%
-   para que al moverse nunca se vean sus orillas. */
-.destacado__foto img {
-  scale: 1.08;
-  translate: calc(var(--mx, 0) * -24px) calc(var(--my, 0) * -24px);
-  transition: translate 400ms var(--ease-out), scale 600ms var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .platillo:hover {
-    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
-    border-color: var(--color-dorado);
-  }
-  .platillo:hover::after { box-shadow: 0 20px 50px rgb(240 113 75 / 0.25); }
-  .platillo:hover .platillo__brillo { opacity: 1; }
-  .platillo:hover .destacado__foto img { scale: 1.14; }
-}
-
 /* "+ Agregar" recién usado: dorado, igual que la palomita de la carta */
 .boton--agregado,
 .boton--agregado:hover {
@@ -584,10 +540,6 @@
 
   .buffet--portal { clip-path: none; }
 
-  .destacado__foto img { translate: none; }
-
-  .platillo,
-  .platillo:hover,
   .resena:hover,
   .sucursal:hover .sucursal__foto,
   .sucursal__miniaturas img:hover,

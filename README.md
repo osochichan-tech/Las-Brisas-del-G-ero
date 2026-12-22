@@ -63,6 +63,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── pages.css       Secciones propias de cada página
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
 │   ├── dinamica.css    Efectos del inicio: burbujas, portal, cinta, WhatsApp flotante
+│   ├── servir.css          "Lo más destacado": el plato llega servido
 │   ├── asistente.css   Burbuja y plática de "Pregúntale al Güero"
 │   └── admin.css       Login y panel del dueño
 ├── js/
@@ -89,7 +90,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ├── pruebas/            Pruebas de las reglas de acceso, la carta y el pedido
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
-    └── img/            Logo y fotos (destacado-*.webp: fotos reales de platillos)
+    └── img/            Logo y fotos (servir-*.webp: platos servidos, fondo transparente)
 ```
 
 ## Cómo correrlo
@@ -174,12 +175,17 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
   progreso arriba y menú que se vuelve sólido al bajar.
 - Tarjetas que se inclinan con el mouse, buffet que se abre como un portal,
   resplandor en el cierre y botón flotante de WhatsApp que pulsa.
-- "Lo más destacado": fotos reales del restaurante (no de internet). Con
-  mouse, cada tarjeta se inclina hacia él y la foto se mueve un poco al
-  revés: así parece que tiene profundidad (efecto 3D hecho solo con
-  `transform`, sin modelos 3D pesados). Cada foto viene en 480, 800 y
-  1200 px y el navegador elige con `srcset`/`sizes`. Las tostadas van sin
-  nombre ni precio hasta confirmar cómo se llaman en la carta.
+- "Lo más destacado" (idea de un video de referencia): unas manos traen el
+  plato a la mesa. Al pasar el mouse (o tocar) otro platillo de la lista, el
+  plato actual regresa por donde llegó y llega el nuevo. Los platos son
+  WebP con fondo transparente; solo se anima `transform` y `opacity`, y
+  JavaScript solo cambia una clase (`servir__plato--activo`). Estilos en
+  `css/servir.css`.
+  - La comida es la foto real del restaurante. Las manos se generaron con IA
+    y la página lo avisa. Para que la IA no "redibujara" la comida, la foto
+    original se volvió a pegar encima, alineada con puntos SIFT de OpenCV
+    (homografía), y el fondo se quitó por color, como pantalla verde.
+  - Las tostadas van sin nombre ni precio hasta confirmar cómo se llaman.
 - Corrientes de luz: tres líneas brillantes que se dibujan al bajar hacia
   "Lo más destacado" y luego las recorren chispas. Usan `pathLength="1"` en el
   SVG para dibujarse con `stroke-dashoffset` sin medir el largo de cada línea.

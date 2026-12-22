@@ -5,10 +5,11 @@
      1. Portada: burbujas, luz que sigue al mouse y foto con parallax.
      2. Números que cuentan desde 0 (4.3 y 378).
      3. Cinta de palabras que se desliza.
-     4. "Lo más destacado": fotos que se inclinan con el mouse (efecto 3D).
+     4. La mesa de "Lo más destacado" se inclina con el mouse (efecto 3D).
      5. "+ Agregar": el platillo entra al pedido de verdad.
      6. Buffet que se abre como un portal al bajar.
      7. Corrientes de luz que se dibujan al bajar (idea del video de TikTok).
+     8. "Lo más destacado": unas manos traen el plato a la mesa (idea del video).
 
    Regla de todo el archivo: si la persona pidió "reducir movimiento"
    en su sistema, nada se mueve; solo aparece (ver dinamica.css).
@@ -174,6 +175,42 @@ function prepararPedido() {
 }
 
 
+/* ---------- 8. Servir a la mesa ----------
+   Los platos se mueven solo con clases (ver servir.css): aquí únicamente
+   decidimos CUÁL está servido. Al llegar a la sección, la mesa empieza
+   vacía y el mesero trae la torre. Con mouse basta pasar encima de un
+   platillo de la lista (como en el video); con el dedo, tocarlo. */
+
+function prepararServir() {
+  const servir = document.querySelector("[data-servir]");
+  if (!servir) return;
+  const platos = [...servir.querySelectorAll("[data-plato]")];
+  const botones = [...servir.querySelectorAll("[data-elegir]")];
+  let elegido = botones.find((b) => b.getAttribute("aria-pressed") === "true").dataset.elegir;
+
+  function servirPlato(nombre) {
+    elegido = nombre;
+    for (const plato of platos) plato.classList.toggle("servir__plato--activo", plato.dataset.plato === nombre);
+    for (const boton of botones) boton.setAttribute("aria-pressed", String(boton.dataset.elegir === nombre));
+  }
+
+  for (const boton of botones) {
+    boton.addEventListener("click", () => servirPlato(boton.dataset.elegir));
+    if (conMouse) boton.addEventListener("mouseenter", () => servirPlato(boton.dataset.elegir));
+  }
+
+  // La entrada: sin "reducir movimiento", la mesa espera vacía hasta que se ve
+  if (quieto || !("IntersectionObserver" in window)) return;
+  for (const plato of platos) plato.classList.remove("servir__plato--activo");
+  const observador = new IntersectionObserver(([entrada]) => {
+    if (!entrada.isIntersecting) return;
+    observador.disconnect();
+    servirPlato(elegido);
+  }, { threshold: 0.4 });
+  observador.observe(servir.querySelector(".servir__mesa"));
+}
+
+
 crearBurbujas();
 seguirMouse();
 prepararParallax();
@@ -183,3 +220,4 @@ prepararContadores();
 prepararCinta();
 inclinarTarjetas();
 prepararPedido();
+prepararServir();
