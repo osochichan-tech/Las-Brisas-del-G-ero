@@ -1,0 +1,25 @@
+.centro {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  text-align: center;
+}
+.centro img { width: min(17rem, 70vw); height: auto; }
+.centro h1 { margin-top: 1rem; font-size: 1.625rem; text-wrap: balance; }
+.centro p { color: var(--color-arena); }
+.opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; width: min(30rem, 100%); margin-top: 1rem; }
+.opciones button {
+  min-height: 5rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font: 700 1.5rem var(--fuente-titulos);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+.opciones button:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .opciones button:active { transform: none; } }

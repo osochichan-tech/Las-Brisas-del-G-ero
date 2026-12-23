@@ -1,0 +1,43 @@
+/* overflow-x: clip corta el riel en la orilla de la pantalla sin crear una barra de desplazamiento */
+.cocina { padding: 1.5rem 1.25rem 7rem; overflow-x: clip; }
+
+.riel {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 2rem 1.25rem;
+  align-items: start;
+  min-height: 1.25rem;
+}
+
+/* El riel de acero. Cada comanda dibuja uno que cruza toda la pantalla: así cada fila
+   tiene el suyo sin saber cuántas caben. El primero lo pone la lista, para que haya
+   riel aunque no haya comandas. */
+.riel::before, .riel > li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100vw;
+  z-index: 1;
+  width: 300vw;
+  height: 1.25rem;
+  border-block: 2px solid var(--color-acero-oscuro);
+  border-bottom-width: 5px;
+  background: var(--color-acero);
+}
+.riel > li { position: relative; }
+
+/* El papel se detiene en el riel: de ahí gira */
+.papel { transform-origin: 50% 0; padding-top: 0.5rem; }
+.papel article { padding-top: 1.75rem; font-size: 1.375rem; } /* se lee de pie y a un metro */
+
+.espera[data-nivel="bien"] { color: var(--color-tinta); }
+.espera[data-nivel="apurarse"] { color: #8a5200; }
+.espera[data-nivel="tarde"] { color: var(--color-coral-hover); }
+
+.lista { flex: 1; min-height: 4.5rem; font-size: 1.375rem; } /* se toca con las manos mojadas */
+.vacio { display: grid; justify-items: start; gap: 1rem; max-width: 34ch; padding-top: 2.5rem; font-size: 1.5rem; }
+/* Espera a que termine de irse la última comanda, para no encimarse con ella */
+.vacio { animation: aparecer 200ms var(--ease-out) 150ms backwards; }
+@keyframes aparecer { from { opacity: 0; } }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

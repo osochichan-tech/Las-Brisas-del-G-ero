@@ -1,0 +1,89 @@
+/* Todo va en em: la cocina solo agranda la letra (font-size) y el papel crece parejo. */
+.papel {
+  position: relative;
+  display: grid;
+  gap: 0.5em;
+  padding: 1em 1em 0.75em;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+
+/* La orilla de abajo, cortada a mano: un diente de papel que se repite */
+.papel::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto; /* se encima 1px para que no se vea la unión */
+  height: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='7'%3E%3Cpath d='M0 0h14L7 7z' fill='%23FFFDF8'/%3E%3C/svg%3E") 0 0 / 14px 7px round;
+}
+
+.cabeza {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 0.75em;
+}
+.mesa { font-size: 1.5em; }
+.folio { font-weight: 700; color: var(--color-coral-hover); } /* en rojo, como el folio impreso de los blocs */
+.hora { font-size: 0.875em; line-height: 1.4; color: var(--color-tinta-suave); }
+
+.lineas {
+  display: grid;
+  gap: 0.5em;
+  padding: 0.75em 0;
+  border-block: 1.5px dashed rgb(34 23 15 / 0.3);
+}
+.linea {
+  display: grid;
+  grid-template-columns: 1.25em minmax(0, 1fr) auto;
+  gap: 0.5em;
+  line-height: 1.35;
+}
+.linea[data-corrigiendo="true"] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.cantidad, .precio { font-weight: 700; }
+.que { overflow-wrap: anywhere; }
+.que strong { font-weight: 700; }
+.categoria, .tamano { color: var(--color-tinta-suave); }
+.nota { display: block; font-weight: 500; color: var(--color-coral-hover); }
+.linea[data-quitado="true"] .que { text-decoration: line-through; opacity: 0.6; }
+
+.contador { display: inline-grid; grid-template-columns: 2.75rem 2rem 2.75rem; align-items: center; text-align: center; font-weight: 700; }
+.contador button {
+  height: 2.75rem; /* 44px */
+  border: 1.5px solid var(--color-linea-clara);
+  border-radius: 6px;
+  background: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-out);
+}
+.contador button:active { transform: scale(0.94); }
+.contador button[aria-disabled="true"] { opacity: 0.4; }
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  font: 700 1.1875em/1.3 var(--fuente-titulos);
+}
+
+/* El sello: tinta azul, un poco chueco */
+.sello {
+  margin: 0.2em 0.2em 0.2em auto;
+  padding: 0.15em 0.6em;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  font: 700 1.0625em/1.2 var(--fuente-titulos);
+  color: var(--color-azul-cinta);
+  transform: rotate(-4deg);
+}
+.sello[data-estado="nuevo"] { border-style: dashed; color: var(--color-tinta-suave); }
+.sello[data-estado="listo"] { border-color: var(--color-azul-cinta); background: var(--color-azul-cinta); color: #ffffff; }
+.sello[data-estado="entregado"] { color: var(--color-tinta-suave); }
+
+.pie { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding-block: 0.25rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .contador button:active { transform: none; }
+}

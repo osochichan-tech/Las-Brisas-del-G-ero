@@ -1,0 +1,29 @@
+.fondo { position: fixed; inset: 0; z-index: 50; background: rgb(20 8 4 / 0.6); }
+
+.hoja {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 51;
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  border-radius: 8px 8px 0 0;
+  background: var(--color-abismo);
+}
+.hoja:focus { outline: none; } /* la enfoca la librería al abrir: el contorno alrededor de todo no dice nada */
+.jaladera { flex: none; margin: 0.625rem auto 0; background: var(--color-orilla); opacity: 1; }
+
+.cabeza { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; }
+.titulo { font-size: 1.75rem; }
+
+/* overscroll-behavior: al llegar al final de la lista no se jala lo de atrás */
+.comandas { flex: 1; display: grid; align-content: start; gap: 1.25rem; padding: 0.25rem 1rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+
+.pie { display: grid; gap: 0.625rem; padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom)); border-top: 1px solid rgb(255 251 245 / 0.14); }
+.total { display: flex; justify-content: space-between; font: 700 1.25rem var(--fuente-titulos); }
+.falta { color: var(--color-dorado); font-weight: 700; }
+
+@media (min-width: 48rem) {
+  .hoja { inset: 0 0 0 auto; width: 25rem; max-height: none; border-radius: 0; }
+  .cabeza { padding-block: 1rem 0.75rem; }
+}

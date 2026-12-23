@@ -1,0 +1,37 @@
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3rem; /* 48px: se le atina con prisa y con charola en la mano */
+  padding: 0.25rem 1.25rem;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation; /* sin la pausa del doble toque para hacer zoom */
+  transition: background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out);
+}
+.boton:active { transform: scale(0.97); }
+.boton[aria-disabled="true"] { opacity: 0.5; cursor: default; transform: none; }
+
+.rojo { background: var(--color-coral); color: #ffffff; }
+.azul { background: var(--color-azul-cinta); color: #ffffff; }
+.tinta { background: var(--color-abismo); color: var(--color-crema); }
+.contorno { border-color: currentColor; }
+.texto { padding-inline: 0.5rem; text-decoration: underline; text-underline-offset: 0.2em; }
+
+@media (hover: hover) and (pointer: fine) {
+  .rojo:hover { background: var(--color-coral-hover); }
+  .azul:hover { background: var(--color-azul-hover); }
+  .tinta:hover { background: var(--color-oceano); }
+  .contorno:hover { background: rgb(128 100 70 / 0.16); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton:active { transform: none; }
+}

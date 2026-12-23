@@ -1,0 +1,47 @@
+.pantalla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  gap: 1.75rem;
+  align-items: start;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding: 1.25rem 1rem 6rem;
+}
+.atender, .mesas { display: grid; gap: 1rem; }
+
+.cola { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1.25rem 1rem; align-items: start; }
+.cola li[data-tipo="llamada"] { grid-column: 1 / -1; }
+.principal { flex: 1 1 auto; }
+.vacio { max-width: 34ch; color: var(--color-arena); font-size: 1.125rem; }
+/* Espera a que termine de irse la última comanda, para no encimarse con ella */
+.vacio { animation: aparecer 200ms var(--ease-out) 150ms backwards; }
+@keyframes aparecer { from { opacity: 0; } }
+
+/* Las mesas se quedan a la vista aunque la fila de comandas sea larga */
+.mesas { position: sticky; top: 5rem; }
+.plano { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
+
+.pestanas { display: none; }
+.espera { display: grid; justify-items: center; gap: 1rem; padding: 20vh 1.5rem; text-align: center; font-size: 1.125rem; }
+
+@media (max-width: 44rem) {
+  .pantalla { display: block; padding-bottom: 9rem; }
+  .pantalla[data-vista="atender"] .mesas, .pantalla[data-vista="mesas"] .atender { display: none; }
+  .mesas { position: static; }
+
+  /* Las pestañas van abajo, donde llega el pulgar */
+  .pestanas {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid rgb(255 251 245 / 0.14);
+    background: var(--color-abismo);
+  }
+  .pestanas button { min-height: 3.75rem; border: 0; background: none; color: var(--color-arena); font-weight: 700; cursor: pointer; }
+  .pestanas button[aria-pressed="true"] { color: var(--color-crema); box-shadow: inset 0 3px var(--color-dorado); }
+  .cuenta { display: inline-block; min-width: 1.5rem; margin-left: 0.25rem; border-radius: 4px; background: var(--color-dorado); color: var(--color-tinta); }
+  .aviso { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}

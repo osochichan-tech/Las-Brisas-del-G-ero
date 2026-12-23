@@ -1,0 +1,24 @@
+.tarjeta {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.5rem;
+  padding: 1.25rem 1rem 1rem;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+.tarjeta img { width: 9rem; height: auto; }
+.tarjeta svg { width: 100%; max-width: 13.5rem; height: auto; }
+.mesa { justify-self: center; font-size: 1.625rem; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.tarjeta ol { padding-left: 1.25em; list-style: decimal; font-size: 0.9375rem; line-height: 1.45; }
+.tarjeta ol li::marker { font-weight: 700; color: var(--color-coral-hover); }
+.tarjeta p { font-size: 0.875rem; color: var(--color-tinta-suave); }
+
+@media print {
+  .tarjeta { gap: 2.5mm; height: 100%; padding: 4mm; background: none; }
+  .tarjeta img { width: 38mm; }
+  .tarjeta svg { max-width: 62mm; }
+  .mesa { font-size: 20pt; }
+  .tarjeta ol { font-size: 10.5pt; }
+  .tarjeta p { font-size: 9pt; }
+}

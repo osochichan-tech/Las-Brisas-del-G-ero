@@ -1,0 +1,13 @@
+/* clip-path corta las puntas en diagonal */
+.cinta {
+  justify-self: start;
+  width: fit-content;
+  padding: 0.35em 1.4em;
+  background: var(--color-azul-cinta);
+  color: #ffffff;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  clip-path: polygon(0.7em 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%);
+}

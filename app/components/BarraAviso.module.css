@@ -1,0 +1,39 @@
+.lugar {
+  position: fixed;
+  inset: auto 0 calc(1rem + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  justify-items: center;
+  padding-inline: 1rem;
+  pointer-events: none; /* el espacio vacío a los lados no estorba para tocar lo de atrás */
+}
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 34rem;
+  padding: 0.375rem 0.375rem 0.375rem 1.25rem;
+  border: 1px solid var(--color-orilla);
+  border-radius: 8px;
+  background: var(--color-abismo);
+  color: var(--color-crema);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  pointer-events: auto;
+}
+.barra p { flex: 1; padding-block: 0.5rem; }
+.barra button {
+  flex: none;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-dorado);
+  color: var(--color-tinta);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-out);
+}
+.barra button:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .barra button:active { transform: none; } }
+@media print { .lugar { display: none; } }

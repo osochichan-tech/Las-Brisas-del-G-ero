@@ -1,0 +1,21 @@
+.franja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  background: var(--color-dorado);
+  color: var(--color-tinta);
+}
+.campana { width: 2rem; height: 2rem; flex: none; transform-origin: 50% 85%; animation: suena 600ms ease-in-out; }
+.texto { flex: 1 1 11rem; }
+.texto h3 { font-size: 1.25rem; }
+.botones { display: flex; gap: 0.5rem; margin-left: auto; }
+
+@keyframes suena {
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(11deg); }
+  60% { transform: rotate(-7deg); }
+  80% { transform: rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .campana { animation: none; } }
