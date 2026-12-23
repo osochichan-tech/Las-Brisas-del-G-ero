@@ -38,6 +38,7 @@ function abrirRestaurante() {
     pedidos: [], llamadas: [], consultas: [],
     modo: "bien",        // "bien", "caido", "lento" o el error que debe contestar
     estados: {},         // folio → "preparando", "listo"…
+    correcciones: {},    // folio → { total, lineas } cuando el mesero cambia algo
     async contestar(ruta) {
       const peticion = ruta.request();
       const cual = new URL(peticion.url()).pathname.split("/").at(-1);
@@ -48,7 +49,7 @@ function abrirRestaurante() {
         const folios = new URL(peticion.url()).searchParams.get("folios").split(",");
         this.consultas.push(folios);
         if (this.modo === "caido") return ruta.abort();
-        return responder(200, { pedidos: folios.filter((f) => this.estados[f]).map((folio) => ({ folio, estado: this.estados[folio] })) });
+        return responder(200, { pedidos: folios.filter((f) => this.estados[f]).map((folio) => ({ folio, estado: this.estados[folio], ...this.correcciones[folio] })) });
       }
       (cual === "pedido" ? this.pedidos : this.llamadas).push(cuerpo);
       if (this.modo === "caido") return ruta.abort();
@@ -168,6 +169,67 @@ const asentar = (p) => p.waitForTimeout(500);   // que terminen de subir o bajar
   revisar(JSON.stringify(restaurante.consultas.at(-1)) === JSON.stringify([folio]), "   solo pregunta por lo que se pidió desde este teléfono");
   await ventana(p).getByRole("button", { name: "Cerrar" }).tap();
   await asentar(p);
+
+  console.log("3b. Con «Tu pedido» abierto se ve cambiar el sello");
+  {
+    const cocina = abrirRestaurante();
+    const otro = await navegador.newContext(CELULAR);
+    await preparar(otro, cocina);
+    const m = await otro.newPage();
+    await m.clock.install();   // un reloj de mentira: adelantar cinco minutos toma un instante
+    await m.goto(QR);
+    await m.waitForSelector("[data-carta][data-origen]");
+    const adelantar = async (segundos) => { await m.clock.runFor(segundos * 1000); await m.waitForTimeout(60); };
+    // De 5 en 5 segundos: con saltos grandes, mesa.js daría por perdida una pregunta antes de que salga
+    const dejarPasar = async (segundos) => { for (let i = 0; i < segundos; i += 5) { await m.clock.runFor(5000); await m.waitForTimeout(15); } };
+    const selloAhora = () => texto(ventana(m).locator("[data-sello]").first());
+    await agregar(m, "entradas", "Empanada de camarón");
+    await tuPedido(m).tap();
+    await m.clock.runFor(500);
+    await enviar(m).tap();
+    await ventana(m).locator(".comanda").first().waitFor();
+    const suFolio = cocina.pedidos[0].folio;
+
+    await adelantar(4);
+    revisar(cocina.consultas.length === 0, "   recién enviado no pregunta todavía");
+    cocina.estados[suFolio] = "preparando";
+    await adelantar(2);
+    revisar(cocina.consultas.length === 1 && /cocina/i.test(await selloAhora()), `   a los 5 segundos cambia solo, sin tocar nada («${await selloAhora()}»)`);
+    const aviso = await texto(m.locator("[data-aviso-comanda]"));
+    revisar(/confirm/i.test(aviso) && !/Pasa a tu mesa/.test(aviso), `   y el aviso ya no dice que falta confirmar («${aviso}»)`);
+
+    cocina.correcciones[suFolio] = { total: 96, lineas: [{ cantidad: 2, nombre: "Entradas · Empanada de camarón", tamano: null, precio: 48, nota: "" }] };
+    await adelantar(6);
+    revisar(cocina.consultas.length === 1, "   la segunda pregunta espera más");
+    await adelantar(5);
+    revisar(cocina.consultas.length === 2 && /\$96/.test(await texto(ventana(m).locator(".comanda").first())), "   si el mesero corrige una cantidad, el papel se corrige");
+    await dejarPasar(420);
+    const deVista = cocina.consultas.length;
+    revisar(deVista === 6, `   a los 5 minutos deja de preguntar (${deVista} preguntas en total)`);
+
+    const dormir = (oculta) => m.evaluate((oculta) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (oculta ? "hidden" : "visible") });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, oculta);
+    await dormir(true);
+    cocina.estados[suFolio] = "listo";
+    await dejarPasar(30);
+    revisar(cocina.consultas.length === deVista, "   con el teléfono apagado no pregunta");
+    await dormir(false);
+    await m.waitForTimeout(150);
+    revisar(cocina.consultas.length === deVista + 1 && /va a tu mesa/.test(await selloAhora()), `   al prenderlo se pone al día («${await selloAhora()}»)`);
+
+    await ventana(m).getByRole("button", { name: "Cerrar" }).tap();
+    await dejarPasar(30);
+    revisar(cocina.consultas.length === deVista + 1, "   con la ventana cerrada tampoco pregunta");
+    cocina.estados[suFolio] = "entregado";
+    await tuPedido(m).tap();
+    await m.waitForTimeout(150);
+    const alFinal = cocina.consultas.length;
+    await dejarPasar(30);
+    revisar(/Servido/.test(await selloAhora()) && cocina.consultas.length === alFinal, "   y lo que ya se sirvió no se vuelve a preguntar");
+    await otro.close();
+  }
 
   console.log("4. Si algo sale mal");
   restaurante.modo = "caido";

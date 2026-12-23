@@ -54,6 +54,10 @@ if (mesa) {
     location.replace(location.pathname);   // la misma página, sin mesa
   });
   prepararLlamada();
+
+  // Cerrar la ventana o apagar el teléfono detiene las preguntas; prenderlo las reanuda
+  buscar("dialogo-pedido").addEventListener("close", dejarDePreguntar);
+  document.addEventListener("visibilitychange", () => (loEstanViendo() ? preguntar() : dejarDePreguntar()));
 }
 
 
@@ -144,19 +148,22 @@ const SELLOS = {
 };
 const TERMINADAS = ["entregado", "cancelado"];
 
+// Lo que se dice junto a la comanda (y en voz alta, con lector de pantalla) cuando cambia
+const AVISOS = {
+  nuevo: "Tu mesero ya lo tiene. Pasa a tu mesa a confirmarlo.",
+  preparando: "Tu mesero lo confirmó. Ya lo están preparando.",
+  listo: "Ya está listo. Va para tu mesa.",
+  entregado: "Buen provecho.",
+  cancelado: "Se canceló este pedido. Si todavía lo quieres, avísale a tu mesero.",
+};
+
 const horaDe = (fecha) => new Date(fecha).toLocaleTimeString("es-MX", { timeZone: "America/Mexico_City", hour: "numeric", minute: "2-digit" });
 
-/** Al abrir "Tu pedido": dibuja lo que ya se pidió y pregunta cómo va. Se pregunta solo
- *  en ese momento, y no cada tantos segundos, para no gastar internet ni servidor. */
-export async function alAbrirPedido() {
+/** Al abrir "Tu pedido": dibuja lo que ya se pidió y pregunta cómo va. */
+export function alAbrirPedido() {
   buscar("aviso-comanda").textContent = "";
   dibujarComandas();
-  const antes = almacen.comandas().filter((c) => !TERMINADAS.includes(c.estado));
-  const noticias = await pedirEstados(antes.map((c) => c.folio));
-  const cambiadas = noticias?.filter((n) => antes.some((c) => c.folio === n.folio && c.estado !== n.estado));
-  if (!cambiadas?.length) return;
-  almacen.actualizarComandas(noticias);
-  dibujarComandas(Object.fromEntries(cambiadas.map((c) => [c.folio, "comanda--sellada"])));
+  preguntar();
 }
 
 /** ¿Ya se mandó algo desde este teléfono? */
@@ -200,6 +207,54 @@ function crearComanda({ pedido, hora, estado, lineas, total }, clase = "") {
   return comanda;
 }
 
+
+/* ---------- ¿Cómo va? ---------- */
+
+// Con la ventana abierta se vuelve a preguntar a los 5 segundos, luego a los 10, a los
+// 20… Así ves cambiar el sello sin tocar nada, y quien la deja abierta toda la comida no
+// está preguntando todo el tiempo: cada pregunta despierta al servidor, y eso cuesta.
+const ESPERAS = [5, 10, 20, 40, 80, 160];   // segundos
+let reloj;                                  // el de la siguiente pregunta
+
+const pendientes = () => almacen.comandas().filter((c) => !TERMINADAS.includes(c.estado));
+const loEstanViendo = () => buscar("dialogo-pedido").open && document.visibilityState === "visible";
+
+async function preguntar() {
+  dejarDePreguntar();
+  await ponerAlDia();
+  vigilar();
+}
+
+function vigilar(vuelta = 0) {
+  dejarDePreguntar();
+  if (vuelta === ESPERAS.length || !loEstanViendo() || pendientes().length === 0) return;
+  const este = setTimeout(async () => {
+    await ponerAlDia();
+    if (reloj === este) vigilar(vuelta + 1);   // si no, mientras contestaban empezó otra cuenta
+  }, ESPERAS[vuelta] * 1000);
+  reloj = este;
+}
+
+function dejarDePreguntar() {
+  clearTimeout(reloj);
+  reloj = undefined;
+}
+
+/** Pregunta al restaurante y, si algo cambió, vuelve a dibujar las comandas. */
+async function ponerAlDia() {
+  const antes = pendientes();
+  const noticias = await pedirEstados(antes.map((c) => c.folio));
+  if (!noticias) return;
+  const previas = JSON.stringify(almacen.comandas());
+  almacen.actualizarComandas(noticias);
+  if (JSON.stringify(almacen.comandas()) === previas) return;
+  // Solo se vuelve a sellar la que cambió de estado; si el mesero corrigió una cantidad, el papel cambia y ya
+  const selladas = noticias.filter((n) => antes.some((c) => c.folio === n.folio && c.estado !== n.estado));
+  dibujarComandas(Object.fromEntries(selladas.map((c) => [c.folio, "comanda--sellada"])));
+  if (selladas.length) buscar("aviso-comanda").textContent = AVISOS[selladas.at(-1).estado] ?? "";
+}
+
+
 /** Manda los platillos al restaurante. → { ok: true } o { ok: false, mensaje } */
 export async function enviarComanda(lineas) {
   const folio = almacen.folioPara(JSON.stringify(lineas.map((l) => [l.clave, l.cantidad, l.nota])));
@@ -207,7 +262,8 @@ export async function enviarComanda(lineas) {
   if (!respuesta.ok) return respuesta;
   almacen.anotarComanda(respuesta.comanda);
   dibujarComandas({ [folio]: "comanda--nueva" });
-  buscar("aviso-comanda").textContent = "Tu mesero ya lo tiene. Pasa a tu mesa a confirmarlo.";
+  buscar("aviso-comanda").textContent = AVISOS.nuevo;
+  vigilar();
   // El botón de enviar ya no está: el foco pasa a la comanda, para no perderse
   buscar("comandas").querySelector("h3").focus();
   return respuesta;
