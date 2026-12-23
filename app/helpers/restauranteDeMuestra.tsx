@@ -1,0 +1,219 @@
+// =============================================================================
+// restauranteDeMuestra — Un restaurante inventado que vive en la memoria del
+// navegador, para probar las pantallas sin iniciar sesión ni tocar la base de
+// datos (ver pages/*.__example).
+//
+// Lo inventado son los clientes. Lo que pasa al tocar cada botón sale de la
+// misma función que usa el servidor: `aplicar`, en tablero.
+// =============================================================================
+import superjson from "superjson";
+import type { schema as codigosSchema } from "../endpoints/admin/codigos_POST.schema";
+import type { AdminOrder, AdminReservation, AdminReview, OutputType as DatosDelPanel } from "../endpoints/admin/data_GET.schema";
+import type { schema as tableroSchema } from "../endpoints/admin/tablero_POST.schema";
+import type { schema as cambioSchema } from "../endpoints/admin/update_POST.schema";
+import type { z } from "zod";
+import { totalDe, type LineaComanda, type Sucursal } from "./comanda";
+import { channels } from "./realtimeChannels";
+import { aplicar, horasDe, type Accion, type Comanda, type Llamada, type Tablero } from "./tablero";
+import type { User } from "./User";
+
+type EnVivo = { publish: (canal: string, datos: unknown) => void };
+
+const hace = (minutos: number) => new Date(Date.now() - minutos * 60_000);
+
+// ---------- Lo que se puede pedir (nombres y precios de la carta) ----------
+
+const CARTA = {
+  empanada: { itemId: 1, name: "Entradas · Empanada de camarón", size: null, price: 48 },
+  tostada: { itemId: 8, name: "Entradas · Tostada de camarón con pulpo", size: null, price: 70 },
+  torre: { itemId: 13, name: "Entradas · Torre de mariscos", size: null, price: 260 },
+  aguachile: { itemId: 18, name: "Aguachiles rojo y verde · Camarón rojo", size: null, price: 215 },
+  coctel: { itemId: 32, name: "Cócteles · A las brisas", size: "Grande", price: 185 },
+  mixto: { itemId: 40, name: "Camarones · Mixto de camarón", size: null, price: 290 },
+  mojarra: { itemId: 52, name: "Mojarras · Al mojo de ajo", size: null, price: 210 },
+  cazuela: { itemId: 97, name: "Caldos · Cazuela de mariscos", size: null, price: 185 },
+  pescaditos: { itemId: 116, name: "Menú infantil · Pescaditos fritos", size: null, price: 115 },
+  horchata: { itemId: 132, name: "Aguas · Horchata", size: "Jarra", price: 105 },
+  cerveza: { itemId: 142, name: "Cerveza · Cerveza", size: null, price: 48 },
+};
+
+const pide = (platillo: keyof typeof CARTA, qty = 1, note = ""): LineaComanda => ({ ...CARTA[platillo], qty, note });
+
+/** pedida: hace cuántos minutos la mandó la mesa. paso: hace cuántos la movieron por última vez. */
+export const comanda = (id: number, mesa: number, estado: Comanda["estado"], pedida: number, paso: number, ...lineas: LineaComanda[]): Comanda => ({
+  id,
+  mesa,
+  estado,
+  lineas,
+  total: totalDe(lineas),
+  pedida: hace(pedida).toISOString(),
+  ...horasDe(estado, { confirmada: null, lista: null }, hace(paso).toISOString()),
+});
+
+export const SABADO: { comandas: Comanda[]; llamadas: Llamada[] } = {
+  comandas: [
+    comanda(101, 2, "entregado", 62, 45, pide("torre"), pide("cerveza", 4)),
+    comanda(102, 9, "entregado", 48, 30, pide("cazuela"), pide("mojarra"), pide("horchata")),
+    comanda(103, 7, "preparando", 31, 29, pide("mixto"), pide("mojarra", 2, "Una sin arroz"), pide("pescaditos")),
+    comanda(104, 11, "preparando", 20, 18, pide("aguachile", 1, "Bien picoso"), pide("cerveza", 2)),
+    comanda(105, 5, "preparando", 9, 7, pide("coctel", 2), pide("horchata")),
+    comanda(106, 8, "listo", 24, 2, pide("empanada", 3), pide("tostada", 2)),
+    comanda(107, 4, "nuevo", 2, 2, pide("coctel", 2), pide("torre", 1, "Con la salsa aparte"), pide("cerveza", 3)),
+  ],
+  llamadas: [{ id: 1, mesa: 9, motivo: "cuenta", desde: hace(1).toISOString() }],
+};
+
+// Lo que va pasando mientras lo pruebas
+const PEDIDOS = [
+  [pide("aguachile"), pide("tostada", 3), pide("cerveza", 2)],
+  [pide("mojarra", 2), pide("horchata")],
+  [pide("coctel", 3), pide("empanada", 4, "Una sin queso")],
+  [pide("mixto"), pide("pescaditos", 2), pide("horchata", 1, "Con poco hielo")],
+];
+
+// ---------- El restaurante ----------
+
+type Opciones = Partial<Pick<Tablero, "comandas" | "llamadas">> & {
+  mesas?: number;
+  abierto?: boolean; // si llega más gente mientras lo pruebas
+  confirmaSola?: boolean; // para probar la cocina sin que nadie haga de mesero
+  rol?: User["role"];
+};
+
+export function restauranteDeMuestra({ mesas = 12, comandas = [], llamadas = [], abierto = true, confirmaSola = false, rol = "admin" }: Opciones = {}) {
+  const tableros: Record<Sucursal, Tablero> = {
+    cubitos: { leido: "", mesas: numeradas(mesas), comandas, llamadas },
+    plutarco: { leido: "", mesas: numeradas(8), comandas: [], llamadas: [] },
+  };
+  const fuera = new Map<number, Comanda>(); // lo cobrado y lo cancelado, por si tocan "Deshacer"
+  const panel = panelDeMuestra();
+  let folio = 201;
+
+  const leer = (sucursal: Sucursal): Tablero => ({ ...tableros[sucursal], leido: new Date().toISOString() });
+
+  function publicar(enVivo: EnVivo, sucursal: Sucursal) {
+    const tablero = leer(sucursal);
+    enVivo.publish(channels.query(["tablero", sucursal]), { __floot: "query", data: tablero });
+    return tablero;
+  }
+
+  function hacer(sucursal: Sucursal, accion: Accion) {
+    const regresan = accion.tipo === "cobrar" && !accion.cobrada ? accion.ids : accion.tipo === "estado" && accion.de === "cancelado" ? [accion.id] : [];
+    const antes = { ...tableros[sucursal], comandas: [...tableros[sucursal].comandas, ...regresan.flatMap((id) => fuera.get(id) ?? [])] };
+    const despues = aplicar(antes, accion, new Date().toISOString());
+
+    for (const c of antes.comandas) {
+      if (!despues.comandas.some(({ id }) => id === c.id)) fuera.set(c.id, accion.tipo === "estado" ? { ...c, estado: accion.estado } : c);
+    }
+    tableros[sucursal] = despues;
+  }
+
+  /** Una mesa libre pide. Cada tercera vez, mejor llama alguien que ya comió. */
+  function pasaAlgo() {
+    const { mesas, comandas, llamadas } = tableros.cubitos;
+    folio += 1;
+
+    const espera = !confirmaSola && folio % 3 === 0 && comandas.find((c) => c.estado === "entregado" && !llamadas.some((l) => l.mesa === c.mesa));
+    if (espera) {
+      const llamada: Llamada = { id: folio, mesa: espera.mesa, motivo: folio % 2 ? "cuenta" : "mesero", desde: new Date().toISOString() };
+      tableros.cubitos = { ...tableros.cubitos, llamadas: [...llamadas, llamada] };
+      return;
+    }
+    const libre = mesas.find((m) => !comandas.some((c) => c.mesa === m.numero));
+    if (!libre) return; // ya no cabe nadie: hay que cobrar
+    const nueva = comanda(folio, libre.numero, confirmaSola ? "preparando" : "nuevo", 0, 0, ...PEDIDOS[folio % PEDIDOS.length]);
+    tableros.cubitos = { ...tableros.cubitos, comandas: [...comandas, nueva] };
+  }
+
+  const cuerpo = async <T extends z.ZodType>(peticion: Request) => superjson.parse<z.infer<T>>(await peticion.text());
+
+  return {
+    storage: { localStorage: { "brisas-sucursal": "cubitos" } },
+    backend: {
+      "auth/session_GET": { user: { id: 1, email: "muestra@ejemplo.com", displayName: "Muestra", avatarUrl: null, role: rol } satisfies User },
+      "auth/logout_POST": { success: true },
+      "admin/tablero_GET": (peticion: Request) => leer(new URL(peticion.url).searchParams.get("sucursal") as Sucursal),
+      "admin/tablero_POST": async (peticion: Request, enVivo: EnVivo) => {
+        const { sucursal, accion } = await cuerpo<typeof tableroSchema>(peticion);
+        hacer(sucursal, accion);
+        return publicar(enVivo, sucursal);
+      },
+      "admin/codigos_POST": async (peticion: Request, enVivo: EnVivo) => {
+        const pedido = await cuerpo<typeof codigosSchema>(peticion);
+        const { mesas } = tableros[pedido.sucursal];
+        const quedan =
+          "cuantas" in pedido
+            ? numeradas(pedido.cuantas).map((m) => mesas.find((ya) => ya.numero === m.numero) ?? m)
+            : mesas.map((m) => (m.numero === pedido.numero ? { ...m, codigo: codigo() } : m));
+        tableros[pedido.sucursal] = { ...tableros[pedido.sucursal], mesas: quedan };
+        return publicar(enVivo, pedido.sucursal);
+      },
+      "admin/data_GET": (peticion: Request) => panel.leer(new URL(peticion.url).searchParams.get("kind") as DatosDelPanel["kind"]),
+      "admin/menu_GET": () => ({ categories: panel.carta }),
+      "admin/update_POST": async (peticion: Request) => {
+        panel.guardar(await cuerpo<typeof cambioSchema>(peticion));
+        return { ok: true };
+      },
+    },
+    realtime: {
+      userId: "1",
+      script: (enVivo: EnVivo) => {
+        if (!abierto) return;
+        const siguiente = () => {
+          pasaAlgo();
+          publicar(enVivo, "cubitos");
+        };
+        const primero = setTimeout(siguiente, 6_000);
+        const reloj = setInterval(siguiente, 20_000);
+        return () => {
+          clearTimeout(primero);
+          clearInterval(reloj);
+        };
+      },
+    },
+  };
+}
+
+const codigo = () => Math.random().toString(36).slice(2, 8).padEnd(6, "x");
+const numeradas = (cuantas: number) => Array.from({ length: cuantas }, (_, i) => ({ numero: i + 1, codigo: codigo() }));
+
+// ---------- El panel del dueño ----------
+
+function panelDeMuestra() {
+  const orders: AdminOrder[] = [
+    { id: 98, customerName: "Mariana", phone: "0000000000", branch: "cubitos", mode: "recoger", notes: "Paso a las 4 y media", items: [pide("empanada", 4), pide("coctel")], total: 377, status: "nuevo", createdAt: hace(3) },
+    { id: 97, customerName: "Don Chuy", phone: "0000000000", branch: "plutarco", mode: "comer", notes: "", items: [pide("mixto", 2)], total: 580, status: "preparando", createdAt: hace(26) },
+  ];
+  const reservations: AdminReservation[] = [
+    { id: 1, name: "Lupita", phone: "0000000000", branch: "plutarco", reservedFor: hace(-26 * 60), people: 8, notes: "Es cumpleaños, llevamos pastel", status: "pendiente", createdAt: hace(90) },
+    { id: 2, name: "Óscar", phone: "0000000000", branch: "cubitos", reservedFor: hace(-50 * 60), people: 4, notes: "", status: "confirmada", createdAt: hace(300) },
+  ];
+  const reviews: AdminReview[] = [
+    { id: 1, name: "Andrea", rating: 5, text: "Todo muy rico y nos atendieron rápido.", favoriteDish: "Torre de mariscos", status: "pendiente", aiNote: "Se ve real y no trae groserías.", createdAt: hace(200) },
+    { id: 2, name: "Beto", rating: 4, text: "Muy sabroso, aunque tardaron con la cuenta.", favoriteDish: "", status: "publicada", aiNote: "Opinión normal.", createdAt: hace(4000) },
+  ];
+  const items = Object.values(CARTA).map((p) => ({ id: p.itemId, name: p.name.split(" · ")[1], prices: [p.price], isAvailable: true, isFeatured: p === CARTA.torre }));
+
+  const VENTAS = [4200, 5100, 3900, 7400, 12800, 14600, 9800, 4600, 4900, 5600, 8100, 13900, 15200, 6300];
+  const stats = {
+    days: VENTAS.map((ventas, i) => ({ day: hace((13 - i) * 24 * 60).toLocaleDateString("es-MX", { day: "numeric", month: "short" }), pedidos: Math.round(ventas / 420), ventas })),
+    topDishes: items.slice(0, 6).map(({ name }, i) => ({ name, qty: [64, 51, 38, 33, 21, 12][i] })),
+    totals: { pedidos: 278, ventas: VENTAS.reduce((a, b) => a + b), reservaciones: 2, resenasPendientes: 1 },
+  };
+
+  return {
+    carta: [{ id: 1, name: "Algunos platillos", sizeLabels: [], items }],
+    leer: (kind: DatosDelPanel["kind"]): DatosDelPanel => {
+      switch (kind) {
+        case "orders": return { kind, orders };
+        case "reservations": return { kind, reservations };
+        case "reviews": return { kind, reviews };
+        case "stats": return { kind, stats };
+      }
+    },
+    guardar: ({ kind, id, ...cambio }: z.infer<typeof cambioSchema>) => {
+      const lista: { id: number }[] = { order: orders, reservation: reservations, review: reviews, menuItem: items }[kind];
+      Object.assign(lista.find((x) => x.id === id) ?? {}, cambio);
+    },
+  };
+}

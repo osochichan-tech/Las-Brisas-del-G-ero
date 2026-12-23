@@ -28,8 +28,8 @@ http.createServer(async (req, res) => {
       else if (ruta === "auth/oauth_authorize") r = new Response(`<!doctype html><title>Google de mentiras</title><button id="si" onclick="opener.postMessage({type:'OAUTH_TOKEN_SUCCESS',token:'buena'},origin)">Entrar</button><button id="mala" onclick="opener.postMessage({type:'OAUTH_TOKEN_SUCCESS',token:'mala'},origin)">Token malo</button><button id="no" onclick="opener.postMessage({type:'OAUTH_ERROR',error:{code:'access_denied',message:'Denied'}},origin)">No</button>`, { headers: { "Content-Type": "text/html" } });
       else r = await (await cargar(`${ruta}_${req.method === "OPTIONS" ? "POST" : req.method}`)).handle(pet);
     } else {
-      const f = p === "/principal.js" || p === "/principal.css" ? p : null;
-      const t = f ? await readFile(`salida/web${f}`) : `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="/principal.css"><div id="root"></div><script type="module" src="/principal.js"></script></html>`;
+      const f = /^\/(principal|muestras)\.(js|css)$/.test(p) ? p : null; const cual = p === "/__muestra" ? "muestras" : "principal";
+      const t = f ? await readFile(`salida/web${f}`) : `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="stylesheet" href="/${cual}.css"><div id="root"></div><script type="module" src="/${cual}.js"></script></html>`;
       res.writeHead(200, { "Content-Type": `${TIPOS[f ? f.split(".").pop() : "html"]}; charset=utf-8`, "Cache-Control": "no-store" }); return res.end(t);
     }
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer()));

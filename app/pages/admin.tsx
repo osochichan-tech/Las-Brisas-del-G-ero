@@ -84,7 +84,15 @@ function Panel() {
 
       <nav className={styles.secciones} aria-label="Secciones del panel">
         {secciones.map(([clave, nombre, porAtender]) => (
-          <button key={clave} type="button" aria-current={seccion === clave} onClick={() => setSeccion(clave)}>
+          <button
+            key={clave}
+            type="button"
+            aria-current={seccion === clave}
+            onClick={(evento) => {
+              setSeccion(clave);
+              evento.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); // en teléfono no caben todas
+            }}
+          >
             {nombre}
             {porAtender > 0 && <span className={styles.cuenta}>{porAtender}</span>}
           </button>

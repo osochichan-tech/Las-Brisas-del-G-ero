@@ -74,6 +74,9 @@
 @media (hover: hover) and (pointer: fine) {
   .secciones button:not([aria-current="true"]):hover { color: var(--color-crema); }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .secciones { scroll-behavior: smooth; }
+}
 @media (max-width: 48rem) {
   .platillo { grid-template-columns: auto 1fr; }
   .que, .platillo form { grid-column: 1 / -1; }
