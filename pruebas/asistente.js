@@ -107,6 +107,27 @@ const globos = (p) => p.$$eval(".asistente__globo:not(.asistente__escribiendo)",
     await pagina.close();
   }
 
+  console.log("\n3. En una mesa del restaurante (carta abierta con el QR)");
+  {
+    const { pagina, errores, enviados } = await abrir(
+      navegador,
+      "carta.html?sucursal=cubitos&mesa=4&codigo=7kq2m",
+      () => ({ status: 503, datos: { error: "sin-creditos" } }),
+      { width: 390, height: 844 },
+    );
+    await pagina.click(".asistente-boton");
+    const sugeridas = await pagina.$$eval(".asistente__sugerencia", (b) => b.map((x) => x.textContent));
+    revisar(!sugeridas.some((s) => /abren/.test(s)), `no sugiere preguntar el horario: ya estás ahí (${sugeridas.join(" ")})`);
+    await pagina.fill("#asistente-pregunta", "¿Qué no pica?");
+    await pagina.keyboard.press("Enter");
+    await pagina.waitForFunction(() => document.querySelectorAll(".asistente__globo--asistente:not(.asistente__escribiendo)").length === 2);
+    revisar(enviados[0].mesa === true, "la IA se entera de que preguntas desde tu mesa");
+    const ultimo = (await globos(pagina)).at(-1);
+    revisar(/mesero/.test(ultimo) && !/WhatsApp/.test(ultimo), `si la IA falla, manda con el mesero y no a WhatsApp («${ultimo}»)`);
+    revisar(errores.length === 0, "sin errores de JavaScript " + errores.join(" | "));
+    await pagina.close();
+  }
+
   console.log("\nCelular acostado");
   {
     const { pagina } = await abrir(navegador, "carta.html", () => ({ status: 200, datos: {} }), { width: 844, height: 390 });

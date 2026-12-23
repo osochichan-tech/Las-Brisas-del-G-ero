@@ -8,6 +8,9 @@
    No hay que capturar nada aparte: basta escribir el platillo como en la
    carta, con comas y una "o" antes de la última opción. Función pura:
    recibe el platillo y regresa datos (se prueba en opciones-logica.mjs).
+
+   OJO: Floot tiene su copia (helpers/opciones.tsx) para revisar que la
+   opción de un pedido exista. Si cambias algo aquí, cámbialo también allá.
    ============================================================= */
 
 const HAY_O = /\s+o\s+/i;             // "… o …"; sin ella es una lista de lo que lleva

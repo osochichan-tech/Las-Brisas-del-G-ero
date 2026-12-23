@@ -24,7 +24,11 @@ const MAX_LETRAS = 500;        // la función rechaza mensajes más largos
 const SALUDO =
   "¡Quiubo! Soy el Güero 🦐 Pregúntame lo que quieras de la carta, precios u horarios.";
 
-const SUGERENCIAS = ["¿Qué me recomiendas?", "¿Cuánto cuesta el buffet?", "¿Qué hay para niños?", "¿A qué hora abren?"];
+// Con el QR de una mesa la persona ya está aquí: ni horarios ni WhatsApp, su mesero la atiende.
+// Es una función porque mesa-vista.js puede quitar la clase si el QR estaba mal hecho.
+const enMesa = () => document.documentElement.classList.contains("en-mesa");
+
+const SUGERENCIAS = ["¿Qué me recomiendas?", "¿Cuánto cuesta el buffet?", "¿Qué hay para niños?", enMesa() ? "¿Qué platillos no pican?" : "¿A qué hora abren?"];
 
 // Lo que decimos cuando no hay respuesta, según el error de Floot
 const AVISOS = {
@@ -193,7 +197,9 @@ async function preguntar(textoCrudo) {
     // La pregunta sin respuesta se quita de lo que mandamos, para que la
     // siguiente no lleve dos preguntas seguidas del cliente.
     platica.pop();
-    agregarGlobo("asistente", `${AVISOS[respuesta.error] ?? AVISO_GENERAL} Escríbenos por`, "WhatsApp y enseguida te atendemos.");
+    const aviso = AVISOS[respuesta.error] ?? AVISO_GENERAL;
+    if (enMesa()) agregarGlobo("asistente", `${aviso} Pregúntale a tu mesero.`);
+    else agregarGlobo("asistente", `${aviso} Escríbenos por`, "WhatsApp y enseguida te atendemos.");
   }
   if (!panel.inert) caja.focus({ preventScroll: true });
 }
@@ -209,7 +215,7 @@ async function pedirRespuesta(mensajes) {
     const r = await fetch(URL_ASISTENTE, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mensajes }),
+      body: JSON.stringify({ mensajes, ...(enMesa() && { mesa: true }) }),
       signal: control.signal,
     });
     const datos = await r.json().catch(() => ({}));
