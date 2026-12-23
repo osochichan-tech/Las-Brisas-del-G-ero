@@ -2,7 +2,7 @@
    inicio.js — Lo dinámico de la página de inicio
 
    Traído del prototipo en Floot y adaptado a este sitio sin React:
-     1. Portada: la foto baja más lento que la página (parallax, en efectos.js).
+     1. Portada: la pintura por capas (en mural.js).
      2. Números que cuentan desde 0 (4.3 y 378).
      3. Cinta de palabras que se desliza.
      4. La mesa de "Lo más destacado" se inclina con el mouse (efecto 3D).
@@ -18,7 +18,8 @@
 
 import { cargarCarta } from "./datos-carta.js";
 import { claveDe, nombreDe, cargarPedido, guardarPedido, agregar, resumenCuenta } from "./pedido.js";
-import { quieto, conMouse, prepararParallax } from "./efectos.js";
+import { quieto, conMouse } from "./efectos.js";
+import { prepararMural } from "./mural.js";
 
 /* ---------- 2. Números que cuentan ----------
    El HTML ya trae el número final (4.3, 378): sin JavaScript o con
@@ -191,7 +192,7 @@ function prepararServir() {
 }
 
 
-prepararParallax();
+prepararMural();
 prepararContadores();
 prepararCinta();
 inclinarTarjetas();

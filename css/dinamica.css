@@ -1,8 +1,8 @@
 /* ==========================================================================
    dinamica.css — Los efectos del prototipo de Floot, en el sitio real
    --------------------------------------------------------------------------
-   Parallax de la portada, el título que entra palabra por palabra, la
-   cinta de palabras y la entrada de cada sección al bajar.
+   El título que entra palabra por palabra, la cinta de palabras y la
+   entrada de cada sección al bajar. (La portada del inicio: mural.css.)
    En el rediseño (inspirado en la carta impresa) quitamos lo que se veía
    "de plantilla": burbujas, rayos, brillos de neón y degradados.
    El JavaScript que los mueve está en js/inicio.js y js/main.js.
@@ -70,24 +70,6 @@
   .encabezado__menu a:hover::after { transform: scaleX(1); }
 }
 
-
-/* ---------- Portada ---------- */
-
-/* La foto entra desde oscuro y borroso, como si la cámara enfocara.
-   El parallax (js/inicio.js) le pone transform: por eso aquí la entrada
-   solo usa opacity y filter, para no pelear con el transform del JS. */
-.portada__foto {
-  transform: scale(1.04);
-  will-change: transform;
-  animation: foto-enfoca 1.8s var(--ease-out) both;
-}
-
-@keyframes foto-enfoca {
-  from { opacity: 0; filter: blur(12px) brightness(0.4); }
-  to   { opacity: 1; filter: none; }
-}
-
-.portada__contenido { z-index: 2; }   /* el texto siempre encima de los adornos */
 
 /* Título palabra por palabra: cada .palabra es una "ventana" (overflow
    recortado) y la palabra de adentro sube desde abajo de esa ventana. */
@@ -300,11 +282,8 @@
 @media (prefers-reduced-motion: reduce) {
   .indicador-scroll { display: none; }
 
-  .portada__foto,
   .palabra > span,
   .sube-intro { animation: aparece 400ms ease both; }
-
-  .portada__foto { transform: none; }
 
   .cinta__pista { animation: none; }
 

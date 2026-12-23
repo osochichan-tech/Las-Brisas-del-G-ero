@@ -175,12 +175,15 @@ restaurante**, que es su identidad real:
 |---|---|
 | Tablas de madera rojiza | Fondo `assets/img/madera.webp` (7 KB, hecha con código y que se repite sin costura) |
 | Títulos en cintas azul marino con puntas cortadas | `.cinta-titulo` en `base.css`: `clip-path` con forma de paralelogramo |
-| Letras blancas con patitas, en mayúsculas | [Libre Baskerville](https://fonts.google.com/specimen/Libre+Baskerville) |
-| "Bienvenidos" manuscrito con borde azul | [Courgette](https://fonts.google.com/specimen/Courgette) con `-webkit-text-stroke` y `paint-order` |
+| Letras blancas gruesas y angostas, en mayúsculas | [Roboto Serif](https://fonts.google.com/specimen/Roboto+Serif) fijada en su versión más negra y angosta (18 KB, en `tokens.css` se llama "Cinta") |
+| "Bienvenidos" manuscrito con borde azul | Calcado de la foto de su carta y guardado como curvas (SVG) dentro de `index.html` |
 | Listón rojo del logo | Botones y franja del buffet en un solo rojo, sin degradado |
 
 - Texto en [Libre Franklin](https://fonts.google.com/specimen/Libre+Franklin): clásica de imprenta y con ceros normales (Atkinson Hyperlegible se probó, pero su cero con raya se veía raro en "12:00").
 - La portada tiene un solo botón; "Pedir por WhatsApp" ya está en el menú.
+- **La portada es una pintura por capas** (`mural.css` y `mural.js`): el pez vela y el sol del logo, al
+  óleo, en 9 recortes. Al bajar, cada uno se mueve a su velocidad: el pez se clava, el sol se mete y la
+  ola del frente tapa la pantalla. Pesa 311 KB en computadora y 120 KB en celular.
 - Las reseñas: una grande y dos chicas, sin cajas.
 - "Lo más destacado": el plato se sirve sobre una mesa de madera (`assets/img/mesa.webp`).
 - `pruebas/diseno.js` revisa las 10 señales en las dos páginas, en computadora y en celular.
@@ -358,8 +361,9 @@ regresan todo como estaba (precio original, 150 platillos).
 ## Créditos
 
 - **Fuentes** (licencia [SIL Open Font License 1.1](https://openfontlicense.org)):
-  [Libre Baskerville](https://fonts.google.com/specimen/Libre+Baskerville) para títulos,
-  [Libre Franklin](https://fonts.google.com/specimen/Libre+Franklin) para texto y
-  [Courgette](https://fonts.google.com/specimen/Courgette) para "Bienvenidos".
+  [Roboto Serif](https://fonts.google.com/specimen/Roboto+Serif) para títulos y
+  [Libre Franklin](https://fonts.google.com/specimen/Libre+Franklin) para texto.
+- **Pintura de la portada** (`assets/img/mural/`): hecha para este sitio con IA (Floot) a partir del logo,
+  recortada en capas y retocada a mano con código.
 - **Fotos** de las sucursales Cubitos y Plutarco: © Las Brisas del Güero, usadas con permiso del negocio.
 - Logo y contenido de la carta: © Las Brisas del Güero.

@@ -15,9 +15,10 @@
    aunque Google Fonts falle. Licencia: SIL Open Font License (ver README).
    -------------------------------------------------------------------------- */
 @font-face {
-  font-family: "Libre Baskerville";   /* títulos: como las letras de las cintas de su carta */
-  src: url("../assets/fonts/libre-baskerville-700.woff2") format("woff2");
-  font-weight: 700;
+  font-family: "Cinta";   /* títulos: gruesa, angosta y con patitas, como las cintas de su carta.
+                             Es Roboto Serif fijada en su versión más negra y angosta */
+  src: url("../assets/fonts/roboto-serif-cinta.woff2") format("woff2");
+  font-weight: 700 900;
   font-style: normal;
   font-display: swap;             /* muestra texto de inmediato y cambia al cargar */
 }
@@ -26,14 +27,6 @@
   font-family: "Libre Franklin";   /* texto: clásica de imprenta, con números claros (12:00, 771...) */
   src: url("../assets/fonts/libre-franklin-variable.woff2") format("woff2");
   font-weight: 400 700;          /* fuente variable: un archivo, varios grosores */
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Courgette";   /* solo para "Bienvenidos", como en su carta impresa */
-  src: url("../assets/fonts/courgette-400.woff2") format("woff2");
-  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
@@ -64,9 +57,8 @@
   --color-texto-boton: #FFFFFF;   /* texto encima del rojo (contraste 5.4:1) */
 
   /* ---------- Tipografía ---------- */
-  --fuente-titulos: "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --fuente-titulos: "Cinta", "Bernard MT Condensed", Georgia, serif;
   --fuente-texto: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --fuente-acento: "Courgette", "Brush Script MT", cursive;
 
   /* clamp(mínimo, ideal, máximo): el tamaño crece con la pantalla
      pero nunca baja del mínimo ni pasa del máximo. */

@@ -43,17 +43,44 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   const navegador = await chromium.launch({ proxy });
   let { ctx, p, errores } = await abrirInicio(navegador);
 
-  console.log("1. Portada");
+  console.log("1. Portada: la pintura por capas");
   const titulo = await p.locator("h1").evaluate((h) => h.textContent.replace(/\s+/g, " ").trim());
   revisar(titulo === "Mariscos frescos que saben a casa", `   el título se sigue leyendo completo ("${titulo}")`);
-  revisar(await p.locator("h1 .palabra").count() === 6, "   el título va palabra por palabra (6)");
-  // Rediseño "carta impresa": sin burbujas, rayos ni luz que sigue al mouse (ver diseno.js)
+  revisar(await p.getByRole("img", { name: "Bienvenidos", exact: true }).count() === 1, "   «Bienvenidos» es un dibujo con nombre (lo dicen los lectores de pantalla)");
+  const CAPAS = ["cielo", "nube-a", "nube-b", "nube-c", "nube-d", "ola-fondo", "pez", "ola-media", "ola-frente"];
+  const capas = await p.locator("[data-capa]").evaluateAll((cs) => cs.map((c) => c.dataset.capa));
+  revisar(capas.join() === CAPAS.join(), `   la pintura va en ${CAPAS.length} capas, de atrás hacia adelante (${capas.join(", ")})`);
+  revisar(await p.locator("[data-capa] img").evaluateAll((is) => is.length > 0 && is.every((i) => i.complete && i.naturalWidth > 0)), "   todas las capas cargan");
+  revisar(await p.locator("[data-capa]").evaluateAll((cs) => cs.every((c) => c.closest("[aria-hidden='true']"))), "   la pintura es adorno: oculta a los lectores de pantalla");
   revisar(await p.locator(".burbujas, .rayos, .foco-portada").count() === 0, "   sin adornos de plantilla (burbujas, rayos, luz)");
   await p.waitForTimeout(1800);
   const numeros = await p.locator(".portada__confianza [data-contar]").allTextContents();
   revisar(numeros.join(" ") === "4.3 378", `   los números terminan en 4.3 y 378 (${numeros.join(" ")})`);
 
-  console.log("2. Al bajar");
+  console.log("2. Al bajar: el pez se clava y la ola tapa el título");
+  // Lee cuánto se movió una capa: f = píxeles hacia abajo, giro en grados
+  const capa = (nombre) => p.locator(`[data-capa="${nombre}"]`).evaluate((e) => {
+    const m = new DOMMatrix(getComputedStyle(e).transform);
+    return { y: Math.round(m.f), giro: Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI), arriba: Math.round(e.getBoundingClientRect().top) };
+  });
+  const arribaDe = (selector) => p.locator(selector).evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const olaAntes = await capa("ola-frente");
+  revisar(olaAntes.arriba > await arribaDe(".portada .boton"), `   al principio la ola del frente está debajo del botón (${olaAntes.arriba}px)`);
+  const fin = await p.locator("[data-portada]").evaluate((e) => e.offsetTop + e.offsetHeight - innerHeight);
+  revisar(fin > 300, `   la escena se queda fija un rato mientras bajas (${fin}px)`);
+  await bajarA(p, fin / 2);
+  await p.waitForTimeout(900);
+  const pezMedio = await capa("pez");
+  revisar(pezMedio.y > 100 && pezMedio.giro < -10, `   a la mitad, el pez va cayendo de cabeza (${pezMedio.y}px, ${pezMedio.giro}°)`);
+  await bajarA(p, fin);
+  await p.waitForTimeout(900);
+  const olaFin = await capa("ola-frente");
+  revisar(olaFin.arriba <= 0, `   al final, la ola cubre toda la pantalla (su cresta quedó en ${olaFin.arriba}px)`);
+  await bajarA(p, 0);
+  await p.waitForTimeout(900);
+  const pezVuelta = await capa("pez");
+  revisar(Math.abs(pezVuelta.y) <= 1 && pezVuelta.giro === 0, `   al volver arriba, el pez regresa a su lugar (${pezVuelta.y}px, ${pezVuelta.giro}°)`);
+
   const progreso0 = await p.locator(".progreso").evaluate((b) => getComputedStyle(b).transform);
   const alto = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   await bajarA(p, alto / 2);
@@ -61,8 +88,6 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   const escala = await p.locator(".progreso").evaluate((b) => new DOMMatrix(getComputedStyle(b).transform).a);
   revisar(Math.abs(escala - 0.5) < 0.05, `   barra de progreso a la mitad (${escala.toFixed(2)}, antes ${progreso0})`);
   revisar(await p.locator(".encabezado").evaluate((e) => e.classList.contains("encabezado--solido")), "   el menú se vuelve sólido");
-  const foto = await p.locator(".portada__foto").evaluate((f) => f.style.transform);
-  revisar(foto.includes("translateY"), `   la foto de portada se mueve más lento (parallax: ${foto})`);
   revisar(await p.locator(".cinta[aria-hidden='true'] .cinta__pista span").count() >= 8, "   cinta de palabras (decorativa, oculta al lector)");
 
   console.log("3. Buffet");
@@ -180,7 +205,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(await platoQuieto.evaluate((i) => i.classList.contains("servir__plato--activo") && getComputedStyle(i).transform === "none"), "   la torre ya está servida, sin viaje");
   await bajarA(p, 400);
   await p.waitForTimeout(200);
-  revisar(!(await p.locator(".portada__foto").evaluate((f) => f.style.transform)).includes("translateY"), "   sin parallax");
+  revisar(await p.locator("[data-capa]").evaluateAll((cs) => cs.every((c) => !c.style.transform && getComputedStyle(c.querySelector("img")).animationName === "none")), "   la pintura se queda quieta (ni saltos, ni olas)");
+  revisar(await p.locator("[data-portada]").evaluate((e) => e.offsetHeight <= innerHeight + 1), "   y la portada mide una pantalla: no hay que bajar de más");
   const pista = await p.locator(".cinta__pista").evaluate((c) => getComputedStyle(c).animationName);
   revisar(pista === "none", `   la cinta no se mueve (${pista})`);
   const anillo = await p.locator(".whatsapp-flotante").evaluate((a) => getComputedStyle(a, "::before").animationName);

@@ -63,17 +63,18 @@
   </script>
   <meta name="theme-color" content="#2A130B">
 
-  <!-- Precarga la fuente de los títulos y la foto de portada: son lo primero que se ve -->
-  <link rel="preload" href="assets/fonts/libre-baskerville-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" type="image/webp"
-        imagesrcset="assets/img/local-plutarco-700.webp 700w, assets/img/local-plutarco-1050.webp 1050w"
-        imagesizes="100vw">
+  <!-- Precarga lo primero que se ve: la fuente de los títulos y el cielo pintado
+       de la portada (con media: cada pantalla baja solo el suyo) -->
+  <link rel="preload" href="assets/fonts/roboto-serif-cinta.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/img/mural/rayos-1000.webp" as="image" type="image/webp" media="(max-width: 47.99rem)">
+  <link rel="preload" href="assets/img/mural/rayos-1800.webp" as="image" type="image/webp" media="(min-width: 48rem)">
 
   <!-- El orden importa: variables → base → componentes → páginas -->
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/mural.css">
   <link rel="stylesheet" href="css/pedido.css">
   <link rel="stylesheet" href="css/dinamica.css">
   <link rel="stylesheet" href="css/servir.css">
@@ -87,9 +88,14 @@
 
   <!-- Este script va en línea y ANTES de pintar la página: si las secciones se van a
        animar, las oculta desde el primer cuadro (si no, se verían y luego desaparecerían).
-       Sin IntersectionObserver (navegadores muy viejos) no se anima: todo se ve normal. -->
+       Sin IntersectionObserver (navegadores muy viejos) no se anima: todo se ve normal.
+       "con-escenas" hace más altas las escenas que se mueven al bajar (portada); con
+       "reducir movimiento" no se pone y cada una mide solo una pantalla. -->
   <script>
-    if ("IntersectionObserver" in window) document.documentElement.classList.add("con-entradas");
+    if ("IntersectionObserver" in window) {
+      document.documentElement.classList.add("con-entradas");
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("con-escenas");
+    }
   </script>
 
   <!-- type="module": cada archivo JS tiene su propio espacio de variables (no chocan
@@ -134,67 +140,98 @@
   <!-- main = el contenido principal. Solo debe haber uno por página -->
   <main id="contenido">
 
-    <!-- ===================== PORTADA ===================== -->
-    <section class="portada" aria-labelledby="titulo-portada">
-      <!-- srcset + sizes: le damos al navegador dos tamaños de la misma foto y él
-           elige. Un celular descarga la de 700px (116 KB) en vez de la de 1050px. -->
-      <picture>
-        <source type="image/webp"
-                srcset="assets/img/local-plutarco-700.webp 700w, assets/img/local-plutarco-1050.webp 1050w"
-                sizes="100vw">
-        <img class="portada__foto" data-parallax src="assets/img/local-plutarco.jpg"
-             alt="Comedor de la sucursal Plutarco con luces colgantes, plantas y la mesa del buffet"
-             width="1050" height="1400" fetchpriority="high">
-      </picture>
-
-      <div class="portada__contenido contenedor">
-        <!-- El logo en grande, a petición del cliente: en celular va arriba del texto
-             y en computadora ocupa su propia columna a la derecha (ver pages.css) -->
-        <div class="portada__marca">
-          <picture class="portada__logo">
-            <source srcset="assets/img/logo-brisas.webp" type="image/webp">
-            <img src="assets/img/logo-brisas.png" alt="Las Brisas del Güero, restaurante marisquería"
-                 width="900" height="486">
+    <!-- ===================== PORTADA =====================
+         Un mural hecho para el restaurante: el pez vela y el sol de su logo,
+         pintados al óleo. No es UNA imagen: son 9 recortes puestos uno
+         delante de otro, como un teatrito de papel. Así cada uno se mueve por
+         separado (js/mural.js) y en el celular se acomodan distinto
+         (css/mural.css). De atrás hacia adelante: cielo, nubes, olas del
+         fondo, pez, olas de en medio, el texto y la ola del frente. -->
+    <section class="portada" aria-labelledby="titulo-portada" data-portada>
+      <div class="portada__escena">
+        <!-- aria-hidden: la pintura es adorno; lo importante está en el texto.
+             <picture> con media: el celular baja la versión chica de cada capa -->
+        <div class="mural" aria-hidden="true">
+        <div class="mural__capa mural__cielo" data-capa="cielo">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/rayos-1000.webp">
+            <img src="assets/img/mural/rayos-1800.webp" alt="" width="1800" height="1800" fetchpriority="high">
           </picture>
         </div>
-
-        <!-- "Bienvenidos" en letra manuscrita, blanca con borde azul: copiado de
-             la primera página de su carta impresa -->
-        <p class="portada__bienvenida sube-intro" style="--d: 0ms">Bienvenidos</p>
-        <!-- Cada palabra sube desde abajo de una "máscara", una tras otra.
-             --d es el retraso de cada una. El texto se sigue leyendo completo. -->
-        <h1 id="titulo-portada">
-          <span class="palabra"><span style="--d: 120ms">Mariscos</span></span>
-          <span class="palabra"><span style="--d: 210ms">frescos</span></span>
-          <span class="palabra"><span style="--d: 300ms">que</span></span>
-          <span class="palabra"><span style="--d: 390ms">saben</span></span>
-          <span class="palabra"><span style="--d: 480ms">a</span></span>
-          <span class="palabra"><span style="--d: 570ms">casa</span></span>
-        </h1>
-        <p class="portada__texto sube-intro" style="--d: 800ms">
-          Cócteles, aguachiles, filetes y pulpos preparados al momento,
-          con el sazón de siempre de Las Brisas del Güero.
-        </p>
-
-        <div class="grupo-botones sube-intro" style="--d: 920ms">
-          <!-- Un solo botón: "Pedir por WhatsApp" ya está arriba, en el menú -->
-          <a class="boton boton--coral" href="carta.html">Ver la carta</a>
+        <div class="mural__capa mural__nube mural__nube--a" data-capa="nube-a">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/nube-a-371.webp">
+            <img src="assets/img/mural/nube-a-743.webp" alt="" width="743" height="317">
+          </picture>
+        </div>
+        <div class="mural__capa mural__nube mural__nube--b" data-capa="nube-b">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/nube-b-317.webp">
+            <img src="assets/img/mural/nube-b-634.webp" alt="" width="634" height="219">
+          </picture>
+        </div>
+        <div class="mural__capa mural__nube mural__nube--c" data-capa="nube-c">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/nube-d-165.webp">
+            <img src="assets/img/mural/nube-d-330.webp" alt="" width="330" height="142">
+          </picture>
+        </div>
+        <div class="mural__capa mural__nube mural__nube--d" data-capa="nube-d">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/nube-d-165.webp">
+            <img src="assets/img/mural/nube-d-330.webp" alt="" width="330" height="142">
+          </picture>
+        </div>
+        <div class="mural__capa mural__ola mural__ola--fondo" data-capa="ola-fondo">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/ola-fondo-960.webp">
+            <img src="assets/img/mural/ola-fondo-1408.webp" alt="" width="1408" height="167">
+          </picture>
+        </div>
+        <div class="mural__capa mural__pez" data-capa="pez">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/pez-420.webp">
+            <img src="assets/img/mural/pez-700.webp" alt="" width="702" height="929">
+          </picture>
+        </div>
+        <div class="mural__capa mural__ola mural__ola--media" data-capa="ola-media">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/ola-media-960.webp">
+            <img src="assets/img/mural/ola-media-1408.webp" alt="" width="1408" height="216">
+          </picture>
+        </div>
         </div>
 
-        <ul class="portada__confianza sube-intro" style="--d: 1040ms">
-          <li>
-            <!-- Las estrellas son decorativas; el texto oculto es lo que lee el lector de pantalla.
-                 data-contar: inicio.js cuenta desde 0 hasta ese número al aparecer. -->
-            <span class="estrellas" aria-hidden="true">★★★★☆</span>
-            <strong data-contar="4.3" data-decimales="1">4.3</strong>
-            <span><span class="solo-lector">de 5 estrellas, </span><span data-contar="378">378</span> opiniones en Google</span>
-          </li>
-          <li>2 sucursales, abiertas todos los días de 9&nbsp;am a 7&nbsp;pm</li>
-        </ul>
-      </div>
+        <div class="portada__contenido contenedor" data-portada-texto>
+          <!-- "Bienvenidos" con la letra de su carta impresa. No es una fuente:
+               se calcó de la foto de la carta y se guardó como curvas (SVG), por
+               eso se ve nítido a cualquier tamaño. role="img" + aria-label hacen
+               que el lector de pantalla lo diga como palabra. -->
+          <svg class="portada__bienvenida" viewBox="0 0 1068 295" role="img" aria-label="Bienvenidos">
+            <path d="M92.3 260.6C91.8 260.5 90.7 260.4 89.9 260.4C86.6 260.4 78.0 258.9 73.3 257.6C42.1 249.0 27.7 225.7 36.6 198.3C44.0 175.2 78.0 154.7 97.4 161.7C102.8 163.6 107.0 169.1 107.9 175.5C109.3 184.3 108.2 188.1 104.3 188.4C102.1 188.7 101.7 187.9 100.5 181.8C98.2 169.8 91.6 167.0 80.1 173.0C56.0 185.6 46.0 219.0 60.6 237.9C66.6 245.6 74.7 249.7 87.4 251.5C90.5 251.9 100.2 251.5 103.9 250.8C129.6 245.9 156.9 228.8 172.7 207.8C185.3 190.9 187.5 173.5 177.9 165.0C173.0 160.8 164.6 158.0 154.5 157.2C149.6 156.9 148.4 156.2 148.2 153.6C147.9 150.3 149.0 149.1 154.5 147.1C163.0 143.9 174.4 136.7 180.6 130.8C193.7 118.2 199.3 96.9 192.9 84.3C185.0 69.1 159.1 66.6 125.5 77.8C105.6 84.5 85.3 97.7 85.3 103.9C85.3 107.5 88.3 107.6 95.7 104.3C96.9 103.8 98.8 103.0 100.1 102.4C101.4 101.8 103.7 100.7 105.2 99.9C106.6 99.1 108.5 98.0 109.4 97.6C110.3 97.2 111.8 96.3 112.8 95.7C113.8 95.1 116.0 93.9 117.5 93.1C119.1 92.3 121.9 90.8 123.7 89.8C129.7 86.5 132.1 85.6 136.6 84.7C148.1 82.3 152.0 88.0 149.5 103.4C149.0 106.5 148.1 112.2 147.4 116.2C146.8 120.1 146.1 124.5 145.8 126.0C145.6 127.4 145.0 131.2 144.5 134.4C142.8 144.7 141.7 151.2 140.6 157.2C140.2 159.2 139.3 164.3 138.5 168.6C137.8 173.0 136.9 177.8 136.6 179.5C136.2 181.1 135.6 184.3 135.2 186.7C131.8 205.1 131.8 205.4 130.0 208.9C126.0 217.1 120.1 221.3 111.0 222.6C101.7 224.0 98.4 220.6 101.9 213.2C104.6 207.4 108.6 192.9 109.1 187.0C109.3 184.4 109.4 184.2 110.2 180.7C110.6 179.3 110.9 177.5 111.0 176.9C111.1 176.2 111.5 173.5 111.8 170.9C112.2 168.4 112.7 164.6 113.0 162.5C113.2 160.4 113.6 157.4 113.9 155.9C114.1 154.3 114.4 152.0 114.5 150.8C114.8 148.6 115.1 146.4 115.5 142.9C115.6 141.8 115.8 140.0 115.9 139.0C116.2 136.3 116.5 134.2 117.1 130.2C118.1 122.7 118.3 121.1 119.3 115.4C121.0 105.3 121.3 105.5 111.4 109.8C104.4 112.8 99.7 114.2 93.2 115.3C78.9 117.8 70.3 110.5 75.2 100.1C76.3 97.7 81.3 92.1 84.3 89.7C85.1 89.1 86.4 88.0 87.3 87.3C92.3 82.9 108.5 73.7 117.0 70.3C119.2 69.4 122.0 68.2 123.3 67.7C134.5 62.9 154.6 58.0 170.8 56.1C182.6 54.8 201.3 57.0 208.4 60.5C218.2 65.4 224.4 71.8 227.0 80.0C235.6 105.9 219.1 136.4 189.9 148.6C186.0 150.2 186.1 151.5 190.1 153.1C213.2 162.3 220.0 184.3 206.7 207.1C197.8 222.5 176.3 238.9 152.7 248.3C151.5 248.8 149.2 249.7 147.7 250.3C142.6 252.4 134.6 254.8 124.5 257.4C121.3 258.2 109.9 260.0 105.4 260.4C102.1 260.7 93.4 260.8 92.3 260.6ZM234.9 197.4C229.1 195.9 225.6 191.4 224.0 183.8C223.4 181.0 223.2 171.9 223.6 169.1C223.7 168.4 223.9 166.8 224.1 165.4C224.9 158.1 227.3 149.6 233.9 130.8C234.6 128.7 235.5 125.8 235.7 124.5C236.7 119.1 238.9 117.9 244.8 119.3C253.6 121.6 255.2 125.9 251.5 137.6C249.9 142.7 249.1 145.4 248.5 147.6C248.2 148.7 247.6 151.0 247.1 152.7C245.6 157.9 244.0 165.8 242.9 173.2C241.9 180.4 243.4 185.9 246.7 186.4C250.8 186.9 260.3 175.7 270.1 158.5C270.6 157.6 272.3 154.8 273.7 152.2C276.2 148.0 277.2 146.0 279.1 141.7C284.9 128.7 291.1 120.4 300.0 114.0C319.0 100.3 342.7 106.5 345.4 126.0C347.2 139.1 332.8 152.6 307.4 161.6C301.8 163.5 301.4 164.0 301.0 168.6C300.9 169.9 300.7 171.2 300.6 171.4C300.5 172.0 301.2 177.1 301.7 178.5C304.2 185.8 313.4 187.4 321.9 181.9C329.7 176.9 340.7 163.5 346.5 152.0C346.9 151.3 348.2 148.9 349.5 146.7C353.5 139.9 353.7 139.3 355.4 133.2C358.8 121.0 359.4 117.2 358.7 112.6C358.0 107.8 359.7 106.3 365.6 106.2C376.1 105.9 380.1 110.3 380.0 122.0C379.9 129.6 380.6 130.1 384.3 124.8C396.1 107.7 406.5 99.6 417.1 99.3C429.7 99.0 433.2 107.5 427.6 124.8C427.3 126.0 426.5 128.4 425.9 130.2C425.4 131.9 424.4 134.8 423.7 136.5C417.4 151.5 414.1 162.7 414.2 168.1C414.5 178.2 419.7 176.0 430.9 161.0C434.4 156.3 441.8 144.8 444.0 140.7C444.5 139.9 446.0 137.3 447.3 135.1C450.6 129.5 451.0 128.4 452.3 119.3C453.3 112.9 453.2 110.0 452.1 107.1C450.1 101.8 452.4 99.6 460.1 99.3C471.2 99.0 477.2 107.4 475.6 121.0C474.9 126.4 474.6 128.8 473.9 132.9C472.8 138.8 472.4 141.8 472.1 144.5C472.0 145.6 471.8 147.9 471.7 149.5C470.2 163.7 472.0 169.8 477.5 169.5C483.1 169.1 487.9 164.1 497.0 149.0C500.9 142.6 501.0 142.1 498.8 138.5C495.2 132.6 492.8 122.8 493.2 116.7C493.3 115.7 493.5 113.6 493.6 112.0C493.9 107.6 495.7 99.6 497.0 96.5C503.6 81.4 513.2 74.5 524.2 76.8C533.2 78.7 534.0 89.6 526.4 108.4C523.8 115.1 520.2 122.7 514.6 133.3C511.8 138.5 512.5 140.1 517.7 140.8C521.8 141.4 526.6 140.1 529.2 137.7C530.5 136.5 530.6 136.2 532.5 130.4C539.1 110.4 551.2 95.9 565.4 91.0C583.8 84.6 602.0 95.0 601.3 111.5C600.7 123.5 586.2 136.2 564.6 143.5C557.2 146.1 557.5 145.8 556.8 150.9C554.1 172.8 575.0 174.2 591.0 153.1C596.6 145.8 600.1 140.4 607.5 127.1C610.6 121.6 611.0 120.2 613.5 109.5C615.0 103.1 615.1 102.1 614.9 98.3C614.6 92.6 614.6 92.4 615.3 91.3C617.1 88.6 622.4 88.1 628.1 89.9C634.8 92.1 637.4 97.8 636.0 107.7C635.0 115.0 635.8 115.2 640.4 108.9C656.0 87.5 666.4 80.4 678.5 82.9C685.2 84.4 687.9 90.2 686.1 99.9C684.7 107.6 683.5 111.4 678.1 125.7C674.5 135.4 671.8 144.1 671.1 148.2C669.8 155.5 672.4 160.0 676.6 157.8C678.6 156.8 684.6 150.3 687.4 146.1C688.0 145.1 689.2 143.6 689.9 142.6C690.6 141.7 691.8 139.9 692.5 138.7C693.2 137.6 694.5 135.7 695.2 134.5C696.7 132.5 703.1 121.9 705.5 117.6C706.7 115.4 708.6 110.3 710.9 103.3C711.3 101.8 712.1 99.5 712.4 98.4C712.8 97.2 713.4 95.2 713.6 93.9C714.6 89.2 715.0 88.3 716.6 87.5C719.7 85.8 729.3 89.3 730.9 92.7C732.4 95.8 732.0 98.4 727.9 112.2C726.6 116.3 724.4 125.2 723.7 129.3C723.3 131.3 722.7 134.3 722.4 135.9C719.6 150.3 722.3 159.1 728.4 155.8C729.9 154.9 735.3 149.6 737.4 146.7C741.5 141.4 749.3 129.1 750.5 126.2C754.0 117.6 762.5 104.1 768.3 97.9C779.8 85.6 789.2 79.9 800.8 78.2C804.7 77.6 807.2 77.7 813.2 78.6C817.3 79.3 816.9 79.9 820.4 64.9C824.3 47.9 824.4 46.8 823.7 39.2C823.3 35.0 828.3 33.0 835.6 34.6C842.2 36.0 844.7 38.7 845.6 45.4C845.9 48.0 845.9 48.0 845.3 54.0C844.7 58.4 843.8 63.2 842.2 69.7C841.2 73.4 840.2 77.9 839.8 79.7C839.4 81.4 838.6 84.9 838.0 87.4C837.4 89.8 836.4 94.0 835.8 96.5C835.2 99.1 834.3 102.9 833.7 105.0C833.2 107.1 832.3 110.6 831.7 112.7C829.8 119.6 827.6 130.8 827.0 135.8C826.9 137.1 826.7 138.9 826.6 139.7C825.1 149.7 829.7 154.1 837.5 150.2C840.4 148.8 846.5 143.9 848.5 141.4C853.8 134.9 858.0 128.4 862.7 119.7C865.9 113.8 865.9 113.7 866.8 107.0C868.4 96.1 873.1 92.3 885.1 92.0C891.6 91.8 891.5 91.9 892.2 87.7C895.2 69.7 902.5 60.9 916.7 58.3C938.8 54.2 951.8 71.5 946.9 98.6C945.6 105.8 943.3 113.3 940.0 120.9C937.3 127.1 937.7 128.6 941.7 126.8C949.9 122.9 957.4 113.8 962.7 101.5C964.4 97.4 964.4 97.2 960.8 92.3C958.0 88.6 955.9 84.5 954.3 80.0C952.9 75.8 952.8 66.5 954.1 62.6C957.9 51.1 969.2 44.7 981.6 47.0C989.2 48.5 990.2 55.8 984.5 68.5C983.9 69.7 983.0 71.9 982.3 73.5C981.7 75.0 980.6 77.5 980.0 78.8C978.2 83.1 978.4 83.9 982.6 88.7C992.1 99.3 1002.4 114.8 1005.3 122.8C1007.1 127.7 1007.8 127.5 1012.4 120.7C1016.6 114.5 1022.5 104.8 1024.1 101.7C1028.3 93.3 1031.2 90.7 1033.7 93.2C1035.1 94.6 1035.1 94.6 1026.4 109.8C1007.2 143.6 996.1 153.7 974.0 158.0C955.1 161.7 942.4 158.6 942.4 150.4C942.4 143.8 949.0 141.6 950.8 147.5C952.0 151.4 954.2 152.2 962.1 151.8C970.7 151.3 976.7 148.0 979.7 142.1C984.1 133.3 982.2 122.2 974.0 108.5C970.9 103.3 969.5 103.0 967.4 107.1C959.7 121.6 947.4 132.6 935.3 135.5C931.9 136.4 931.8 136.5 928.6 139.9C921.0 148.0 918.2 150.2 911.1 153.7C905.9 156.3 904.1 156.8 898.2 157.7C888.7 159.1 881.8 156.8 875.6 150.2C871.2 145.5 868.8 140.4 867.1 132.1C866.2 128.1 865.6 128.5 860.4 136.5C846.5 157.8 835.7 164.7 819.7 162.7C809.8 161.5 804.3 154.3 804.6 142.9C804.7 140.8 804.3 139.9 803.5 139.9C802.6 139.9 802.2 140.3 799.2 143.8C794.5 149.5 793.4 150.7 790.2 153.5C780.0 162.6 773.8 165.4 763.7 165.4C753.8 165.4 749.3 162.0 746.5 152.2C745.2 147.7 744.7 147.9 739.2 154.3C728.6 166.4 719.4 170.1 710.5 165.7C704.5 162.7 701.8 156.2 701.8 144.2C701.8 140.2 701.8 139.9 700.9 139.9C700.1 139.9 699.5 140.5 695.7 145.9C681.3 166.1 670.8 172.6 659.0 168.6C646.6 164.4 646.6 149.6 658.8 119.3C660.0 116.5 661.3 113.2 661.8 112.0C662.3 110.9 663.3 108.3 664.1 106.5C668.0 96.8 668.3 94.5 665.4 94.5C662.5 94.5 655.5 100.5 649.2 108.4C646.7 111.6 639.6 121.5 635.2 128.1C633.8 130.3 631.9 133.1 631.0 134.5C628.8 137.7 628.1 139.5 626.7 144.9C624.2 154.4 623.7 161.5 625.0 168.0C625.9 172.1 624.6 173.4 619.7 173.1C612.5 172.8 607.3 168.0 605.9 160.2C605.0 155.7 604.9 153.5 605.2 151.3C605.9 146.3 604.6 145.1 602.1 148.4C601.4 149.3 599.8 151.5 598.6 153.4C592.2 162.7 582.2 171.8 575.1 174.6C574.5 174.8 573.2 175.4 572.4 175.8C565.5 179.3 552.4 180.3 545.6 177.9C536.2 174.5 529.7 163.3 529.7 150.6C529.7 146.1 529.0 145.5 524.9 146.3C518.9 147.4 516.2 147.4 511.7 146.6C507.6 145.8 506.7 146.2 505.2 149.1C504.6 150.2 501.8 154.6 497.5 161.1C488.6 174.5 481.1 180.5 471.1 182.3C456.8 184.9 450.1 176.3 449.4 154.7C449.1 146.8 448.9 146.8 443.1 155.4C429.5 175.7 421.3 183.6 412.2 185.2C398.4 187.6 390.8 179.3 393.1 164.1C393.8 159.1 397.8 145.7 400.4 139.8C401.9 136.1 403.9 131.3 404.9 128.7C405.4 127.4 406.3 125.1 406.9 123.7C408.0 121.1 408.9 118.8 410.0 116.0C411.3 112.4 409.8 110.8 406.7 112.5C401.1 115.5 390.4 127.8 381.1 141.9C380.0 143.5 377.9 146.7 376.4 149.0C374.8 151.3 373.2 153.8 372.8 154.7C368.7 162.9 366.8 176.2 368.5 184.6C369.4 188.9 368.3 189.8 362.9 189.6C353.6 189.2 348.9 182.4 348.9 169.6C348.9 162.2 348.4 162.2 342.6 170.1C333.1 183.3 322.6 191.6 311.5 194.8C309.0 195.5 308.0 195.7 304.0 196.2C287.8 198.6 276.4 189.6 274.5 173.0C274.0 168.6 272.8 168.3 270.0 172.0C269.3 173.0 267.5 175.4 266.0 177.3C253.1 194.3 244.4 200.0 234.9 197.4ZM312.8 153.1C331.8 145.8 341.7 133.9 336.9 124.2C332.4 115.0 318.7 125.6 308.3 146.2C303.6 155.7 304.1 156.5 312.8 153.1ZM779.4 152.2C786.1 150.1 794.7 140.6 804.6 124.3C807.9 118.9 808.2 117.9 810.2 108.5C811.1 104.6 812.2 99.6 812.8 97.3C814.4 91.1 814.2 90.0 811.8 89.3C800.1 85.9 783.1 104.0 772.8 130.9C766.6 146.9 769.2 155.4 779.4 152.2ZM910.0 142.6C914.3 141.7 918.9 138.5 918.4 136.8C918.1 135.9 917.5 135.6 914.6 134.5C910.0 132.9 908.4 132.2 905.8 130.5C901.6 127.7 897.1 122.7 895.5 118.8C892.7 112.4 891.4 121.7 893.7 131.4C895.8 140.8 901.3 144.5 910.0 142.6ZM566.7 136.6C577.0 133.2 587.4 126.3 591.6 119.9C596.3 112.8 593.7 102.8 587.2 102.8C581.0 102.9 571.1 113.7 563.9 128.1C559.5 136.9 560.1 138.7 566.7 136.6ZM507.6 130.4C507.9 130.0 508.5 129.1 508.9 128.4C509.3 127.6 510.4 125.8 511.3 124.3C512.1 122.8 513.4 120.4 514.1 118.9C514.8 117.5 516.1 114.7 517.0 112.8C517.9 111.0 519.1 108.4 519.6 107.1C520.1 105.9 520.8 104.2 521.1 103.5C525.7 93.2 525.8 84.5 521.4 83.1C513.9 80.7 506.2 96.1 504.5 116.6C503.9 124.1 504.2 128.5 505.3 130.3C505.8 131.2 506.8 131.2 507.6 130.4ZM927.0 127.7C931.0 125.1 937.8 106.7 938.7 96.3C940.1 79.1 935.5 68.4 925.6 65.9C914.1 63.0 908.2 73.1 908.1 95.4C908.1 108.0 910.5 116.7 915.5 122.6C919.0 126.8 924.7 129.3 927.0 127.7ZM249.0 113.1C240.4 110.7 241.6 96.8 250.5 93.9C257.5 91.7 264.9 100.9 261.6 107.6C259.8 111.2 252.9 114.3 249.0 113.1ZM727.8 80.8C718.6 79.2 719.0 64.7 728.3 61.5C735.8 59.0 743.9 69.2 739.4 75.6C737.2 78.9 731.5 81.4 727.8 80.8ZM974.5 74.9C976.4 72.9 980.5 60.9 980.1 58.6C979.3 54.5 975.1 57.7 973.1 63.9C971.0 70.4 971.9 77.6 974.5 74.9Z"/>
+          </svg>
+          <h1 class="portada__titulo" id="titulo-portada"><span>Mariscos frescos</span> <span>que saben a casa</span></h1>
 
-      <!-- "Baja": un mouse dibujado con una rueda que se mueve (solo en computadora) -->
-      <a class="indicador-scroll" href="#lo-mas-destacado" aria-label="Bajar a lo más destacado"><span></span></a>
+          <!-- Un solo botón: "Pedir por WhatsApp" ya está arriba, en el menú -->
+          <a class="boton boton--coral portada__boton" href="carta.html">Ver la carta</a>
+
+          <ul class="portada__confianza">
+            <li>Dos sucursales, abiertas todos los días de 9&nbsp;am a 7&nbsp;pm</li>
+            <li>
+              <!-- data-contar: inicio.js cuenta desde 0 hasta ese número al aparecer -->
+              <span><strong data-contar="4.3" data-decimales="1">4.3</strong> de 5 en Google, con <span data-contar="378">378</span> opiniones</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- La ola del frente va DESPUÉS del texto: al bajar, le pasa por encima -->
+        <div class="mural__capa mural__ola mural__ola--frente" data-capa="ola-frente" aria-hidden="true">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/ola-frente-960.webp">
+            <img src="assets/img/mural/ola-frente-1408.webp" alt="" width="1408" height="181">
+          </picture>
+        </div>
+      </div>
     </section>
 
     <!-- ===================== CINTA =====================

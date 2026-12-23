@@ -1,0 +1,266 @@
+/* ==========================================================================
+   mural.css — La portada: una pintura por capas que se mueve al bajar
+   --------------------------------------------------------------------------
+   Es un teatrito de papel: cada recorte está en su lugar y, al bajar, cada
+   uno se mueve a su propia velocidad. Los de adelante se mueven más que los
+   de atrás; por eso se siente profundidad.
+
+   Quién mueve qué (para que no se peleen por la misma propiedad):
+   - .mural__capa          → la mueve el scroll (js/mural.js, transform)
+   - .mural__capa img      → la mueve el CSS: el salto del pez al entrar y el
+                             vaivén de las olas
+   ========================================================================== */
+
+:root {
+  --color-noche: #131A38;      /* el azul de las cintas, de noche: el fondo del mar */
+  --capa-mural: 1;
+}
+
+/* La sección es más alta que la pantalla y la escena de adentro se queda
+   "pegada" (sticky): mientras bajas ese tramo extra, la pintura se mueve. */
+.portada {
+  position: relative;
+  background: var(--color-noche);
+  /* Sube por detrás del menú, para que el mural empiece hasta arriba. main.js
+     mide el menú de verdad; el valor de respaldo es lo que mide normalmente,
+     para que la página no brinque mientras carga el JavaScript. */
+  margin-top: calc(var(--alto-encabezado, 7.0625rem) * -1);
+}
+
+@media (min-width: 48rem) {
+  .portada { margin-top: calc(var(--alto-encabezado, 5.0625rem) * -1); }
+}
+
+.con-escenas .portada { height: 180vh; height: 180svh; }
+
+.portada__escena {
+  /* svh = "small viewport height": en el celular descuenta la barra del
+     navegador. El renglón con vh es el plan B para navegadores viejos. */
+  height: 100vh;
+  height: 100svh;
+  min-height: 34rem;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;          /* sus z-index no se mezclan con los de afuera */
+
+  /* Medidas de la pintura en un solo lugar (celular) */
+  --sol-y: 36svh;              /* dónde está el centro del sol */
+  --sol: 138svh;               /* ancho del cielo: el sol mide 29% de esto */
+  --pez: 41svh;                /* alto del pez */
+  --mar: 60rem;                /* ancho de las olas: solo se ve el centro */
+  --mar-y: 50svh;              /* a qué altura empieza el mar */
+}
+
+.con-escenas .portada__escena { position: sticky; top: 0; }
+
+.mural { position: absolute; inset: 0; }
+
+.mural__capa { position: absolute; }
+.con-escenas .mural__capa { will-change: transform; }
+.mural__capa img { width: 100%; max-width: none; height: auto; }
+
+
+/* ---------- Cada recorte en su lugar ---------- */
+
+.mural__cielo {
+  top: var(--sol-y);
+  left: 50%;
+  width: var(--sol);
+  margin: calc(var(--sol) / -2) 0 0 calc(var(--sol) / -2);   /* centrado en el sol */
+}
+
+/* Las nubes salen de la orilla de la pantalla: de ese lado la pintura está
+   cortada, por eso siempre van pegadas o un poco afuera. */
+.mural__nube--a { left: -24%; top: 32svh; width: 74%; }
+.mural__nube--b { right: -24%; top: 41svh; width: 70%; }
+.mural__nube--c { left: -9%; top: 16svh; width: 40%; }
+.mural__nube--c img { transform: scaleX(-1); }     /* la misma nube "d", en espejo */
+.mural__nube--d { right: -8%; top: 21svh; width: 34%; }
+
+.mural__pez {
+  top: calc(var(--sol-y) - var(--pez) * 0.53);
+  left: 50%;
+  width: calc(var(--pez) * 0.756);       /* 702 × 929: ancho entre alto */
+  margin-left: calc(var(--pez) * -0.40);
+}
+
+.mural__ola {
+  left: 50%;
+  width: var(--mar);
+  margin-left: calc(var(--mar) / -2);
+}
+
+/* Debajo de cada tira de olas sigue el mismo azul: al subir no se ve hueco */
+.mural__ola::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 2px) 0 auto;
+  height: 130vh;
+  background: var(--color-noche);
+}
+
+.mural__ola--fondo  { top: var(--mar-y); }
+.mural__ola--media  { top: calc(var(--mar-y) + 5svh); }
+.mural__ola--frente { top: 93svh; z-index: 3; }
+
+
+/* ---------- El texto ---------- */
+
+.portada__contenido {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 9svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-3);
+  text-align: center;
+}
+
+/* "Bienvenidos": blanco con orilla azul, como en la carta. paint-order pinta
+   la orilla DEBAJO del relleno: así no adelgaza las letras. */
+.portada__bienvenida {
+  width: min(88%, 27rem, 50svh);
+  height: auto;
+  overflow: visible;
+  fill: #FFFFFF;
+  stroke: var(--color-azul-cinta);
+  stroke-width: 44;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+/* El título va en cintas azules. En celular, una por renglón. */
+.portada__titulo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #FFFFFF;
+  font-size: clamp(1.5rem, 6.6vw, 2rem);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.portada__titulo span {
+  padding: 0.24em 1.1em 0.3em;
+  background: var(--color-azul-cinta);
+  clip-path: polygon(0.55em 0, 100% 0, calc(100% - 0.55em) 100%, 0 100%);
+}
+
+.portada__boton { margin-top: var(--espacio-2); }
+
+.portada__confianza {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--color-crema-suave);
+  text-wrap: balance;          /* que "7 pm" no se quede solo en su renglón */
+}
+
+.portada__confianza strong { color: var(--color-crema); }
+
+/* Celular bajito, o con las barras del navegador a la vista (lo más común):
+   el título en una sola cinta y sin la calificación (se repite en Reseñas),
+   para que el pez se vea completo. */
+@media (max-width: 47.99rem) and (max-height: 46rem) {
+  .portada__escena { --sol-y: 39svh; --pez: 44svh; }
+  .portada__contenido { gap: var(--espacio-2); bottom: 11svh; }
+  .portada__bienvenida { width: min(80%, 44svh); }
+  .portada__titulo {
+    display: block;
+    padding: 0.3em 1.1em 0.36em;
+    background: var(--color-azul-cinta);
+    clip-path: polygon(0.55em 0, 100% 0, calc(100% - 0.55em) 100%, 0 100%);
+    font-size: min(4.7vw, 1.375rem);
+    white-space: nowrap;
+  }
+  .portada__titulo span { padding: 0; background: none; clip-path: none; }
+  .portada__confianza { font-size: 0.875rem; }
+  .portada__confianza li:last-child { display: none; }
+}
+
+/* Pantalla acostada (computadora, tablet acostada): el sol y el pez más grandes
+   y el título en una sola cinta */
+@media (min-width: 48rem) and (orientation: landscape) {
+  .portada__escena {
+    --sol-y: 42svh;
+    --sol: max(200svh, 128vw);
+    --pez: 56svh;
+    --mar: max(118vw, 88rem);
+    --mar-y: 56svh;
+  }
+  .mural__nube--a { left: -4%; top: 29svh; width: 36%; }
+  .mural__nube--b { right: -4%; top: 38svh; width: 34%; }
+  .mural__nube--c { left: -2%; top: 14svh; width: 17%; }
+  .mural__nube--d { right: -2%; top: 12svh; width: 25%; }
+  .portada__contenido { bottom: 8svh; gap: 1.6svh; }
+  .portada__bienvenida { width: min(32rem, 55svh); }
+  .portada__confianza { grid-auto-flow: column; gap: var(--espacio-6); }
+  .portada__titulo {
+    display: block;
+    padding: 0.22em 1.3em 0.28em;
+    background: var(--color-azul-cinta);
+    clip-path: polygon(0.6em 0, 100% 0, calc(100% - 0.6em) 100%, 0 100%);
+    font-size: clamp(1.75rem, 4.7svh, 2.625rem);
+  }
+  .portada__titulo span { padding: 0; background: none; clip-path: none; }
+}
+
+/* Tablet parada: como el celular, pero con mar suficiente a los lados */
+@media (min-width: 48rem) and (orientation: portrait) {
+  .portada__escena { --mar: 130vw; }
+  .mural__nube--a { width: 52%; left: -6%; }
+  .mural__nube--b { width: 48%; right: -8%; }
+  .portada__titulo { font-size: 2.5rem; }
+}
+
+
+/* ---------- Entrada: el pez salta del agua ----------
+   Una sola entrada para toda la portada: el pez manda (sale primero y viaja
+   más); el letrero y la cinta lo siguen y terminan casi juntos. Las olas
+   tapan al pez al inicio, por eso parece que sale del mar. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .mural__pez img { animation: pez-salta 1100ms var(--ease-out) 80ms both; }
+
+  /* Se descubre de izquierda a derecha, como si lo fueran escribiendo.
+     Los -10% dejan espacio para la orilla azul, que se sale del dibujo. */
+  .portada__bienvenida { animation: se-escribe 800ms var(--ease-in-out) 260ms both; }
+  .portada__titulo     { animation: cinta-abre 520ms var(--ease-out) 760ms both; }
+  .portada__boton,
+  .portada__confianza  { animation: texto-llega 420ms var(--ease-out) 900ms both; }
+
+  .mural__ola img { animation: vaiven 9s ease-in-out infinite alternate; }
+  .mural__ola--fondo img  { animation-duration: 11s; animation-delay: -4s; }
+  .mural__ola--frente img { animation-duration: 7.5s; animation-delay: -2s; }
+
+  /* Fuera de la pantalla no gastan batería (la clase la pone mural.js) */
+  .portada--lejos .mural__ola img { animation-play-state: paused; }
+}
+
+@keyframes pez-salta {
+  from { transform: translate(34%, 108%) rotate(46deg); }
+}
+
+@keyframes se-escribe {
+  from { clip-path: inset(-10% 102% -10% -4%); }
+  to   { clip-path: inset(-10% -4% -10% -4%); }
+}
+
+@keyframes cinta-abre {
+  from { opacity: 0; transform: scaleX(0.86); }
+}
+
+@keyframes texto-llega {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes vaiven {
+  from { transform: translate(-1.3%, 0); }
+  to   { transform: translate(1.3%, 3.5%); }
+}
