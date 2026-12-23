@@ -328,20 +328,6 @@ body { overflow-x: clip; }
 .carta-portada__contenido { z-index: 2; }
 
 
-/* ---------- Categorías que aparecen al bajar ----------
-   Solo opacidad y desenfoque, sin moverse (ver carta-efectos.js). */
-.con-categorias-animadas .categoria {
-  transition:
-    opacity 700ms var(--ease-out),
-    filter 700ms var(--ease-out);
-}
-
-.con-categorias-animadas .categoria:not(.categoria--vista) {
-  opacity: 0;
-  filter: blur(8px);
-}
-
-
 /* ---------- Antes de pedir: el plato que cambia ---------- */
 
 /* El aro punteado gira despacio, como un plato en la mesa */

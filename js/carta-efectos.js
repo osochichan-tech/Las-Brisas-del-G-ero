@@ -3,10 +3,11 @@
 
      1. Portada: la foto baja más lento que la página (parallax,
         el mismo del inicio, desde efectos.js).
-     2. Categorías que aparecen al bajar, con desenfoque y SIN moverse:
-        si se movieran, un toque rápido al "+" podría caer fuera.
-     3. "Antes de pedir": el plato que sale girando y regresa con el
+     2. "Antes de pedir": el plato que sale girando y regresa con el
         dibujo del aviso elegido (idea del video del restaurante).
+
+   Los platillos NO se animan al bajar: la carta se consulta con hambre y
+   muchas veces seguidas; hacer esperar a que "aparezcan" solo estorba.
 
    Con "reducir movimiento", nada se mueve: solo cambia lo necesario.
    ============================================================= */
@@ -14,43 +15,7 @@
 import { quieto, prepararParallax } from "./efectos.js";
 
 
-/* ---------- 2. Categorías que aparecen al bajar ----------
-   carta.js dibuja las categorías cuando llegan los datos, y otra vez
-   cada que cambias de filtro. MutationObserver nos avisa cada que eso
-   pasa, para vigilar las tarjetas nuevas con IntersectionObserver. */
-
-function prepararCategorias() {
-  const contenedor = document.querySelector("[data-carta]");
-  if (!contenedor || quieto || !("IntersectionObserver" in window)) return;
-
-  // Esta clase "enciende" el CSS que esconde las categorías aún no vistas.
-  // La pone JavaScript: sin él, todo se ve normal desde el principio.
-  document.documentElement.classList.add("con-categorias-animadas");
-
-  const observador = new IntersectionObserver((entradas) => {
-    for (const entrada of entradas) {
-      if (!entrada.isIntersecting) continue;
-      entrada.target.classList.add("categoria--vista");
-      observador.unobserve(entrada.target);
-    }
-  }, { rootMargin: "0px 0px -40px 0px" });
-
-  const vigilar = () => {
-    for (const categoria of contenedor.querySelectorAll(".categoria:not(.categoria--vista)")) {
-      observador.observe(categoria);
-    }
-  };
-  new MutationObserver(vigilar).observe(contenedor, { childList: true });
-  vigilar();
-
-  // Red de seguridad: nunca debe haber foco del teclado en algo invisible
-  contenedor.addEventListener("focusin", (evento) => {
-    evento.target.closest(".categoria")?.classList.add("categoria--vista");
-  });
-}
-
-
-/* ---------- 3. "Antes de pedir" ----------
+/* ---------- 2. "Antes de pedir" ----------
    data-activo (en la escena) marca el renglón elegido: cambia de inmediato.
    data-dibujo marca qué dibujo está en el plato: cambia a la MITAD de la
    animación, justo cuando el plato no se ve. Así parece que llega otro. */
@@ -97,5 +62,4 @@ function prepararAvisos() {
 
 
 prepararParallax();
-prepararCategorias();
 prepararAvisos();

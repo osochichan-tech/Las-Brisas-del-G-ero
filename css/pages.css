@@ -346,115 +346,10 @@
   color: var(--color-crema-suave);
 }
 
-/* ---------- Barra de filtros ---------- */
-
-.filtros__marcador {
-  height: 1px;
-  margin-bottom: -1px;       /* no ocupa lugar: solo sirve para medir */
-}
-
-.filtros {
-  position: sticky;
-  /* Se pega justo debajo del menú. main.js mide el menú y guarda su altura */
-  top: var(--alto-encabezado, 0px);
-  z-index: var(--capa-filtros);
-  background: rgb(42 19 11 / 0.95);   /* madera oscura casi opaca */
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgb(255 251 245 / 0.1);
-  transition: transform 300ms var(--ease-out);
-}
-
-/* Menú escondido + barra pegada → la barra sube a ocupar su lugar */
-.encabezado-oculto .filtros--pegada {
-  transform: translateY(calc(-1 * var(--alto-encabezado, 0px)));
-}
-
-.filtros__lista {
-  position: relative;        /* el indicador se acomoda respecto a esta caja */
-  display: flex;
-  gap: var(--espacio-2);
-  padding-block: var(--espacio-3) var(--espacio-4);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.filtros__lista::-webkit-scrollbar {
-  display: none;
-}
-
-/* En computadora caben en dos renglones: mejor verlos todos que deslizar */
-@media (min-width: 64rem) {
-  .filtros__lista {
-    flex-wrap: wrap;
-    overflow-x: visible;
-  }
-}
-
-.filtro {
-  flex-shrink: 0;
-  min-height: 2.75rem;
-  padding: 0 1.125rem;
-  border: 1.5px solid rgb(255 251 245 / 0.28);
-  border-radius: var(--radio-pildora);
-  background: transparent;
-  font-size: var(--texto-chico);
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--color-crema);
-  transition:
-    background-color var(--duracion-tarjeta) var(--ease-in-out),
-    color var(--duracion-tarjeta) var(--ease-in-out),
-    border-color var(--duracion-tarjeta) ease,
-    transform var(--duracion-presion) var(--ease-out);
-}
-
-.filtro:active {
-  transform: scale(0.97);
-}
-
-/* Estado activo: lo decide aria-pressed, el mismo dato que oye el lector de pantalla.
-   Azul de las cintas con letra blanca: el mismo color que los títulos */
-.filtro[aria-pressed="true"] {
-  border-color: var(--color-azul-cinta);
-  background: var(--color-azul-cinta);
-  color: #FFFFFF;
-  font-weight: 700;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .filtro[aria-pressed="false"]:hover {
-    border-color: var(--color-dorado);
-    color: var(--color-dorado);
-  }
-}
-
-/* Línea dorada que se desliza debajo del filtro activo */
-.filtros__indicador {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;                /* carta.js la estira con scaleX al ancho del botón */
-  height: 3px;
-  background: var(--color-dorado);
-  transform-origin: left;
-  pointer-events: none;
-}
-
-.filtros__indicador--listo {
-  transition: transform var(--duracion-tarjeta) var(--ease-in-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .filtros,
-  .filtros__indicador--listo { transition: none; }
-  .filtro:active { transform: none; }
-}
-
 /* ---------- Lista de categorías ---------- */
 
 .carta {
-  padding-block: var(--espacio-7) var(--espacio-6);
+  padding-block: var(--espacio-6);
 }
 
 .carta__resumen {
@@ -481,11 +376,6 @@
 .carta__categorias {
   columns: 22.5rem;
   column-gap: var(--espacio-7);
-  transition: opacity var(--duracion-hover) ease;
-}
-
-.carta__categorias--cambiando {
-  opacity: 0;
 }
 
 /* Sin caja: el título en cinta y los platillos sobre la madera */

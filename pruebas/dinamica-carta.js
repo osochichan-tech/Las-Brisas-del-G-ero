@@ -56,24 +56,16 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   const foto = await p.locator(".carta-portada__foto").evaluate((f) => f.style.transform);
   revisar(foto.includes("translateY"), `   parallax en la foto (${foto})`);
 
-  console.log("2. Categorías que aparecen al bajar");
+  console.log("2. Los platillos no hacen esperar");
+  // La carta se consulta muchas veces seguidas: nada de "aparecer" al bajar
   await bajarA(p, 0);
   await p.waitForTimeout(300);
-  const ultima = p.locator(".categoria").last();
-  revisar(await opacidad(ultima) < 0.5, "   las de abajo esperan a que llegues");
-  const alto = await p.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y <= alto; y += 400) { await bajarA(p, y); await p.waitForTimeout(50); }
-  await p.waitForTimeout(900);
   const ocultas = await p.locator(".categoria").evaluateAll((cs) => cs.filter((c) => parseFloat(getComputedStyle(c).opacity) < 0.99).length);
-  revisar(ocultas === 0, `   al bajar aparecen todas (${ocultas} ocultas)`);
-  const mueve = await p.locator(".categoria").first().evaluate((c) => getComputedStyle(c).transform);
-  revisar(mueve === "none", "   aparecen sin moverse (así un toque nunca cae fuera del botón)");
-  // Con un filtro, las categorías se dibujan de nuevo: también deben verse
-  await bajarA(p, 0);
+  revisar(ocultas === 0, `   todas las categorías están listas desde el principio (${ocultas} ocultas)`);
   await p.locator("[data-filtros] button").nth(2).click();
-  await p.waitForTimeout(1200);
-  const ocultasFiltro = await p.locator(".categoria").evaluateAll((cs) => cs.filter((c) => c.getBoundingClientRect().top < innerHeight && parseFloat(getComputedStyle(c).opacity) < 0.99).length);
-  revisar(ocultasFiltro === 0, `   después de filtrar, las que están en pantalla se ven (${ocultasFiltro} ocultas)`);
+  await p.waitForTimeout(250);
+  const ocultasFiltro = await p.locator("[data-carta]").evaluate((c) => parseFloat(getComputedStyle(c).opacity));
+  revisar(ocultasFiltro > 0.99, `   al filtrar, en un cuarto de segundo ya se leen (${ocultasFiltro})`);
   await p.locator("[data-filtros] button").first().click();
   await p.waitForTimeout(400);
 

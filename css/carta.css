@@ -1,0 +1,232 @@
+/* ==========================================================================
+   carta.css — La carta como herramienta: buscar, filtrar y ver un platillo
+   --------------------------------------------------------------------------
+   Se usa con hambre y con una mano, muchas veces seguidas. Por eso aquí casi
+   nada se anima: solo lo que ayuda a entender qué cambió (la cinta que se va
+   al filtro elegido, la hoja que sube desde abajo).
+   ========================================================================== */
+
+/* ---------- La barra pegada ---------- */
+
+.filtros__marcador {
+  height: 1px;
+  margin-bottom: -1px;       /* no ocupa lugar: solo sirve para medir */
+}
+
+.filtros {
+  position: sticky;
+  /* Se pega justo debajo del menú. main.js mide el menú y guarda su altura */
+  top: var(--alto-encabezado, 0px);
+  z-index: var(--capa-filtros);
+  background: var(--color-abismo);
+  border-bottom: 1px solid rgb(255 251 245 / 0.1);
+  transition: transform 300ms var(--ease-out);
+}
+
+/* Menú escondido + barra pegada → la barra sube a ocupar su lugar */
+.encabezado-oculto .filtros--pegada {
+  transform: translateY(calc(-1 * var(--alto-encabezado, 0px)));
+}
+
+.filtros__fila {
+  position: relative;        /* el campo abierto se acomoda respecto a esta fila */
+  display: flex;
+  align-items: flex-start;
+}
+
+
+/* ---------- Filtros ----------
+   Dos listas iguales, una encima de otra: los botones (letra clara) y una copia
+   de adorno (letra blanca sobre azul) recortada con clip-path para que solo se
+   vea sobre el elegido. Al cambiar, se mueve el recorte: la cinta azul "pasa"
+   por las letras y cada una cambia de color justo cuando la cinta la toca. */
+
+.filtros__lista {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-block: var(--espacio-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filtros__lista::-webkit-scrollbar { display: none; }
+
+.filtro {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-height: 2.75rem;       /* 44px: el tamaño de un dedo */
+  padding: 0 1.125rem;
+  border: 0;
+  background: none;
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-arena);
+}
+
+.filtros__cinta {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  padding-block: inherit;
+  background: var(--color-azul-cinta);
+  pointer-events: none;      /* los toques le llegan al botón de abajo */
+  /* El recorte lo calcula carta.js: un paralelogramo, como las cintas de su
+     carta impresa. Mientras no lo pone, no se ve nada. */
+  clip-path: polygon(0 0, 0 0, 0 0, 0 0);
+}
+
+/* Raya dorada abajo: el azul solo, sobre madera oscura, casi no se distingue */
+.filtros__cinta .filtro {
+  color: #FFFFFF;
+  box-shadow: inset 0 -3px 0 var(--color-dorado);
+}
+
+.filtros__cinta--lista {
+  transition: clip-path 280ms var(--ease-in-out);
+}
+
+/* En computadora caben en dos renglones: mejor verlos todos que deslizar */
+@media (min-width: 64rem) {
+  .filtros__lista { flex-wrap: wrap; overflow-x: visible; }
+  .filtros__cinta { flex-wrap: wrap; width: 100%; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .filtro[aria-pressed="false"]:hover { color: var(--color-dorado); }
+}
+
+
+/* ---------- Buscador ---------- */
+
+.buscador { flex-shrink: 0; }
+
+.buscador svg {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.buscador__abrir {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: 2.75rem;
+  margin: var(--espacio-3) var(--espacio-1) var(--espacio-3) 0;
+  padding-right: var(--espacio-4);
+  border: 0;
+  border-right: 1px solid rgb(255 251 245 / 0.22);
+  font-size: var(--texto-chico);
+  font-weight: 600;
+  color: var(--color-crema);
+  transition: transform var(--duracion-presion) var(--ease-out);
+}
+
+.buscador__abrir:active { transform: scale(0.97); }
+
+/* Celular: el campo está encima de los filtros, recortado hasta quedar en nada.
+   Se abre desde el botón hacia la derecha: sale de donde lo tocaste. */
+.buscador__campo {
+  position: absolute;
+  z-index: 1;
+  inset: var(--espacio-3) var(--margen-lateral);
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-left: var(--espacio-4);
+  border-radius: var(--radio-chico);
+  background: var(--color-crema);
+  color: var(--color-tinta);
+  clip-path: inset(0 100% 0 0 round var(--radio-chico));
+  visibility: hidden;        /* cerrado no se puede enfocar con Tab */
+  transition:
+    clip-path 180ms var(--ease-out),
+    visibility 0s linear 180ms;
+}
+
+.buscador--abierto .buscador__campo {
+  clip-path: inset(0 round var(--radio-chico));
+  visibility: visible;
+  transition: clip-path 240ms var(--ease-out), visibility 0s;
+}
+
+.buscador__entrada {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  min-height: 2.75rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1rem;           /* 16px: con menos, el iPhone hace zoom al tocarlo */
+  color: inherit;
+  appearance: none;
+}
+
+.buscador__entrada:focus { outline: none; }          /* el anillo va en todo el campo */
+.buscador__campo:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--color-dorado); }
+.buscador__entrada::placeholder { color: var(--color-tinta-suave); opacity: 1; }
+.buscador__entrada::-webkit-search-cancel-button { display: none; }   /* ya tenemos nuestra ✕ */
+
+.buscador__cerrar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  color: var(--color-tinta-suave);
+}
+
+.buscador__cerrar:focus-visible { outline-offset: -5px; outline-color: var(--color-azul-cinta); }
+
+/* Computadora: siempre abierto, a la izquierda de los filtros */
+@media (min-width: 64rem) {
+  .buscador { width: 17rem; margin: var(--espacio-3) var(--espacio-4) 0 0; }
+  .buscador__abrir { display: none; }
+  .buscador__campo,
+  .buscador--abierto .buscador__campo {
+    position: static;
+    clip-path: none;
+    visibility: visible;
+  }
+  .buscador__campo { border-radius: var(--radio-chico); }
+  .buscador__entrada:placeholder-shown + .buscador__cerrar { visibility: hidden; }
+}
+
+/* Lo encontrado: subrayado dorado. No depende solo del color */
+.renglon mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline 2px var(--color-dorado);
+  text-underline-offset: 3px;
+}
+
+.carta__vacia {
+  display: grid;
+  justify-items: start;
+  gap: var(--espacio-4);
+  max-width: 32rem;
+  padding-block: var(--espacio-4) var(--espacio-8);
+  color: var(--color-crema-suave);
+}
+
+.carta__vacia strong { color: var(--color-crema); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .filtros,
+  .filtros__cinta--lista,
+  .buscador__campo,
+  .buscador--abierto .buscador__campo { transition: none; }
+  .buscador__abrir:active { transform: none; }
+}

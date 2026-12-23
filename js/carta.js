@@ -4,8 +4,12 @@
    Flujo:
      1. iniciarCarta()      → pide los datos (Supabase o respaldo, ver datos-carta.js)
      2. dibujarFiltros()    → un botón por grupo (Todo, Entradas, ...)
-     3. dibujarCategorias() → una tarjeta por categoría, con sus platillos
-     4. elegirGrupo()       → al tocar un filtro, oculta lo que no corresponde
+     3. dibujarCategorias() → una sección por categoría, con sus platillos
+     4. mostrar()           → esconde lo que no toca, según el filtro (grupoActivo)
+                              y lo que se está buscando (busqueda)
+
+   Filtrar y buscar solo cambian esas dos variables y llaman a mostrar(): hay un
+   único lugar que decide qué se ve, así nunca se contradicen.
 
    Este archivo no sabe de dónde vienen los datos: solo los dibuja.
    Separar "conseguir datos" de "mostrarlos" permitió cambiar el JSON por la
@@ -15,18 +19,23 @@
 // Se carga como módulo (type="module"): ver la nota al inicio de main.js.
 import { cargarCarta } from "./datos-carta.js";
 import { iniciarPedido, pedirAgregar } from "./pedido-vista.js";
+import { filtrarCarta, palabrasDe, resaltar } from "./buscar.js";
 
-const DURACION_FUNDIDO = 150; // ms; igual que en .carta__categorias (pages.css)
+const CORTE_CINTA = 8;        // px que se inclinan las puntas de la cinta del filtro
+const ESPERA_RESUMEN = 250;   // ms sin escribir antes de anunciar cuántos platillos hay
 
 // Elementos del HTML que vamos a usar. Los buscamos por atributos data-*
 // y no por clases: las clases son para el estilo, data-* para el JavaScript.
 const contenedor = document.querySelector("[data-carta]");
 const listaFiltros = document.querySelector("[data-filtros]");
-const indicador = document.querySelector("[data-indicador]");
 const resumen = document.querySelector("[data-resumen]");
 const barraFiltros = document.querySelector("[data-barra-filtros]");
 const marcadorFiltros = document.querySelector("[data-marcador-filtros]");
 const encabezado = document.querySelector("[data-encabezado]");
+const buscador = document.querySelector("[data-buscador]");
+const abrirBuscador = document.querySelector("[data-abrir-buscador]");
+const campoBuscar = document.querySelector("[data-buscar]");
+const sinResultados = document.querySelector("[data-sin-resultados]");
 
 const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -39,6 +48,9 @@ const formatoPrecio = new Intl.NumberFormat("es-MX", {
 
 let carta = null;          // los datos de la carta, cuando lleguen
 let grupoActivo = "todo";
+let busqueda = "";
+let filas = [];            // cada platillo con su renglón: { platillo, li, nombre }
+let cinta;                 // la copia azul de los filtros
 
 
 /* ---------- Ayudante para crear elementos ----------
@@ -70,7 +82,7 @@ async function iniciarCarta() {
 
   dibujarFiltros();
   dibujarCategorias();
-  actualizarResumen();
+  resumen.textContent = textoResumen();
   contenedor.removeAttribute("aria-busy");
   iniciarPedido(carta);   // recupera el pedido guardado y muestra la barra
   irAlAncla();
@@ -98,6 +110,12 @@ function mostrarError(error) {
 function dibujarFiltros() {
   const grupos = [{ id: "todo", nombre: "Todo" }, ...carta.grupos];
 
+  // La cinta: una copia de adorno de los mismos filtros (ver carta.css). Para el
+  // lector de pantalla no existe: él ya oye los botones.
+  cinta = crear("div", "filtros__cinta");
+  cinta.dataset.cintaFiltros = "";
+  cinta.setAttribute("aria-hidden", "true");
+
   for (const grupo of grupos) {
     const boton = crear("button", "filtro", grupo.nombre);
     boton.type = "button";
@@ -105,27 +123,30 @@ function dibujarFiltros() {
     boton.setAttribute("aria-pressed", String(grupo.id === grupoActivo));
     boton.addEventListener("click", () => elegirGrupo(grupo.id));
     listaFiltros.append(boton);
+    cinta.append(crear("span", "filtro", grupo.nombre));
   }
+  listaFiltros.append(cinta);
 
-  moverIndicador();
-  // La primera vez el indicador aparece en su lugar sin deslizarse;
+  moverCinta();
+  // La primera vez la cinta aparece en su lugar sin deslizarse;
   // a partir del siguiente cuadro ya puede animarse.
-  requestAnimationFrame(() => indicador.classList.add("filtros__indicador--listo"));
+  requestAnimationFrame(() => cinta.classList.add("filtros__cinta--lista"));
 
-  // Si cambia el tamaño (girar el celular, cargar fuentes), lo recolocamos
-  new ResizeObserver(moverIndicador).observe(listaFiltros);
+  // Si cambia el tamaño (girar el celular, cargar fuentes), la recolocamos
+  new ResizeObserver(moverCinta).observe(listaFiltros);
 }
 
-// El indicador es una línea de 1px de ancho. Para que mida lo mismo que el
-// botón activo lo "estiramos" con scaleX en vez de cambiar su width:
-// animar transform es mucho más fluido que animar width.
-// En computadora los filtros ocupan dos renglones, por eso también movemos en Y.
-function moverIndicador() {
+// Recorta la copia azul para que solo se vea sobre el filtro elegido. El recorte es
+// un paralelogramo: las puntas inclinadas de las cintas de la carta impresa.
+function moverCinta() {
   const activo = listaFiltros.querySelector('[aria-pressed="true"]');
   if (!activo) return;
-  const x = activo.offsetLeft;
-  const y = activo.offsetTop + activo.offsetHeight + 4; // 4px debajo del botón
-  indicador.style.transform = `translate(${x}px, ${y}px) scaleX(${activo.offsetWidth})`;
+  const x1 = activo.offsetLeft;
+  const y1 = activo.offsetTop;
+  const x2 = x1 + activo.offsetWidth;
+  const y2 = y1 + activo.offsetHeight;
+  cinta.style.clipPath =
+    `polygon(${x1 + CORTE_CINTA}px ${y1}px, ${x2}px ${y1}px, ${x2 - CORTE_CINTA}px ${y2}px, ${x1}px ${y2}px)`;
 
   // De paso guardamos la altura de la barra: la usa el CSS para que al
   // saltar a una categoría (#filetes) el título no quede tapado.
@@ -134,24 +155,24 @@ function moverIndicador() {
   );
 }
 
-function elegirGrupo(idGrupo) {
-  if (idGrupo === grupoActivo) return;
+function marcarFiltro(idGrupo) {
   grupoActivo = idGrupo;
-
-  for (const boton of listaFiltros.querySelectorAll(".filtro")) {
+  for (const boton of listaFiltros.querySelectorAll("button")) {
     boton.setAttribute("aria-pressed", String(boton.dataset.grupo === idGrupo));
   }
-  moverIndicador();
+  moverCinta();
   centrarFiltroActivo();
+}
 
-  // El contenido se desvanece, cambia y vuelve a aparecer (150 ms, sin escalonar)
-  contenedor.classList.add("carta__categorias--cambiando");
-  setTimeout(() => {
-    aplicarFiltro();
-    actualizarResumen();
-    subirAlInicioDeLaCarta();
-    contenedor.classList.remove("carta__categorias--cambiando");
-  }, DURACION_FUNDIDO);
+function elegirGrupo(idGrupo) {
+  if (idGrupo === grupoActivo && !busqueda) return;
+  if (buscador.classList.contains("buscador--abierto") || busqueda) limpiarBusqueda();
+  marcarFiltro(idGrupo);
+  mostrar();
+  resumen.textContent = textoResumen();
+  subirAlInicioDeLaCarta();
+  // El cambio es inmediato; este fundido corto solo quita lo brusco
+  contenedor.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 180, easing: "ease" });
 }
 
 // En celular la fila de filtros se desliza de lado: llevamos el botón activo a la vista
@@ -164,34 +185,112 @@ function centrarFiltroActivo() {
   });
 }
 
-function aplicarFiltro() {
+
+/* ---------- Qué se ve ---------- */
+
+function mostrar() {
+  const palabras = palabrasDe(busqueda);
+  const encontradas = filtrarCarta(carta, busqueda);
+  const platillosQueVan = new Set(encontradas.flatMap((categoria) => categoria.platillos));
+  const categoriasQueVan = new Set(encontradas.map((categoria) => categoria.id));
+
+  // El atributo hidden oculta el elemento (y lo saca del lector de pantalla)
+  for (const fila of filas) {
+    fila.li.hidden = !platillosQueVan.has(fila.platillo);
+    if (!fila.li.hidden) escribirNombre(fila, palabras);
+  }
   for (const seccion of contenedor.querySelectorAll(".categoria")) {
-    // El atributo hidden oculta el elemento (y lo saca del lector de pantalla)
-    seccion.hidden = grupoActivo !== "todo" && seccion.dataset.grupo !== grupoActivo;
+    const delGrupo = grupoActivo === "todo" || seccion.dataset.grupo === grupoActivo;
+    seccion.hidden = !(delGrupo && categoriasQueVan.has(seccion.id));
   }
+
+  sinResultados.hidden = encontradas.length > 0;
+  sinResultados.querySelector("[data-termino]").textContent = `«${busqueda.trim()}»`;
 }
 
-// Si la persona ya bajó mucho y cambia de filtro, la regresamos al
-// principio de la lista para que vea el primer platillo del grupo.
-function subirAlInicioDeLaCarta() {
-  const limite = barraFiltros.getBoundingClientRect().bottom;
-  if (resumen.getBoundingClientRect().top < limite) {
-    resumen.scrollIntoView({ behavior: movimientoReducido.matches ? "auto" : "smooth" });
-  }
+// Escribe el nombre marcando lo encontrado con <mark> (o tal cual, si no hay búsqueda)
+function escribirNombre({ nombre, platillo }, palabras) {
+  if (!palabras.length && nombre.childElementCount === 0) return;   // ya está limpio
+  nombre.replaceChildren(...resaltar(platillo.nombre, palabras).map(
+    ({ texto, marca }) => (marca ? crear("mark", "", texto) : document.createTextNode(texto))
+  ));
 }
 
-function actualizarResumen() {
-  const visibles = carta.categorias.filter(
-    (cat) => grupoActivo === "todo" || cat.grupo === grupoActivo
-  );
-  const totalPlatillos = visibles.reduce((suma, cat) => suma + cat.platillos.length, 0);
+function textoResumen() {
+  const categorias = filtrarCarta(carta, busqueda)
+    .filter((cat) => grupoActivo === "todo" || cat.grupo === grupoActivo);
+  const total = categorias.reduce((suma, cat) => suma + cat.platillos.length, 0);
+  const platillos = `${total} ${total === 1 ? "platillo" : "platillos"}`;
+  if (busqueda.trim()) return `${platillos} con «${busqueda.trim()}»`;
+
   const nombre = grupoActivo === "todo"
     ? "Toda la carta"
     : carta.grupos.find((g) => g.id === grupoActivo).nombre;
-  const palabraCategoria = visibles.length === 1 ? "categoría" : "categorías";
+  return `${nombre}: ${categorias.length} ${categorias.length === 1 ? "categoría" : "categorías"}, ${platillos}`;
+}
 
-  resumen.textContent =
-    `${nombre}: ${visibles.length} ${palabraCategoria}, ${totalPlatillos} platillos`;
+// Si la persona ya bajó mucho y cambia lo que ve, la regresamos al principio de la
+// lista. Sin animar: pueden ser miles de pixeles y marearía verlos pasar.
+function subirAlInicioDeLaCarta() {
+  const limite = barraFiltros.getBoundingClientRect().bottom;
+  if (resumen.getBoundingClientRect().top < limite) resumen.scrollIntoView();
+}
+
+
+/* ---------- Buscar ---------- */
+
+let esperaResumen;
+
+function buscar(texto) {
+  busqueda = texto;
+  if (grupoActivo !== "todo") marcarFiltro("todo");   // se busca en toda la carta
+  mostrar();
+  subirAlInicioDeLaCarta();
+  // El lector de pantalla lee el resumen cada que cambia: esperamos a que la
+  // persona deje de escribir para no interrumpirla letra por letra
+  clearTimeout(esperaResumen);
+  esperaResumen = setTimeout(() => { resumen.textContent = textoResumen(); }, ESPERA_RESUMEN);
+}
+
+// Borra lo escrito y guarda el campo (en computadora el campo siempre se ve)
+function limpiarBusqueda() {
+  clearTimeout(esperaResumen);
+  busqueda = "";
+  campoBuscar.value = "";
+  buscador.classList.remove("buscador--abierto");
+  abrirBuscador.setAttribute("aria-expanded", "false");
+}
+
+function cerrarBusqueda() {
+  limpiarBusqueda();
+  mostrar();
+  resumen.textContent = textoResumen();
+  // El foco regresa a donde empezó: el botón en celular, el campo en computadora
+  (abrirBuscador.checkVisibility() ? abrirBuscador : campoBuscar).focus();
+}
+
+function prepararBuscador() {
+  abrirBuscador.addEventListener("click", () => {
+    buscador.classList.add("buscador--abierto");
+    abrirBuscador.setAttribute("aria-expanded", "true");
+    campoBuscar.focus({ preventScroll: true });
+    // El teclado del celular tapa media pantalla: subimos la barra hasta arriba
+    // para que quepan los resultados (el menú se esconde solo al bajar, ver main.js)
+    marcadorFiltros.scrollIntoView({ behavior: movimientoReducido.matches ? "auto" : "smooth" });
+  });
+  campoBuscar.addEventListener("input", () => buscar(campoBuscar.value));
+  campoBuscar.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    evento.preventDefault();
+    cerrarBusqueda();
+  });
+  buscador.querySelector("[data-cerrar-buscador]").addEventListener("click", cerrarBusqueda);
+  sinResultados.querySelector("[data-ver-toda]").addEventListener("click", cerrarBusqueda);
+  // Es un <form>: sin esto, Enter recargaría la página. En celular además guarda el teclado.
+  buscador.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    campoBuscar.blur();
+  });
 }
 
 
@@ -247,7 +346,8 @@ function crearPlatillo(platillo, categoria) {
   const fila = crear("li", "renglon");
 
   const texto = crear("div", "renglon__texto");
-  texto.append(crear("p", "renglon__nombre", platillo.nombre));
+  const nombre = crear("p", "renglon__nombre", platillo.nombre);
+  texto.append(nombre);
   if (platillo.detalle) {
     texto.append(crear("p", "renglon__detalle", platillo.detalle));
   }
@@ -280,6 +380,7 @@ function crearPlatillo(platillo, categoria) {
   precios.append(agregar);
   fila.append(precios);
 
+  filas.push({ platillo, li: fila, nombre });
   return fila;
 }
 
@@ -321,4 +422,5 @@ function irAlAncla() {
 
 window.addEventListener("scroll", revisarSiEstaPegada, { passive: true });
 revisarSiEstaPegada();
+prepararBuscador();
 iniciarCarta();
