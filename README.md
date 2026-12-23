@@ -247,7 +247,7 @@ Viven en Floot, no en este repositorio:
 |---|---|---|
 | `/mesas` | Mesero | Suena cuando llega un pedido o una llamada. Confirma, corrige, entrega y cobra |
 | `/cocina` | Cocina | Las comandas confirmadas, la más vieja primero, con los minutos que llevan |
-| `/barra` | Barra | Lo mismo, con lo que se prepara ahí: los cócteles y la Torre de mariscos (las bebidas, por confirmar) |
+| `/barra` | Barra | Lo mismo, con lo que se prepara ahí: los cócteles, la Torre de mariscos y las bebidas |
 | `/mesas/qr` | Dueños | La hoja para imprimir el código de cada mesa, cuatro por hoja |
 | `/admin` | Dueños | Pedidos, reservaciones, reseñas y ventas de los últimos 14 días |
 
@@ -256,6 +256,15 @@ confirmar la comanda se parte sola: la barra ve el cóctel, la cocina los camaro
 y las dos partes llevan el mismo folio. Cada una avanza por su cuenta y al mesero
 le avisa por separado, con el lugar donde la recoge. Al cliente se le dice algo
 más simple: su pedido va tan avanzado como la parte más atrasada.
+
+**Cada lugar con su reloj.** Una comanda se pone amarilla cuando hay que
+apurarse y roja cuando ya va tarde. En la cocina eso pasa a los 15 y 25 minutos;
+en la barra, a los 3 y 5, porque un cóctel sale mucho más rápido que una mojarra.
+La roja además lo dice con letras ("va tarde"), para quien no distingue colores.
+
+**7 mesas o 16.** Cubitos tiene 7 mesas y Plutarco unas 16. Con más de ocho, las
+del plano se achican para que quepan todas sin recorrer la pantalla. Lo decide el
+CSS solo, contando cuántas hay: `.plano:has(> :nth-child(9))`.
 
 **Todavía no se publican:** están en pruebas en una copia aparte, con su propia
 base de datos. Mientras no haya códigos impresos, los clientes no notan nada: la
