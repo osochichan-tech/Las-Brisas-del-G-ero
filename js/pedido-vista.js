@@ -17,6 +17,7 @@ import {
   ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos, resumenCuenta,
 } from "./pedido.js";
 import { fotoDe } from "./fotos.js";
+import { opcionesDe } from "./opciones.js";
 import { jalarParaCerrar } from "./hoja.js";
 
 const barra = document.querySelector("[data-barra-pedido]");
@@ -28,6 +29,9 @@ const formaHoja = hoja.querySelector("form");
 const fotoHoja = hoja.querySelector("[data-foto-platillo]");
 const tituloHoja = hoja.querySelector("[data-titulo-platillo]");
 const contextoHoja = hoja.querySelector("[data-contexto-platillo]");
+const grupoOpcion = hoja.querySelector("[data-grupo-opcion]");
+const opcionesPlatillo = hoja.querySelector("[data-opciones-platillo]");
+const mensajeHoja = hoja.querySelector("[data-mensaje-platillo]");
 const grupoTamano = hoja.querySelector("[data-grupo-tamano]");
 const opcionesTamano = hoja.querySelector("[data-opciones-tamano]");
 const cantidadHoja = hoja.querySelector("[data-cantidad]");
@@ -63,10 +67,13 @@ function cambiar(nuevo, { animar = true } = {}) {
 
 /* ---------- Agregar ---------- */
 
-/** El "+" de cada platillo. Si solo tiene un precio se agrega directo;
- *  si tiene tamaños, abre la hoja para escoger. */
+/** ¿Hay que escoger algo antes de agregarlo? (tamaño o preparación) */
+export const daAEscoger = (platillo, categoria) =>
+  platillo.precios.length > 1 || opcionesDe(platillo, categoria) !== null;
+
+/** El "+" de cada platillo: lo agrega directo, o abre la hoja si hay que escoger. */
 export function pedirAgregar(platillo, categoria, mas) {
-  if (platillo.precios.length > 1) {
+  if (daAEscoger(platillo, categoria)) {
     verPlatillo(platillo, categoria, { origen: mas, mas });
     return;
   }
@@ -74,10 +81,11 @@ export function pedirAgregar(platillo, categoria, mas) {
   marcarAgregado(mas);
 }
 
-function sumar(platillo, categoria, { tamano = null, precio, nota = "", cantidad = 1 }) {
-  const linea = { clave: claveDe(platillo, tamano, categoria), nombre: nombreDe(platillo, categoria), tamano, precio, nota };
+function sumar(platillo, categoria, { tamano = null, opcion = null, precio, nota = "", cantidad = 1 }) {
+  const nombre = nombreDe(platillo, categoria, opcion);
+  const linea = { clave: claveDe(platillo, tamano, categoria, opcion), nombre, tamano, precio, nota };
   cambiar(agregar(pedido, linea, cantidad));
-  anunciar(`Se agregó ${platillo.nombre}${tamano ? ` (${tamano})` : ""}`);
+  anunciar(`Se agregó ${opcion ? nombre : platillo.nombre}${tamano ? ` (${tamano})` : ""}`);
 }
 
 // El "+" se vuelve "✓" dorado un segundo: confirma sin tener que mirar la barra
@@ -104,10 +112,14 @@ function anunciar(texto) {
 export function verPlatillo(platillo, categoria, { origen, mas }) {
   enHoja = { platillo, categoria, origen, mas, cantidad: 1 };
   formaHoja.reset();   // sin la nota ni el tamaño del platillo anterior
+  mensajeHoja.textContent = "";
 
-  tituloHoja.textContent = platillo.nombre;
-  contextoHoja.textContent = [categoria.nombre, platillo.detalle, categoria.nota].filter(Boolean).join(". ");
+  const aEscoger = opcionesDe(platillo, categoria);
+  tituloHoja.textContent = aEscoger?.titulo ?? platillo.nombre;
+  contextoHoja.textContent = [categoria.nombre, platillo.detalle, categoria.nota]
+    .filter((texto) => texto && texto !== tituloHoja.textContent).join(". ");
   dibujarFoto(fotoDe(platillo, categoria));
+  dibujarOpciones(aEscoger?.opciones ?? []);
   dibujarTamanos(platillo, categoria);
   actualizarTotal();
 
@@ -131,23 +143,32 @@ function dibujarFoto(foto) {
   fotoHoja.replaceChildren(imagen, elemento("figcaption", "hoja__credito", foto.nota));
 }
 
-// Un radio por tamaño: "Chico $105", "Mediano $135"...
+// "A la diabla", "A las brisas"... Ninguna viene elegida: si pusiéramos la primera,
+// alguien con prisa se llevaría algo picoso sin querer.
+function dibujarOpciones(opciones) {
+  grupoOpcion.hidden = opciones.length === 0;
+  opcionesPlatillo.replaceChildren(...opciones.map(({ texto }) => crearRadio("opcion", texto, texto)));
+}
+
+// "Chico $105", "Mediano $135"... Aquí sí va elegido el primero: el precio está a la vista
 function dibujarTamanos(platillo, categoria) {
   grupoTamano.hidden = platillo.precios.length === 1;
   opcionesTamano.replaceChildren(...platillo.precios.map((precio, i) => {
-    const radio = elemento("input");
-    radio.type = "radio";
-    radio.name = "tamano";
-    radio.value = String(i);
-    radio.checked = i === 0;
-    const opcion = elemento("label", "opcion");
-    opcion.append(
-      radio,
-      elemento("span", "", categoria.tamanos?.[i] ?? `Opción ${i + 1}`),
-      elemento("span", "opcion__precio", ` ${pesos(precio)}`),   // el espacio separa "Mediano" de "$135" al leerlo
-    );
+    const opcion = crearRadio("tamano", String(i), categoria.tamanos?.[i] ?? `Opción ${i + 1}`);
+    opcion.querySelector("input").checked = i === 0;
+    opcion.append(elemento("span", "opcion__precio", ` ${pesos(precio)}`));   // el espacio separa "Mediano" de "$135" al leerlo
     return opcion;
   }));
+}
+
+function crearRadio(grupo, valor, texto) {
+  const radio = elemento("input");
+  radio.type = "radio";
+  radio.name = grupo;
+  radio.value = valor;
+  const etiqueta = elemento("label", "opcion");
+  etiqueta.append(radio, elemento("span", "", texto));
+  return etiqueta;
 }
 
 const tamanoElegido = () => Number(formaHoja.elements.tamano.value);
@@ -164,6 +185,7 @@ function cambiarCantidadHoja(diferencia) {
 }
 
 opcionesTamano.addEventListener("change", actualizarTotal);
+opcionesPlatillo.addEventListener("change", () => { mensajeHoja.textContent = ""; });
 hoja.querySelector("[data-menos]").addEventListener("click", () => cambiarCantidadHoja(-1));
 hoja.querySelector("[data-mas]").addEventListener("click", () => cambiarCantidadHoja(1));
 hoja.querySelector("[data-cerrar-platillo]").addEventListener("click", () => hoja.close());
@@ -171,8 +193,15 @@ hoja.querySelector("[data-cerrar-platillo]").addEventListener("click", () => hoj
 formaHoja.addEventListener("submit", (evento) => {
   evento.preventDefault();
   const { platillo, categoria, cantidad, mas } = enHoja;
+  const opcion = opcionesPlatillo.querySelector(":checked")?.value;
+  if (!grupoOpcion.hidden && !opcion) {
+    mensajeHoja.textContent = "Escoge cuál quieres.";
+    opcionesPlatillo.querySelector("input").focus();
+    return;
+  }
   const i = tamanoElegido();
   sumar(platillo, categoria, {
+    opcion,
     tamano: categoria.tamanos?.[i] ?? null,
     precio: platillo.precios[i],
     nota: formaHoja.elements.nota.value,

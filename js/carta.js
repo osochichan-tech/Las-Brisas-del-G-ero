@@ -18,7 +18,7 @@
 
 // Se carga como módulo (type="module"): ver la nota al inicio de main.js.
 import { cargarCarta } from "./datos-carta.js";
-import { iniciarPedido, pedirAgregar, verPlatillo } from "./pedido-vista.js";
+import { daAEscoger, iniciarPedido, pedirAgregar, verPlatillo } from "./pedido-vista.js";
 import { fotoDe } from "./fotos.js";
 import { filtrarCarta, palabrasDe, resaltar } from "./buscar.js";
 
@@ -388,6 +388,7 @@ function crearPlatillo(platillo, categoria) {
   agregar.type = "button";
   agregar.dataset.agregarPlatillo = "";
   agregar.setAttribute("aria-label", `Agregar ${platillo.nombre}, ${categoria.nombre}`);
+  if (daAEscoger(platillo, categoria)) agregar.setAttribute("aria-haspopup", "dialog");
   // Dos íconos encimados: "+" y "✓". El CSS muestra la palomita un
   // momento cuando el platillo se agrega (clase renglon__agregar--hecho).
   agregar.append(

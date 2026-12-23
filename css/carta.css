@@ -373,6 +373,9 @@
    dorada, como el filtro elegido: en toda la carta significa lo mismo. */
 .opciones--cintas { grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); }
 
+/* Las preparaciones: "A la mantequilla", "Frito en aceite de oliva"... de dos en dos */
+.opciones--anchas { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+
 .opciones--cintas .opcion {
   position: relative;
   isolation: isolate;        /* para que el ::before quede detrás del texto y no de la hoja */
@@ -382,6 +385,13 @@
   min-height: 3.75rem;
   padding: var(--espacio-2);
   font-weight: 600;
+}
+
+.opciones--anchas .opcion {
+  min-height: 3rem;
+  font-size: var(--texto-chico);
+  line-height: 1.25;
+  text-align: center;
 }
 
 .opciones--cintas .opcion__precio {

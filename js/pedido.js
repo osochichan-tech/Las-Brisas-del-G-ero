@@ -11,25 +11,32 @@
    (pedido-vista.js) solo tiene que dibujar lo que aquí se decide.
    ============================================================= */
 
+import { opcionesDe } from "./opciones.js";
+
 const CLAVE_ALMACEN = "brisas-pedido";
 const VERSION = 1;
 const TELEFONO = "527712211301"; // 52 (México) + número del negocio
 const ABRE = 9;   // 9:00 am
 const CIERRA = 19; // 7:00 pm (a las 19:00 ya está cerrado)
 
-/** Identifica qué se pidió: el platillo y su tamaño (la nota se compara aparte, en agregar).
+/** Identifica qué se pidió: "platillo|tamaño" o "platillo|tamaño|opción"
+ *  (la nota se compara aparte, en agregar).
  *  Con Supabase usamos el id; el respaldo (data/carta.json) no trae ids,
  *  así que ahí usamos categoría + nombre ("Camarón" hay en 5 categorías). */
-export function claveDe(platillo, tamano, categoria) {
+export function claveDe(platillo, tamano, categoria, opcion) {
   const base = platillo.id != null
     ? `id:${platillo.id}`
     : `nombre:${categoria?.id ? `${categoria.id}/` : ""}${platillo.nombre}`;
-  return `${base}|${tamano ?? ""}`;
+  return `${base}|${tamano ?? ""}${opcion ? `|${opcion}` : ""}`;
 }
 
-/** Nombre que lee la cocina: "Cócteles · Camarón" y no solo "Camarón". */
-export function nombreDe(platillo, categoria) {
-  return categoria?.nombre ? `${categoria.nombre} · ${platillo.nombre}` : platillo.nombre;
+/** Nombre que lee la cocina: "Cócteles · Camarón" y no solo "Camarón".
+ *  Si había que escoger, solo lo escogido: "Camarones · A la diabla". */
+export function nombreDe(platillo, categoria, opcion) {
+  const nombre = opcion
+    ? opcionesDe(platillo, categoria).opciones.find((o) => o.texto === opcion).nombre
+    : platillo.nombre;
+  return categoria?.nombre ? `${categoria.nombre} · ${nombre}` : nombre;
 }
 
 export function pedidoVacio() {
@@ -140,15 +147,16 @@ export function resumenCuenta(pedido) {
 export function sincronizar(pedido, carta) {
   const lineas = pedido.lineas.map((linea) => {
     const clave = sinNumero(linea.clave);
-    const tamano = clave.split("|")[1] || null;
+    const [, tamano, opcion] = clave.split("|");
     for (const categoria of carta.categorias) {
-      const platillo = categoria.platillos.find((p) => claveDe(p, tamano, categoria) === clave);
+      const platillo = categoria.platillos.find((p) => claveDe(p, tamano, categoria, opcion) === clave);
       if (!platillo) continue;
+      if (opcion && !opcionesDe(platillo, categoria)?.opciones.some((o) => o.texto === opcion)) break; // ya no lo hacen así
       const indice = tamano && categoria.tamanos ? categoria.tamanos.indexOf(tamano) : 0;
       const precio = platillo.precios[indice];
       if (precio == null) break; // ese tamaño ya no existe
       const { noDisponible, ...resto } = linea;
-      return { ...resto, nombre: nombreDe(platillo, categoria), precio };
+      return { ...resto, nombre: nombreDe(platillo, categoria, opcion), precio };
     }
     return { ...linea, noDisponible: true };
   });

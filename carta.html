@@ -260,7 +260,7 @@
        salga y de apagar lo de atrás. En celular sube desde abajo y se cierra
        jalándola (hoja.js); en computadora es una ventana al centro. -->
   <dialog class="dialogo hoja" data-hoja-platillo aria-labelledby="titulo-platillo">
-    <form class="hoja__forma">
+    <form class="hoja__forma" novalidate>
       <div class="hoja__cabeza" data-agarradera>
         <span class="hoja__asa" aria-hidden="true"></span>
         <figure class="hoja__foto" data-foto-platillo hidden></figure>
@@ -271,6 +271,12 @@
       </div>
 
       <div class="hoja__cuerpo">
+        <!-- Solo si el platillo da a escoger: "A la diabla, a las brisas o al mojo" (opciones.js) -->
+        <fieldset class="dialogo__precios" data-grupo-opcion>
+          <legend>¿Cuál quieres?</legend>
+          <div class="opciones opciones--cintas opciones--anchas" data-opciones-platillo></div>
+          <p class="formulario__mensaje" data-mensaje-platillo role="alert"></p>
+        </fieldset>
         <fieldset class="dialogo__precios" data-grupo-tamano>
           <legend>Tamaño</legend>
           <div class="opciones opciones--cintas" data-opciones-tamano></div>
