@@ -61,14 +61,18 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── base.css        Reinicio y estilos generales
 │   ├── components.css  Encabezado, botones, tarjetas y ventanas (<dialog>)
 │   ├── pages.css       Secciones propias de cada página
+│   ├── mural.css       Portada: la pintura por capas
+│   ├── torre.css       La torre de mariscos que se arma al bajar
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
-│   ├── dinamica.css    Efectos: entrada de la portada, cinta de palabras, WhatsApp flotante
+│   ├── dinamica.css    Efectos: entradas, cinta de palabras, WhatsApp flotante
 │   ├── servir.css      "Lo más destacado": el plato llega servido
 │   ├── asistente.css   Burbuja y plática de "Pregúntale al Güero"
 │   └── admin.css       Login y panel del dueño
 ├── js/
 │   ├── main.js             Menú (se esconde y se vuelve sólido) y barra de progreso
-│   ├── efectos.js          Efectos compartidos: parallax y "una vez por cuadro" al bajar
+│   ├── efectos.js          Efectos compartidos: escenas que se mueven al bajar y parallax
+│   ├── mural.js            Portada: mueve cada recorte de la pintura
+│   ├── secuencia.js        Torre de mariscos: secuencia de 60 imágenes en un <canvas>
 │   ├── inicio.js           Efectos del inicio y "+ Agregar" en Lo más destacado
 │   ├── carta-efectos.js    Efectos de la carta y la sección "Antes de pedir"
 │   ├── carta.js            Dibuja la carta y maneja los filtros
@@ -90,7 +94,8 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 ├── pruebas/            Pruebas de las reglas de acceso, la carta y el pedido
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
-    └── img/            Logo y fotos (servir-*.webp: platos servidos, fondo transparente)
+    └── img/            Logo y fotos (mural/: la portada; torre/: los 60 cuadros;
+                        servir-*.webp: platos servidos, fondo transparente)
 ```
 
 ## Cómo correrlo
@@ -184,17 +189,32 @@ restaurante**, que es su identidad real:
 - **La portada es una pintura por capas** (`mural.css` y `mural.js`): el pez vela y el sol del logo, al
   óleo, en 9 recortes. Al bajar, cada uno se mueve a su velocidad: el pez se clava, el sol se mete y la
   ola del frente tapa la pantalla. Pesa 311 KB en computadora y 120 KB en celular.
+- **La torre se arma al bajar** (`torre.css` y `secuencia.js`): se explica abajo.
 - Las reseñas: una grande y dos chicas, sin cajas.
 - "Lo más destacado": el plato se sirve sobre una mesa de madera (`assets/img/mesa.webp`).
 - `pruebas/diseno.js` revisa las 10 señales en las dos páginas, en computadora y en celular.
+
+## La torre que se arma (secuencia de imágenes)
+
+Es un *flipbook*: 60 imágenes casi iguales y el scroll decide cuál se ve.
+
+1. **De una foto a 60 cuadros.** La foto real de la torre se recortó por piezas (lechuga, aguacate,
+   camarón, tres pisos, corona y pulpo). Cada pieza se puso en una escena 3D (three.js) y se le tomó
+   una "foto" en 60 momentos mientras caen y la cámara gira un poco. Lo que la foto no enseña (el plato
+   vacío, las tapas de los pisos) se completó con IA; por eso la página lo aclara.
+2. **En la página** no hay 3D: `secuencia.js` convierte cuánto has bajado (0 a 1) en un número de cuadro
+   (0 a 59) y lo dibuja en un `<canvas>`. Si un cuadro no ha llegado, usa el más cercano.
+3. **El texto cae con la comida.** Cada renglón trae en el HTML su `data-llega`: el momento en que ese
+   piso toca el plato. Primero "mariscos" y encima "Torre de", como la torre.
+4. **Cuidar los datos.** 3 MB en computadora y 1.5 MB en celular, después de cargar lo importante y solo
+   si la persona empieza a bajar. Con "reducir movimiento", ahorro de datos o internet lento se baja **una** foto.
 
 ## Inicio dinámico
 
 Los efectos vienen de un prototipo hecho en Floot (React) y se pasaron a
 HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
 
-- Portada: la foto entra enfocándose, el título sube palabra por palabra
-  y parallax (la foto baja más lento que la página).
+- Portada: la pintura y el título entran uno tras otro (`mural.css`).
 - Números que cuentan desde 0 (4.3 y 378), cinta de palabras, barra de
   progreso arriba y menú que se vuelve sólido al bajar.
 - La mesa de "Lo más destacado" se inclina con el mouse.
@@ -340,6 +360,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/asistente.js` | "Pregúntale al Güero": abrir, preguntar, XSS, errores de Floot y teclado (sin gastar créditos: la IA es falsa) |
 | `node pruebas/seo.mjs` | Lo que lee Google: canónica, vista previa al compartir, datos del restaurante y sitemap (sin navegador) |
 | `node pruebas/dinamica-carta.js` | Efectos de la carta, "Antes de pedir" y "reducir movimiento" |
+| `node pruebas/torre.js` | La torre que se arma: cuadros en orden, texto a tiempo, teclado, cuadros que no llegan y una sola foto con ahorro de datos |
 | `node pruebas/diseno.js` | Que no parezca "hecho con IA": revisa las 10 señales del video y la identidad de la carta impresa |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
 | `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
@@ -363,7 +384,9 @@ regresan todo como estaba (precio original, 150 platillos).
 - **Fuentes** (licencia [SIL Open Font License 1.1](https://openfontlicense.org)):
   [Roboto Serif](https://fonts.google.com/specimen/Roboto+Serif) para títulos y
   [Libre Franklin](https://fonts.google.com/specimen/Libre+Franklin) para texto.
-- **Pintura de la portada** (`assets/img/mural/`): hecha para este sitio con IA (Floot) a partir del logo,
-  recortada en capas y retocada a mano con código.
+- **Pintura de la portada** (`assets/img/mural/`): hecha para este sitio con IA (Floot) a partir del logo
+  y recortada en capas con código.
+- **Torre que se arma** (`assets/img/torre/`): foto del restaurante; el plato vacío y las partes que la foto
+  no enseña se completaron con IA (Floot). La tabla de madera está hecha con código.
 - **Fotos** de las sucursales Cubitos y Plutarco: © Las Brisas del Güero, usadas con permiso del negocio.
 - Logo y contenido de la carta: © Las Brisas del Güero.

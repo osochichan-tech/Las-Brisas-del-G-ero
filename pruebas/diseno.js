@@ -122,8 +122,9 @@ function medir() {
     }
   }
 
-  // Identidad de la carta impresa
-  const titulosSeccion = [...document.querySelectorAll("main section h2")];
+  // Identidad de la carta impresa. El título de la torre no cuenta: no encabeza
+  // una sección, es parte de la escena (cada renglón cae como un piso)
+  const titulosSeccion = [...document.querySelectorAll("main section:not([data-torre]) h2")];
   const enCinta = titulosSeccion.filter((h) => h.classList.contains("cinta-titulo")).length;
   const fondoBody = estilo(document.body).backgroundImage;
 

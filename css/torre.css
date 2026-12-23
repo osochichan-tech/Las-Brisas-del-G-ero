@@ -1,0 +1,217 @@
+/* ==========================================================================
+   torre.css — La torre de mariscos se arma al bajar
+   --------------------------------------------------------------------------
+   Sigue a la portada sin corte: allá todo termina en agua oscura y de esa
+   misma agua sale el plato. Por eso el fondo es el mismo azul (--color-noche)
+   y la sección se encima un poco sobre la portada.
+
+   Quién mueve qué (para que no se peleen por la misma propiedad):
+   - .torre__plato   → el scroll (js/secuencia.js): del centro a su lugar
+   - .torre__lienzo  → el scroll: qué cuadro se dibuja
+   - [data-llega]    → el CSS de aquí: caen cuando JavaScript les pone la
+                       clase "torre__puesto"
+   ========================================================================== */
+
+.torre {
+  position: relative;
+  z-index: 1;
+  background: var(--color-noche);
+  color: var(--color-crema);
+}
+
+.torre__escena {
+  /* Ancho del cuadro. La comida ocupa el 80% de abajo: el 20% de arriba va vacío
+     porque por ahí caen los ingredientes. */
+  --plato: min(112vw, 56svh);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 5rem 0 var(--espacio-4);
+  overflow-x: clip;               /* en celular la tabla es más ancha que la pantalla */
+}
+
+
+/* ---------- La escena larga ----------
+   3.2 pantallas de alto para que haya recorrido; la de adentro se queda pegada.
+   Empieza 0.7 pantallas antes de que termine la portada: el plato va saliendo
+   mientras la ola tapa el título, sin un tramo de pantalla vacía. */
+
+.con-secuencia .torre {
+  height: 320vh;
+  height: 320svh;
+  margin-top: -70vh;
+  margin-top: -70svh;
+  background: none;               /* lo encimado es transparente: se ve la portada */
+}
+
+.con-secuencia .torre::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 70vh 0 0;
+  inset: 70svh 0 0;
+  background: var(--color-noche);
+}
+
+.con-secuencia .torre__escena {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+
+
+/* ---------- El plato ---------- */
+
+.torre__plato {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--plato);
+  aspect-ratio: 1000 / 1136;
+  margin: calc(var(--plato) * -0.17) 0 0;   /* sube sobre el espacio vacío de arriba */
+}
+
+.torre__foto,
+.torre__lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.torre__lienzo { display: none; }
+
+/* Con la secuencia andando se ve el lienzo. La foto sigue ahí, transparente: el
+   lector de pantalla la describe con su texto alternativo. */
+.torre--viva .torre__lienzo { display: block; }
+.torre--viva .torre__foto { opacity: 0; }
+.torre--viva .torre__plato { will-change: transform; }
+
+.torre__nota {
+  position: absolute;
+  inset: auto 0 6%;
+  width: max(58%, 14.5rem);
+  margin-inline: auto;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-crema);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+
+/* La tabla se asoma un poco por abajo: la cinta de palabras pasa por enfrente */
+.torre + .cinta {
+  position: relative;
+  z-index: 2;
+}
+
+
+/* ---------- El texto ---------- */
+
+.torre__texto {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--espacio-1) var(--espacio-4);
+  width: 100%;
+  padding-inline: var(--margen-lateral);
+}
+
+/* Dos renglones casi del mismo ancho: se ven como dos pisos, uno sobre otro */
+.torre__titulo {
+  width: 100%;
+  font-size: min(16.5vw, 8.6svh);
+  line-height: 0.92;
+  white-space: nowrap;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.torre__titulo span { display: block; }
+
+.torre__lleva {
+  width: 100%;
+  font-size: min(5vw, var(--texto-grande));   /* que quepa en un renglón a 320px */
+  text-align: center;
+}
+
+.torre__precio { font-size: 1.75rem; }
+
+.torre__acciones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-4);
+  width: 100%;
+  margin-top: var(--espacio-2);
+}
+
+
+/* ---------- Los textos caen como los pisos ----------
+   Es una transición y no una animación con keyframes: si subes y bajas rápido,
+   cambia de rumbo desde donde va, sin brincar. Regresar es más rápido. */
+
+.torre--viva [data-llega] {
+  opacity: 0;
+  transform: translateY(-2.25rem);
+  pointer-events: none;           /* lo que no se ve no se puede tocar */
+  transition: transform 180ms var(--ease-out), opacity 120ms ease;
+}
+
+.torre--viva .torre__puesto {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: transform 380ms var(--ease-out), opacity 140ms ease;
+}
+
+
+/* ---------- Pantalla acostada: texto a la izquierda, plato a la derecha ---------- */
+
+@media (min-width: 36rem) and (orientation: landscape) {
+  .torre__escena {
+    --plato: min(94svh, 60vw);
+    display: block;
+    padding: 0;
+  }
+  .torre__plato {
+    position: absolute;
+    left: 68%;
+    bottom: -3svh;
+    margin: 0 0 0 calc(var(--plato) / -2);
+  }
+  .torre__texto {
+    position: absolute;
+    left: max(var(--margen-lateral), calc((100vw - var(--ancho-maximo)) / 2 + var(--margen-lateral)));
+    top: 54%;                     /* un poco abajo del centro: arriba está el menú */
+    transform: translateY(-50%);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espacio-3);
+    width: auto;
+    max-width: none;
+    padding: 0;
+  }
+  .torre__titulo { font-size: min(6vw, 14svh); text-align: left; }
+  .torre__lleva { width: auto; font-size: var(--texto-grande); text-align: left; }
+  .torre__precio { font-size: 2.25rem; }
+  .torre__acciones { justify-content: flex-start; gap: var(--espacio-5); }
+}
+
+/* Celular acostado: hay muy poca altura y abajo a la izquierda está el botón
+   "Pregúntale al Güero". Letra más chica y todo un poco más arriba. */
+@media (min-width: 36rem) and (max-height: 30rem) and (orientation: landscape) {
+  .torre__texto { top: calc(50% - 0.25rem); gap: var(--espacio-1); }
+  .torre__titulo { font-size: 11svh; }
+  .torre__lleva { font-size: var(--texto-base); }
+  .torre__precio { font-size: 1.5rem; }
+  .torre__acciones { margin-top: var(--espacio-1); }
+}

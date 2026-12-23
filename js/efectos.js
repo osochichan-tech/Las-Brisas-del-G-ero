@@ -8,6 +8,8 @@
    Qué hay aquí:
      - quieto / conMouse: preguntas al sistema que todos usan
      - alBajar(funcion): corre "funcion" una vez por cuadro al bajar
+     - avanceDeEscena(seccion, dibujar): convierte "cuánto has bajado" en
+       un número de 0 a 1; lo usan las escenas pegadas (portada y torre)
      - prepararParallax(): [data-parallax] baja más lento que la página
    ============================================================= */
 
@@ -46,6 +48,54 @@ export function alBajar(funcion) {
   }
   alBajarLista.push(funcion);
   funcion(window.scrollY, window.innerHeight);   // primera vez: acomoda todo ya
+}
+
+
+/* ---------- Escenas que se mueven al bajar ----------
+   Una escena es una sección más alta que la pantalla con algo adentro que
+   se queda pegado (position: sticky). Mientras bajas ese tramo extra, el
+   avance va de 0 (apenas empieza) a 1 (ya terminó) y con ese número cada
+   escena decide qué dibujar. */
+
+export const limitar = (n) => Math.min(1, Math.max(0, n));
+// Avance de un tramo: de "desde" a "hasta" lo convierte en 0 a 1
+export const tramo = (avance, desde, hasta) => limitar((avance - desde) / (hasta - desde));
+
+/* El mouse baja "a brincos" de 100px. En lugar de saltar con él, el avance lo
+   alcanza poco a poco: cada cuadro recorre una parte de lo que falta. Usamos el
+   tiempo real entre cuadros para que se sienta igual en una pantalla de 60 Hz y
+   en una de 120 Hz.
+     dibujar(avance, alto, ancho): lo que hace cada escena con el número
+     adelanto: cuántas pantallas ANTES de pegarse empieza a contar */
+export function avanceDeEscena(seccion, dibujar, adelanto = 0) {
+  let meta = 0;
+  let avance = 0;
+  let cuadro = 0;
+  let antes = 0;
+  let alto = window.innerHeight;
+  let ancho = window.innerWidth;
+
+  function paso(ahora) {
+    const ms = Math.min(50, ahora - antes);
+    antes = ahora;
+    avance += (meta - avance) * (1 - Math.exp(-ms / 70));
+    if (Math.abs(meta - avance) < 0.0006) avance = meta;
+    dibujar(avance, alto, ancho);
+    cuadro = avance === meta ? 0 : requestAnimationFrame(paso);
+  }
+
+  alBajar((y, altoVentana) => {
+    const cambioMedida = altoVentana !== alto || window.innerWidth !== ancho;
+    alto = altoVentana;
+    ancho = window.innerWidth;
+    const desde = seccion.offsetTop - alto * adelanto;
+    const hasta = seccion.offsetTop + seccion.offsetHeight - alto;
+    meta = hasta > desde ? limitar((y - desde) / (hasta - desde)) : 0;
+    if (!cuadro && (meta !== avance || cambioMedida)) {
+      antes = performance.now();
+      cuadro = requestAnimationFrame(paso);
+    }
+  });
 }
 
 

@@ -39,6 +39,7 @@
      quedan para no tocar cada archivo: lo que cambia es el valor. */
   --color-madera: #4A2418;        /* fondo: las tablas de la carta */
   --color-azul-cinta: #1E2C6B;    /* cintas de los títulos */
+  --color-noche: #131A38;         /* el azul de las cintas, de noche: el mar de la portada y la torre */
   --color-abismo: #2A130B;        /* madera oscura: encabezado, pie, fondos de ventana */
   --color-oceano: #36190F;        /* madera más oscura para separar zonas */
   --color-oceano-claro: #1E2C6B;  /* = azul cinta */

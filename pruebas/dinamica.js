@@ -117,8 +117,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(await platos.evaluateAll((imgs) => imgs.every((i) => i.alt.trim().length > 10 && i.srcset && i.sizes)), "   cada plato tiene texto alternativo y varios tamaños (srcset)");
   revisar(/IA/.test(await seccion.locator(".servir__nota").textContent()), "   avisa que las manos se hicieron con IA");
   const opciones = seccion.locator("[data-elegir]");
-  revisar((await seccion.locator(".servir__nombre").allTextContents()).join("|") === "Torre de mariscos|Tostadas de atún rasurado", "   lista: Torre de mariscos y Tostadas de atún rasurado");
-  revisar(await seccion.locator(".precio").allTextContents().then((t) => t.join("|")) === "$260|$215", "   precios como en la carta: $260 y $215");
+  revisar((await seccion.locator(".servir__nombre").allTextContents()).join("|") === "Tostadas de atún rasurado|Torre de mariscos", "   lista: Tostadas de atún rasurado y Torre de mariscos");
+  revisar(await seccion.locator(".precio").allTextContents().then((t) => t.join("|")) === "$215|$260", "   precios como en la carta: $215 y $260");
   const conFlecha = await p.evaluate(() => [...document.querySelectorAll("a, button")].filter((e) => e.textContent.includes("→")).length);
   revisar(conFlecha === 0, `   ningún botón ni enlace lleva flechita (${conFlecha})`);
   const torrePlato = seccion.locator('.servir__plato[data-plato="torre"]');
@@ -126,19 +126,19 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   const activo = (l) => l.evaluate((e) => e.classList.contains("servir__plato--activo"));
   await bajarA(p, 0);
   await p.waitForTimeout(200);
-  revisar(!(await activo(torrePlato)), "   antes de llegar, la mesa está vacía");
+  revisar(!(await activo(torrePlato)) && !(await activo(tostadasPlato)), "   antes de llegar, la mesa está vacía");
   await bajarHasta(p, ".servir__mesa");
   await p.waitForTimeout(1400);
-  revisar(await activo(torrePlato) && await opciones.first().getAttribute("aria-pressed") === "true", "   al llegar, sirven la torre");
+  revisar(await activo(tostadasPlato) && await opciones.first().getAttribute("aria-pressed") === "true", "   al llegar, sirven las tostadas (la torre se acaba de armar arriba)");
   revisar(await platos.evaluateAll((imgs) => imgs.every((i) => i.complete && i.naturalWidth > 0)), "   las fotos cargan");
   await opciones.nth(1).click();
   await p.waitForTimeout(1700);
-  revisar(await activo(tostadasPlato) && !(await activo(torrePlato)), "   al elegir las tostadas, la torre se va y llegan las tostadas");
+  revisar(await activo(torrePlato) && !(await activo(tostadasPlato)), "   al elegir la torre, las tostadas se van y llega la torre");
   revisar(await opciones.nth(1).getAttribute("aria-pressed") === "true" && await opciones.first().getAttribute("aria-pressed") === "false", "   el botón elegido queda marcado (aria-pressed)");
-  revisar(await torrePlato.evaluate((i) => getComputedStyle(i).opacity) === "0", "   la torre ya no se ve");
+  revisar(await tostadasPlato.evaluate((i) => getComputedStyle(i).opacity) === "0", "   las tostadas ya no se ven");
   await opciones.first().hover();
   await p.waitForTimeout(1700);
-  revisar(await activo(torrePlato), "   con el mouse basta pasar encima para cambiar (como en el video)");
+  revisar(await activo(tostadasPlato), "   con el mouse basta pasar encima para cambiar (como en el video)");
   const mesa = seccion.locator(".servir__mesa");
   const caja = await mesa.boundingBox();
   await p.mouse.move(caja.x + caja.width * 0.9, caja.y + caja.height * 0.2, { steps: 4 });
@@ -155,7 +155,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   ({ ctx, p, errores } = await abrirInicio(navegador, { viewport: { width: 390, height: 844 } }));
   const anchoDeMas = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   revisar(anchoDeMas <= 0, `   en el celular nada se sale de lado (${anchoDeMas}px)`);
-  const agregarTorre = p.getByRole("button", { name: "Agregar Torre de mariscos" });
+  // (la escena de la torre tiene su propio botón: ese se revisa en torre.js)
+  const agregarTorre = p.locator("#lo-mas-destacado").getByRole("button", { name: "Agregar Torre de mariscos" });
   revisar(await agregarTorre.count() === 1, "   la torre tiene su botón «+ Agregar»");
   // Esperamos a que termine la entrada de la sección (sube 40px en 0.8 s):
   // si no, el clic cae donde estaba el botón un instante antes
@@ -163,9 +164,9 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   await p.waitForTimeout(1200);
   await agregarTorre.click();
   // La primera vez se descarga la carta (Supabase o el respaldo): esperamos a que termine
-  await p.locator("[data-agregar-favorito].boton--agregado").first().waitFor({ timeout: 8000 }).catch(() => {});
+  await p.locator("#lo-mas-destacado .boton--agregado").waitFor({ timeout: 8000 }).catch(() => {});
   // Al cambiar el texto también cambia el nombre accesible: lo buscamos por su atributo
-  const torreDespues = p.locator('[data-agregar-favorito][data-platillo="Torre de mariscos"]');
+  const torreDespues = p.locator('#lo-mas-destacado [data-platillo="Torre de mariscos"]');
   revisar((await torreDespues.textContent()).includes("Agregado"), "   cambia a «✓ Agregado»");
   await torreDespues.click();
   const lineas = await p.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido")).lineas);
@@ -190,7 +191,7 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
 
   console.log("6. «+ Agregar» con Supabase caído");
   ({ ctx, p, errores } = await abrirInicio(navegador, {}, (x) => x.route(SUPABASE, (r) => r.abort())));
-  const agregarTorreSinRed = p.getByRole("button", { name: "Agregar Torre de mariscos" });
+  const agregarTorreSinRed = p.locator("#lo-mas-destacado").getByRole("button", { name: "Agregar Torre de mariscos" });
   await agregarTorreSinRed.scrollIntoViewIfNeeded();
   await p.waitForTimeout(1200);
   await agregarTorreSinRed.click();
@@ -201,8 +202,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
 
   console.log("7. Con «reducir movimiento»");
   ({ ctx, p, errores } = await abrirInicio(navegador, { reducedMotion: "reduce" }));
-  const platoQuieto = p.locator('.servir__plato[data-plato="torre"]');
-  revisar(await platoQuieto.evaluate((i) => i.classList.contains("servir__plato--activo") && getComputedStyle(i).transform === "none"), "   la torre ya está servida, sin viaje");
+  const platoQuieto = p.locator('.servir__plato[data-plato="tostadas"]');
+  revisar(await platoQuieto.evaluate((i) => i.classList.contains("servir__plato--activo") && getComputedStyle(i).transform === "none"), "   las tostadas ya están servidas, sin viaje");
   await bajarA(p, 400);
   await p.waitForTimeout(200);
   revisar(await p.locator("[data-capa]").evaluateAll((cs) => cs.every((c) => !c.style.transform && getComputedStyle(c.querySelector("img")).animationName === "none")), "   la pintura se queda quieta (ni saltos, ni olas)");

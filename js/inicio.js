@@ -2,7 +2,8 @@
    inicio.js — Lo dinámico de la página de inicio
 
    Traído del prototipo en Floot y adaptado a este sitio sin React:
-     1. Portada: la pintura por capas (en mural.js).
+     1. Escenas que se mueven al bajar: la portada pintada (mural.js) y la
+        torre que se arma (secuencia.js).
      2. Números que cuentan desde 0 (4.3 y 378).
      3. Cinta de palabras que se desliza.
      4. La mesa de "Lo más destacado" se inclina con el mouse (efecto 3D).
@@ -20,6 +21,7 @@ import { cargarCarta } from "./datos-carta.js";
 import { claveDe, nombreDe, cargarPedido, guardarPedido, agregar, resumenCuenta } from "./pedido.js";
 import { quieto, conMouse } from "./efectos.js";
 import { prepararMural } from "./mural.js";
+import { prepararSecuencia } from "./secuencia.js";
 
 /* ---------- 2. Números que cuentan ----------
    El HTML ya trae el número final (4.3, 378): sin JavaScript o con
@@ -159,7 +161,7 @@ function prepararPedido() {
 /* ---------- 6. Servir a la mesa ----------
    Los platos se mueven solo con clases (ver servir.css): aquí únicamente
    decidimos CUÁL está servido. Al llegar a la sección, la mesa empieza
-   vacía y el mesero trae la torre. Con mouse basta pasar encima de un
+   vacía y el mesero trae el primero. Con mouse basta pasar encima de un
    platillo de la lista (como en el video); con el dedo, tocarlo. */
 
 function prepararServir() {
@@ -193,6 +195,7 @@ function prepararServir() {
 
 
 prepararMural();
+prepararSecuencia();
 prepararContadores();
 prepararCinta();
 inclinarTarjetas();

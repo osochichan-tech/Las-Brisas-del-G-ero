@@ -2,8 +2,8 @@
    mural.js — La pintura de la portada se mueve al bajar
 
    La sección mide casi 2 pantallas de alto y la escena se queda pegada
-   (position: sticky, en mural.css). Aquí convertimos "cuánto has
-   bajado" en un número de 0 a 1 (el avance) y con él colocamos
+   (position: sticky, en mural.css). efectos.js convierte "cuánto has
+   bajado" en un número de 0 a 1 (el avance) y con él colocamos aquí
    cada recorte:
 
      0    como en el logo: el pez brincando frente al sol
@@ -14,11 +14,7 @@
    ya pintadas, sin volver a calcular la página.
    ============================================================= */
 
-import { alBajar, quieto } from "./efectos.js";
-
-const limitar = (n) => Math.min(1, Math.max(0, n));
-// Avance de un tramo: de "desde" a "hasta" lo convierte en 0 a 1
-const tramo = (avance, desde, hasta) => limitar((avance - desde) / (hasta - desde));
+import { avanceDeEscena, tramo, quieto } from "./efectos.js";
 
 export function prepararMural() {
   const portada = document.querySelector("[data-portada]");
@@ -55,37 +51,7 @@ export function prepararMural() {
     mover(capa["ola-frente"], 0, -(alto * 0.93 + cresta) * Math.pow(p, 1.5));
   }
 
-  /* El mouse baja "a brincos" de 100px. En lugar de saltar con él, el avance
-     lo alcanza poco a poco: cada cuadro recorre una parte de lo que falta.
-     Usamos el tiempo real entre cuadros para que se sienta igual en una
-     pantalla de 60 Hz y en una de 120 Hz. */
-  let meta = 0;
-  let avance = 0;
-  let cuadro = 0;
-  let antes = 0;
-  let alto = window.innerHeight;
-  let ancho = window.innerWidth;
-
-  function paso(ahora) {
-    const ms = Math.min(50, ahora - antes);
-    antes = ahora;
-    avance += (meta - avance) * (1 - Math.exp(-ms / 70));
-    if (Math.abs(meta - avance) < 0.0006) avance = meta;
-    colocar(avance, alto, ancho);
-    cuadro = avance === meta ? 0 : requestAnimationFrame(paso);
-  }
-
-  alBajar((y, altoVentana) => {
-    const cambioMedida = altoVentana !== alto || window.innerWidth !== ancho;
-    alto = altoVentana;
-    ancho = window.innerWidth;
-    const recorrido = portada.offsetHeight - alto;
-    meta = recorrido > 0 ? limitar((y - portada.offsetTop) / recorrido) : 0;
-    if (!cuadro && (meta !== avance || cambioMedida)) {
-      antes = performance.now();
-      cuadro = requestAnimationFrame(paso);
-    }
-  });
+  avanceDeEscena(portada, colocar);
 
   // Las olas se mecen solo mientras la portada está a la vista
   new IntersectionObserver(([entrada]) => {

@@ -75,6 +75,7 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
   <link rel="stylesheet" href="css/mural.css">
+  <link rel="stylesheet" href="css/torre.css">
   <link rel="stylesheet" href="css/pedido.css">
   <link rel="stylesheet" href="css/dinamica.css">
   <link rel="stylesheet" href="css/servir.css">
@@ -90,11 +91,18 @@
        animar, las oculta desde el primer cuadro (si no, se verían y luego desaparecerían).
        Sin IntersectionObserver (navegadores muy viejos) no se anima: todo se ve normal.
        "con-escenas" hace más altas las escenas que se mueven al bajar (portada); con
-       "reducir movimiento" no se pone y cada una mide solo una pantalla. -->
+       "reducir movimiento" no se pone y cada una mide solo una pantalla.
+       "con-secuencia" es lo mismo para la torre, que además baja 60 imágenes: con
+       ahorro de datos o internet lento tampoco se pone y se ve una sola foto. -->
   <script>
     if ("IntersectionObserver" in window) {
-      document.documentElement.classList.add("con-entradas");
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("con-escenas");
+      const clases = document.documentElement.classList;
+      const red = navigator.connection;      // Safari y Firefox no lo tienen: se toma como buena
+      clases.add("con-entradas");
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        clases.add("con-escenas");
+        if (!red?.saveData && !/2g|3g/.test(red?.effectiveType)) clases.add("con-secuencia");
+      }
     }
   </script>
 
@@ -234,6 +242,44 @@
       </div>
     </section>
 
+    <!-- ===================== LA TORRE SE ARMA =====================
+         Un flipbook de 60 imágenes: al bajar, el plato se va llenando piso por
+         piso (js/secuencia.js las dibuja en el <canvas>).
+         data-llega = en qué momento (0 a 1) cae cada texto. Son los mismos
+         momentos en que cada piso toca el plato: el título se arma de abajo
+         hacia arriba, igual que la torre.
+         Sin movimiento o con poco internet se queda la foto terminada. -->
+    <section class="torre" aria-labelledby="titulo-torre" data-torre>
+      <div class="torre__escena" data-torre-escena>
+        <div class="torre__texto">
+          <h2 class="torre__titulo" id="titulo-torre">
+            <span data-llega="0.55">Torre de</span>
+            <span data-llega="0.43">mariscos</span>
+          </h2>
+          <p class="torre__lleva" data-llega="0.67">Con pulpo, camarón y aguacate</p>
+          <p class="precio torre__precio" data-llega="0.79">$260</p>
+          <div class="torre__acciones" data-llega="0.91">
+            <button class="boton boton--coral boton--agregar" type="button"
+                    data-agregar-favorito data-categoria="entradas" data-platillo="Torre de mariscos" data-nombre="Torre de mariscos">
+              <span data-texto>+ Agregar</span><span class="solo-lector"> Torre de mariscos</span>
+            </button>
+            <a class="enlace-carta" href="carta.html#entradas">Ver en la carta</a>
+          </div>
+        </div>
+
+        <figure class="torre__plato" data-torre-plato>
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/torre/640/59.webp">
+            <img class="torre__foto" src="assets/img/torre/1000/59.webp"
+                 alt="Torre de mariscos en un plato negro: pisos de verdura y camarón, con aguacate, cilantro y pulpo arriba, y al lado un camarón, aguacate, lechuga y limón"
+                 width="1000" height="1136" loading="lazy" decoding="async">
+          </picture>
+          <canvas class="torre__lienzo" aria-hidden="true"></canvas>
+          <figcaption class="torre__nota" data-nota data-llega="0.91">Foto real de nuestra torre. Lo que no se ve en la foto se completó con IA.</figcaption>
+        </figure>
+      </div>
+    </section>
+
     <!-- ===================== CINTA =====================
          Puro adorno (aria-hidden): las palabras se deslizan solas.
          inicio.js las copia para que la vuelta no tenga hueco. -->
@@ -257,16 +303,17 @@
            (inicio.js, sección 8). Las fotos son PNG/WebP con fondo transparente:
            la comida es la foto real del restaurante y solo las manos se
            hicieron con IA (lo avisamos en la nota de abajo).
-           Sin JavaScript se ve la torre ya servida (servir__plato--activo). -->
+           Empieza con las tostadas porque la torre se acaba de armar arriba.
+           Sin JavaScript se ven ya servidas (servir__plato--activo). -->
       <div class="servir" data-entrada="2" data-servir>
         <figure class="servir__mesa" data-inclinar>
-          <img class="servir__plato servir__plato--torre servir__plato--activo" data-plato="torre"
+          <img class="servir__plato servir__plato--torre" data-plato="torre"
                src="assets/img/servir-torre-726.webp"
                srcset="assets/img/servir-torre-480.webp 480w, assets/img/servir-torre-726.webp 726w"
                sizes="(min-width: 64rem) 520px, 85vw"
                alt="Unas manos sirven la torre de mariscos: pulpo, camarón y aguacate en un plato negro"
                width="726" height="642" loading="lazy" decoding="async">
-          <img class="servir__plato servir__plato--tostadas" data-plato="tostadas"
+          <img class="servir__plato servir__plato--tostadas servir__plato--activo" data-plato="tostadas"
                src="assets/img/servir-tostadas-1097.webp"
                srcset="assets/img/servir-tostadas-560.webp 560w, assets/img/servir-tostadas-1097.webp 1097w"
                sizes="(min-width: 64rem) 640px, 100vw"
@@ -279,24 +326,7 @@
           <p class="servir__ayuda">Elige un platillo</p>
           <ul role="list">
             <li class="servir__opcion">
-              <button class="servir__elegir" type="button" data-elegir="torre" aria-pressed="true">
-                <img class="servir__mini" src="assets/img/servir-torre-mini.webp" alt="" width="56" height="56">
-                <span class="servir__texto">
-                  <span class="servir__categoria">Entradas</span>
-                  <span class="servir__nombre">Torre de mariscos</span>
-                </span>
-                <span class="precio servir__precio">$260</span>
-              </button>
-              <div class="servir__acciones">
-                <button class="boton boton--coral boton--chico boton--agregar" type="button"
-                        data-agregar-favorito data-categoria="entradas" data-platillo="Torre de mariscos" data-nombre="Torre de mariscos">
-                  <span data-texto>+ Agregar</span><span class="solo-lector"> Torre de mariscos</span>
-                </button>
-                <a class="enlace-carta" href="carta.html#entradas">Ver en la carta</a>
-              </div>
-            </li>
-            <li class="servir__opcion">
-              <button class="servir__elegir" type="button" data-elegir="tostadas" aria-pressed="false">
+              <button class="servir__elegir" type="button" data-elegir="tostadas" aria-pressed="true">
                 <img class="servir__mini" src="assets/img/servir-tostadas-mini.webp" alt="" width="56" height="56">
                 <span class="servir__texto">
                   <span class="servir__categoria">Atún, orden de 3</span>
@@ -310,6 +340,23 @@
                   <span data-texto>+ Agregar</span><span class="solo-lector"> Tostadas de atún rasurado</span>
                 </button>
                 <a class="enlace-carta" href="carta.html#atun">Ver en la carta</a>
+              </div>
+            </li>
+            <li class="servir__opcion">
+              <button class="servir__elegir" type="button" data-elegir="torre" aria-pressed="false">
+                <img class="servir__mini" src="assets/img/servir-torre-mini.webp" alt="" width="56" height="56">
+                <span class="servir__texto">
+                  <span class="servir__categoria">Entradas</span>
+                  <span class="servir__nombre">Torre de mariscos</span>
+                </span>
+                <span class="precio servir__precio">$260</span>
+              </button>
+              <div class="servir__acciones">
+                <button class="boton boton--coral boton--chico boton--agregar" type="button"
+                        data-agregar-favorito data-categoria="entradas" data-platillo="Torre de mariscos" data-nombre="Torre de mariscos">
+                  <span data-texto>+ Agregar</span><span class="solo-lector"> Torre de mariscos</span>
+                </button>
+                <a class="enlace-carta" href="carta.html#entradas">Ver en la carta</a>
               </div>
             </li>
           </ul>
