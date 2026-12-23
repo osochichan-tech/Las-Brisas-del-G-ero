@@ -57,7 +57,7 @@ insert into public.platillos (categoria_id, nombre, detalle, precios, orden) val
   ('entradas', 'Taza de caldo chico', null, array[30], 10),
   ('entradas', 'Taza de caldo grande', null, array[45], 11),
   ('entradas', 'Ensalada Doña Bety', null, array[90], 12),
-  ('entradas', 'Torre de mariscos', null, array[260], 13),
+  ('entradas', 'Torre de mariscos', 'Pulpo, camarón y aguacate', array[260], 13),
   ('entradas', 'Ostiones en su concha', 'Fines de semana', array[85], 14),
   ('cremas', 'Almeja', null, array[100], 1),
   ('cremas', 'Camarón', null, array[120], 2),

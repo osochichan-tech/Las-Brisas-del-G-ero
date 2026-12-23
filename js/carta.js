@@ -21,6 +21,8 @@ import { cargarCarta } from "./datos-carta.js";
 import { crear } from "./crear.js";
 import { daAEscoger, iniciarPedido, pedirAgregar, verPlatillo } from "./pedido-vista.js";
 import { fotoDe } from "./fotos.js";
+import { opcionesEnLlave } from "./opciones.js";
+import { pinturaDe } from "./pinturas.js";
 import { filtrarCarta, palabrasDe, resaltar } from "./buscar.js";
 
 const CORTE_CINTA = 8;        // px que se inclinan las puntas de la cinta del filtro
@@ -51,7 +53,7 @@ const formatoPrecio = new Intl.NumberFormat("es-MX", {
 let carta = null;          // los datos de la carta, cuando lleguen
 let grupoActivo = "todo";
 let busqueda = "";
-let filas = [];            // cada platillo con su renglón: { platillo, li, nombre }
+let filas = [];            // cada platillo con su renglón: { platillo, li, nombres: [{ boton, texto }] }
 let cinta;                 // la copia azul de los filtros
 
 
@@ -187,7 +189,7 @@ function mostrar() {
   // El atributo hidden oculta el elemento (y lo saca del lector de pantalla)
   for (const fila of filas) {
     fila.li.hidden = !platillosQueVan.has(fila.platillo);
-    if (!fila.li.hidden) escribirNombre(fila, palabras);
+    if (!fila.li.hidden) escribirNombres(fila, palabras);
   }
   for (const seccion of contenedor.querySelectorAll(".categoria")) {
     const delGrupo = grupoActivo === "todo" || seccion.dataset.grupo === grupoActivo;
@@ -198,12 +200,14 @@ function mostrar() {
   sinResultados.querySelector("[data-termino]").textContent = `«${busqueda.trim()}»`;
 }
 
-// Escribe el nombre marcando lo encontrado con <mark> (o tal cual, si no hay búsqueda)
-function escribirNombre({ nombre, platillo }, palabras) {
-  if (!palabras.length && nombre.childElementCount === 0) return;   // ya está limpio
-  nombre.replaceChildren(...resaltar(platillo.nombre, palabras).map(
-    ({ texto, marca }) => (marca ? crear("mark", "", texto) : document.createTextNode(texto))
-  ));
+// Escribe cada nombre marcando lo encontrado con <mark> (o tal cual, si no hay búsqueda)
+function escribirNombres({ nombres }, palabras) {
+  for (const { boton, texto } of nombres) {
+    if (!palabras.length && boton.childElementCount === 0) continue;   // ya está limpio
+    boton.replaceChildren(...resaltar(texto, palabras).map(
+      (parte) => (parte.marca ? crear("mark", "", parte.texto) : document.createTextNode(parte.texto))
+    ));
+  }
 }
 
 function textoResumen() {
@@ -304,10 +308,15 @@ function crearCategoria(categoria) {
   seccion.dataset.grupo = categoria.grupo;
   seccion.setAttribute("aria-labelledby", `titulo-${categoria.id}`);
 
-  const encabezadoCategoria = crear("header", "categoria__encabezado");
   const titulo = crear("h2", "cinta-titulo", categoria.nombre);   // cinta azul, como en su carta impresa
   titulo.id = `titulo-${categoria.id}`;
-  encabezadoCategoria.append(titulo);
+  const cinta = crear("div", "categoria__cinta");
+  cinta.append(titulo);
+
+  const encabezadoCategoria = crear("header", "categoria__encabezado");
+  encabezadoCategoria.append(cinta);
+  const pintura = pinturaDe(categoria.id, "categoria__pintura");
+  if (pintura) encabezadoCategoria.append(pintura);
   if (categoria.nota) {
     encabezadoCategoria.append(crear("p", "categoria__nota", categoria.nota));
   }
@@ -316,6 +325,7 @@ function crearCategoria(categoria) {
   // Algunas categorías tienen varios tamaños (Chico / Mediano / Grande)
   const tamanos = categoria.tamanos || [];
   if (tamanos.length) {
+    seccion.classList.add("categoria--tamanos");
     const fila = crear("div", "categoria__tamanos");
     fila.setAttribute("aria-hidden", "true"); // cada precio ya dice su tamaño (ver abajo)
     for (const tamano of tamanos) fila.append(crear("span", "", tamano));
@@ -332,47 +342,69 @@ function crearCategoria(categoria) {
 }
 
 function crearPlatillo(platillo, categoria) {
-  const tamanos = categoria.tamanos || [];
   const fila = crear("li", "renglon");
+  const agregar = crearAgregar(platillo, categoria);
 
-  // El nombre es un botón que abre la hoja del platillo. El CSS estira su área
-  // para que se pueda tocar todo el renglón, no solo las letras.
-  const nombre = crear("button", "renglon__abrir", platillo.nombre);
-  nombre.type = "button";
-  nombre.setAttribute("aria-haspopup", "dialog");
-  nombre.addEventListener("click", () => verPlatillo(platillo, categoria, { origen: nombre, mas: agregar }));
-  const renglonNombre = crear("p", "renglon__nombre");
-  renglonNombre.append(nombre);
-
+  // Casi todos los platillos son un nombre. Los que juntan varias preparaciones con
+  // un precio llevan una por renglón, unidas con una llave: tocar "A la mantequilla"
+  // abre la hoja con esa ya escogida.
+  const enLlave = opcionesEnLlave(platillo, categoria);
   const texto = crear("div", "renglon__texto");
-  const foto = fotoDe(platillo, categoria);
-  if (foto) {
-    const mini = crear("img", "renglon__mini");
-    mini.src = foto.mini;
-    mini.alt = "";                         // adorno: el nombre está al lado
-    mini.width = mini.height = 48;
-    mini.loading = "lazy";
-    texto.append(mini);
-  }
-  texto.append(renglonNombre);
-  if (platillo.detalle) {
-    texto.append(crear("p", "renglon__detalle", platillo.detalle));
-  }
+  const nombres = (enLlave.length ? enLlave : [platillo.nombre]).map((loQueDice) => {
+    const boton = crear("button", "renglon__abrir", loQueDice);
+    boton.type = "button";
+    boton.setAttribute("aria-haspopup", "dialog");
+    boton.addEventListener("click", () => verPlatillo(platillo, categoria, {
+      origen: boton,
+      mas: agregar,
+      opcion: enLlave.length ? loQueDice : null,
+    }));
+    const renglonNombre = crear("p", "renglon__nombre");
+    renglonNombre.append(boton);
+    texto.append(renglonNombre);
+    return { boton, texto: loQueDice };
+  });
+  if (platillo.detalle) texto.append(crear("p", "renglon__detalle", platillo.detalle));
   fila.append(texto);
 
-  // Precios y "+" van juntos: si el nombre no cabe al lado, bajan juntos
-  // a un segundo renglón en vez de encimarse con el nombre.
+  if (enLlave.length) {
+    fila.classList.add("renglon--llave");
+    fila.append(crearLlave());
+  }
+  const foto = fotoDe(platillo, categoria);
+  if (foto) {
+    fila.classList.add("renglon--foto");
+    fila.append(crearFoto(foto));
+  }
+  fila.append(crearPrecios(platillo, categoria, agregar));
+
+  filas.push({ platillo, li: fila, nombres });
+  return fila;
+}
+
+// Los precios y el "+" van juntos, a la derecha
+function crearPrecios(platillo, categoria, agregar) {
+  const tamanos = categoria.tamanos || [];
   const precios = crear("div", "renglon__precios");
   platillo.precios.forEach((precio, i) => {
     const celda = crear("span", "renglon__precio");
     // Texto oculto para lector de pantalla: "Chico $105", "Mediano $135"...
-    if (tamanos[i]) celda.append(crear("span", "solo-lector", `${tamanos[i]} `));
+    if (tamanos[i] && platillo.precios.length > 1) celda.append(crear("span", "solo-lector", `${tamanos[i]} `));
     celda.append(formatoPrecio.format(precio));
     precios.append(celda);
   });
+  // Un solo precio donde los demás tienen varios (la botella de agua) va en la primera
+  // columna, como en la impresa: lo que falta se rellena con espacio
+  if (tamanos.length > platillo.precios.length) {
+    precios.style.setProperty("--faltan", tamanos.length - platillo.precios.length);
+  }
+  precios.append(agregar);
+  return precios;
+}
 
-  // Botón "+" para agregar al pedido. El nombre accesible incluye la
-  // categoría porque "Camarón" aparece en cinco categorías distintas.
+// Botón "+" para agregar al pedido. El nombre accesible incluye la
+// categoría porque "Camarón" aparece en cinco categorías distintas.
+function crearAgregar(platillo, categoria) {
   const agregar = crear("button", "renglon__agregar");
   agregar.type = "button";
   agregar.dataset.agregarPlatillo = "";
@@ -385,11 +417,29 @@ function crearPlatillo(platillo, categoria) {
     icono("M5 12.5l4.5 4.5L19 7.5", "renglon__icono renglon__icono--listo"),
   );
   agregar.addEventListener("click", () => pedirAgregar(platillo, categoria, agregar));
-  precios.append(agregar);
-  fila.append(precios);
+  return agregar;
+}
 
-  filas.push({ platillo, li: fila, nombre });
-  return fila;
+function crearFoto(foto) {
+  const marco = crear("div", `renglon__foto renglon__foto--${foto.enLaCarta}`);
+  const imagen = crear("img");
+  imagen.loading = "lazy";
+  imagen.alt = "";                         // adorno: el nombre está al lado y la hoja trae la descripción
+  imagen.sizes = "240px";
+  imagen.srcset = foto.srcset;
+  imagen.src = foto.src;
+  marco.append(imagen);
+  return marco;
+}
+
+// La llave } se estira al alto del renglón (preserveAspectRatio="none") y
+// "non-scaling-stroke" hace que la línea siga igual de gruesa aunque se estire
+function crearLlave() {
+  const llave = icono("M1 1C8 1 6 9 6 18V38C6 45 8 50 13 50C8 50 6 55 6 62V82C6 91 8 99 1 99", "renglon__llave");
+  llave.setAttribute("viewBox", "0 0 14 100");
+  llave.setAttribute("preserveAspectRatio", "none");
+  llave.firstChild.setAttribute("vector-effect", "non-scaling-stroke");
+  return llave;
 }
 
 

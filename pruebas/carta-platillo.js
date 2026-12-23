@@ -104,11 +104,31 @@ async function arrastrar(p, cdp, selector, distancia, ms, pasos = 10) {
   await p.waitForTimeout(350);
   await empanada.tap();
   await p.waitForTimeout(350);
-  revisar(!(await foto.isVisible()), "   la empanada no tiene foto: no queda un hueco ni la foto de otro platillo");
+  revisar(/pinturas\/platos\.webp$/.test(await hoja(p).locator(".hoja__foto img").getAttribute("src")), "   la empanada no tiene foto: salen unos platos, no los ostiones que adornan Entradas");
+  revisar(await hoja(p).locator(".hoja__credito").count() === 0 && await hoja(p).locator(".hoja__foto img").getAttribute("alt") === "", "   de adorno: sin el letrero de «comida real»");
   await p.keyboard.press("Escape");
   await p.waitForTimeout(350);
-  const minis = await p.locator(".renglon__mini").evaluateAll((is) => is.map((i) => i.closest(".renglon").querySelector(".renglon__nombre").textContent));
-  revisar(minis.sort().join() === "Torre de mariscos,Tostadas de atún rasurado", `   en la lista, miniatura solo en los que tienen foto (${minis.join(", ")})`);
+  // La pintura solo sale si es de lo mismo que pides: el T-bone de Carnes no va con una pechuga
+  const salen = [];
+  for (const [categoria, platillo] of [["entradas", "Ostiones en su concha"], ["carnes", "Arrachera"], ["carnes", "Pechuga a la plancha"], ["postres", "Flan napolitano"], ["postres", "Banana split"], ["cerveza", "Cerveza"], ["cocteles", "Ostión"]]) {
+    await ver(p, categoria, platillo).tap();
+    await p.waitForTimeout(350);
+    const imagen = hoja(p).locator(".hoja__foto img");
+    await imagen.evaluate((i) => i.decode());
+    // object-fit: contain, pegada arriba: ¿qué parte de la pintura alcanza a verse?
+    const seVe = await imagen.evaluate((i) => {
+      const caja = i.getBoundingClientRect(), marco = i.parentElement.getBoundingClientRect();
+      const alto = i.naturalHeight * Math.min(caja.width / i.naturalWidth, caja.height / i.naturalHeight);
+      return caja.top < marco.top ? 0 : (Math.min(marco.bottom, caja.top + alto) - caja.top) / alto;
+    });
+    salen.push([platillo, (await imagen.getAttribute("src")).split("/").at(-1), seVe]);
+    await p.keyboard.press("Escape");
+    await p.waitForTimeout(350);
+  }
+  revisar(salen.map((s) => s[1]).join() === "entradas.webp,carnes.webp,platos.webp,postres.webp,platos.webp,cerveza.webp,cocteles.webp", `   y las demás, solo si son de lo mismo (${salen.map((s) => `${s[0]}: ${s[1]}`).join(", ")})`);
+  revisar(salen.every((s) => s[2] > 0.7), `   sin cortarlas de más: se ve del ${Math.round(Math.min(...salen.map((s) => s[2])) * 100)}% para arriba, siempre desde la punta`);
+  const conFoto = await p.locator(".renglon__foto img").evaluateAll((is) => is.map((i) => i.closest(".renglon").querySelector(".renglon__nombre").textContent));
+  revisar(conFoto.sort().join() === "Torre de mariscos,Tostadas de atún rasurado", `   en la lista salen en grande solo los que tienen foto (${conFoto.join(", ")})`);
 
   console.log("4. Con tamaños");
   await ver(p, "cocteles", "Camarón").tap();
@@ -123,7 +143,7 @@ async function arrastrar(p, cdp, selector, distancia, ms, pasos = 10) {
   console.log("4b. Platillos que dan a escoger");
   const guardado = () => p.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido")).lineas.map((l) => `${l.cantidad} ${l.nombre}`));
   const antes = (await guardado()).length;
-  await renglon(p, "camarones", "A la diabla, a las brisas, al mojo de ajo, a la mantequilla, a la veracruzana o a la maggie").locator("[data-agregar-platillo]").tap();
+  await renglon(p, "camarones", "A la mantequilla").locator("[data-agregar-platillo]").tap();
   await p.waitForTimeout(500);
   revisar(await abierta(p), "   el «+» pregunta cuál en vez de agregar un platillo que no se entiende");
   revisar(await texto(hoja(p).locator("[data-titulo-platillo]")) === "Camarones", "   el título es corto: «Camarones»");
@@ -139,7 +159,7 @@ async function arrastrar(p, cdp, selector, distancia, ms, pasos = 10) {
   await p.waitForTimeout(400);
   const nuevas = (await guardado()).slice(antes);
   revisar(!(await abierta(p)) && nuevas.join() === "1 Camarones · Al mojo de ajo", `   la cocina lee: «${nuevas.join()}»`);
-  await renglon(p, "aguas", "Limón, pepino o pepino con limón").locator("[data-agregar-platillo]").tap();
+  await renglon(p, "aguas", "Pepino con limón").locator("[data-agregar-platillo]").tap();
   await p.waitForTimeout(500);
   await cuales.getByText("Pepino con limón").tap();
   await hoja(p).getByRole("group", { name: "Tamaño" }).getByText("Jarra").tap();

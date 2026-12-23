@@ -302,18 +302,16 @@
 
 /* La carta usa el mismo fondo de madera que el inicio (base.css): como
    la carta impresa del restaurante, los platillos van directo sobre las
-   tablas y cada categoría lleva su cinta azul. */
-
-/* ---------- Portada de la carta ---------- */
-
-/* ---------- Lista de categorías ---------- */
+   tablas y cada categoría lleva su cinta azul.
+   La portada y los filtros están en carta.css; las secciones, en renglones.css. */
 
 .carta {
   padding-block: var(--espacio-6);
 }
 
 .carta__resumen {
-  margin-bottom: var(--espacio-5);
+  min-height: 1lh;           /* llega con la carta: su renglón ya está apartado */
+  margin-bottom: var(--espacio-2);
   font-size: var(--texto-chico);
   color: var(--color-arena);
   /* al subir con scrollIntoView, deja espacio para el menú y los filtros */
@@ -330,101 +328,6 @@
   font-weight: 700;
   text-decoration: underline;
 }
-
-/* columns: el navegador acomoda las tarjetas en tantas columnas de ~360px
-   como quepan (1 en celular, 2 en tablet, 3 en computadora), sin huecos */
-.carta__categorias {
-  columns: 22.5rem;
-  column-gap: var(--espacio-7);
-}
-
-/* Sin caja: el título en cinta y los platillos sobre la madera */
-.categoria {
-  break-inside: avoid;       /* una categoría nunca se parte entre dos columnas */
-  margin-bottom: var(--espacio-7);
-  scroll-margin-top: calc(var(--alto-encabezado, 0px) + var(--alto-filtros, 4.5rem) + 1rem);
-}
-
-.categoria__encabezado {
-  margin-bottom: var(--espacio-3);
-}
-
-/* En la carta la cinta es un poco más chica que en el inicio */
-.categoria .cinta-titulo {
-  font-size: 1.25rem;
-}
-
-.categoria__nota {
-  margin-top: var(--espacio-3);
-  font-size: var(--texto-chico);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--color-dorado);
-}
-
-.categoria__tamanos {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.625rem;
-  padding-block: var(--espacio-1);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--color-arena);
-}
-
-/* Mismo ancho que .renglon__precio: así cada encabezado queda sobre su columna */
-.categoria__tamanos span {
-  width: 3.75rem;
-  text-align: right;
-}
-
-.categoria__platillos {
-  padding: 0;
-  list-style: none;
-}
-
-.renglon {
-  display: flex;
-  align-items: baseline;
-  gap: 0.625rem;
-  padding-block: 0.5625rem;
-  border-bottom: 1px dashed rgb(255 251 245 / 0.22);
-}
-
-.renglon:last-child {
-  border-bottom: 0;
-}
-
-.renglon__texto {
-  flex: 1 1 auto;
-  min-width: 0;              /* deja que el texto largo se parta en vez de empujar los precios */
-}
-
-.renglon__nombre {
-  font-size: 0.96875rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.renglon__detalle {
-  padding-top: 2px;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--color-arena);
-}
-
-.renglon__precio {
-  flex-shrink: 0;
-  min-width: 3.75rem;
-  text-align: right;
-  font-family: var(--fuente-titulos);
-  font-weight: 700;
-  font-size: 1.03125rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-dorado);
-}
-
-/* ---------- Avisos ---------- */
 
 /* ---------- Antes de pedir ----------
    Banda oscura con un "plato" grande y la lista de avisos. Lo que se

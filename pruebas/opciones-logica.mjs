@@ -9,7 +9,7 @@
    ============================================================= */
 
 import { readFileSync } from "node:fs";
-import { opcionesDe } from "../js/opciones.js";
+import { opcionesDe, opcionesEnLlave } from "../js/opciones.js";
 import { agregar, armarMensaje, claveDe, nombreDe, pedidoVacio, sincronizar } from "../js/pedido.js";
 
 let fallas = 0;
@@ -23,6 +23,13 @@ const CAMARONES = { nombre: "Camarones", id: "camarones" };
 const ENTRADAS = { nombre: "Entradas", id: "entradas" };
 const textos = (nombre, detalle) => opcionesDe({ nombre, detalle }, CAMARONES)?.opciones.map((o) => o.texto) ?? null;
 const titulo = (nombre, categoria = CAMARONES, detalle) => opcionesDe({ nombre, detalle }, categoria)?.titulo;
+
+console.log("Cuáles se escriben con llave, como en la carta impresa");
+const enLlave = (nombre, detalle) => opcionesEnLlave({ nombre, detalle }, CAMARONES);
+igual(enLlave("Hawaiano o al ajillo"), ["Hawaiano", "Al ajillo"], "las que se entienden solas, una por renglón");
+igual(enLlave("Tostada de calamar, abulón, surimi o camarón"), [], "«Calamar» solo no dice que es una tostada: se queda en un renglón");
+igual(enLlave("Crepas", "Nutella, fresa o zarzamora"), [], "las del detalle también se quedan como están");
+igual(enLlave("Empanizado"), [], "y si no hay nada que escoger, tampoco");
 
 console.log("Qué se puede escoger");
 igual(textos("A la diabla, a las brisas, al mojo de ajo, a la mantequilla, a la veracruzana o a la maggie"),

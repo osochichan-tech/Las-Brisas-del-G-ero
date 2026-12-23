@@ -75,7 +75,8 @@
 
 .barra-mesa__llamar,
 .en-mesa .barra-pedido {
-  position: static;
+  position: relative;
+  inset: auto;
   display: flex;
   align-items: center;
   width: auto;
@@ -92,8 +93,10 @@
   line-height: 1.15;
 }
 
+/* El timbre de latón del mostrador, pintado. Se asoma por arriba de la barra */
 .barra-mesa__llamar {
-  gap: var(--espacio-2);
+  padding-inline: 4.125rem 0;
+  border-color: transparent;
   text-align: left;
   text-wrap: balance;
   transition:
@@ -105,20 +108,18 @@
 .barra-mesa__llamar:active { transform: scale(0.97); }
 
 .barra-mesa__campana {
-  flex-shrink: 0;
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: none;
-  stroke: var(--color-dorado);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  position: absolute;
+  left: 0;
+  bottom: 0.125rem;
+  width: 3.75rem;
+  max-width: none;
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.5));
 }
 
-/* Tu mesero ya sabe: la campana suena una vez y el borde se pone dorado */
-.barra-mesa__llamar--avisado { border-color: var(--color-dorado); }
+/* Tu mesero ya sabe: el timbre suena una vez y el texto se pone dorado */
+.barra-mesa__llamar--avisado { color: var(--color-dorado); }
 .barra-mesa__llamar--avisado .barra-mesa__campana {
-  transform-origin: 50% 85%;   /* se mece desde su base, como la del mostrador */
+  transform-origin: 50% 95%;   /* se mece desde su base, como el del mostrador */
   animation: campana-suena 600ms ease-in-out;
 }
 
@@ -161,9 +162,12 @@
 
 .llamada__cabeza h2:focus { outline: none; }   /* recibe el foco al abrir; no necesita anillo */
 
+/* Cada opción con su pintura: el timbre y la charola de la cuenta. Van como fondo
+   porque el texto del botón cambia ("Avisando…") y se llevaría una <img> */
 .llamada__opcion {
-  min-height: 4rem;
-  padding-inline: var(--espacio-4);
+  position: relative;
+  min-height: 5rem;
+  padding-inline: 6.75rem var(--espacio-4);
   border: 1.5px solid rgb(255 251 245 / 0.28);
   border-radius: var(--radio-pildora);
   background-color: var(--color-abismo);
@@ -175,6 +179,17 @@
     border-color var(--duracion-hover) ease,
     transform var(--duracion-presion) var(--ease-out);
 }
+
+.llamada__opcion::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem auto 0.25rem 0.875rem;   /* se asoma tantito por arriba */
+  width: 5rem;
+  background: url("../assets/img/pinturas/timbre.webp") 50% 100% / contain no-repeat;
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.5));
+}
+
+.llamada__opcion[data-motivo="cuenta"]::before { background-image: url("../assets/img/pinturas/cuenta.webp"); }
 
 .llamada__opcion:active { transform: scale(0.97); }
 

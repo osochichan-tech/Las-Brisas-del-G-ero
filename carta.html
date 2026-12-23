@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="css/pages.css">
   <link rel="stylesheet" href="css/mural.css">
   <link rel="stylesheet" href="css/carta.css">
+  <link rel="stylesheet" href="css/renglones.css">
   <link rel="stylesheet" href="css/pedido.css">
   <link rel="stylesheet" href="css/dinamica.css">
   <link rel="stylesheet" href="css/asistente.css">
@@ -201,6 +202,7 @@
 
       <!-- Cuando la búsqueda no encuentra nada: decir qué pasó y dar una salida -->
       <div class="carta__vacia" data-sin-resultados hidden>
+        <img src="assets/img/pinturas/jaiba.webp" alt="" width="186" height="124" loading="lazy">
         <p>No encontramos <strong data-termino></strong> en la carta. Revisa cómo se escribe o busca algo más corto.</p>
         <button class="boton boton--contorno-oscuro" type="button" data-ver-toda>Ver toda la carta</button>
       </div>
@@ -288,7 +290,7 @@
   <!-- En la mesa esta barra lleva dos botones y siempre está a la vista (css/mesa.css) -->
   <div class="barra-mesa" data-barra-mesa>
     <button class="barra-mesa__llamar" type="button" aria-haspopup="dialog" data-abrir-llamada hidden>
-      <svg class="barra-mesa__campana" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5v3.5H5.5V12A6.5 6.5 0 0 1 12 5.5z"/><path d="M3.5 18.5h17M12 5.5V3M10 3h4"/></svg>
+      <img class="barra-mesa__campana" src="assets/img/pinturas/timbre.webp" alt="" width="60" height="57" loading="lazy">
       <span data-texto-llamada>Llamar al mesero</span>
     </button>
     <button class="barra-pedido" type="button" data-barra-pedido hidden>
@@ -304,7 +306,7 @@
     </a>
   </aside>
 
-  <!-- Hoja del platillo: foto (si hay), tamaño, nota para la cocina y cantidad.
+  <!-- Hoja del platillo: su foto (o la pintura de su sección), tamaño, nota para la cocina y cantidad.
        Es un <dialog>: el navegador ya se encarga de Escape, de que Tab no se
        salga y de apagar lo de atrás. En celular sube desde abajo y se cierra
        jalándola (hoja.js); en computadora es una ventana al centro. -->
@@ -384,6 +386,7 @@
       </header>
 
       <div class="pedido__vacio" data-pedido-vacio hidden>
+        <img src="assets/img/pinturas/platos.webp" alt="" width="132" height="112" loading="lazy">
         <p data-texto-vacio>Aún no agregas platillos.</p>
         <button class="boton boton--coral" type="button" data-ver-carta>Ver la carta</button>
       </div>

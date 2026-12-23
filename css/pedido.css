@@ -1,110 +1,10 @@
 /* ==========================================================================
    pedido.css — Pedir desde la carta
    --------------------------------------------------------------------------
-   El botón "+" de cada platillo, la barra de abajo y la ventana "Tu pedido".
+   La barra de abajo y la ventana "Tu pedido".
    La ventana en sí (.dialogo) viene de components.css, igual que en el panel;
    la hoja del platillo y cómo suben las hojas en celular están en carta.css.
    ========================================================================== */
-
-/* ---------- Botón "+" ---------- */
-
-.renglon__agregar {
-  position: relative;
-  flex-shrink: 0;
-  align-self: center;          /* el renglón alinea por la línea de texto; el botón va al centro */
-  display: grid;
-  place-items: center;
-  width: 1.875rem;             /* 30px se ven… */
-  height: 1.875rem;
-  border: 1.5px solid var(--color-dorado); /* dorado sobre madera: más de 6:1 (el rojo daba 2.5:1) */
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-dorado);
-  transition:
-    background-color var(--duracion-hover) ease,
-    border-color var(--duracion-hover) ease,
-    color var(--duracion-hover) ease,
-    transform var(--duracion-presion) var(--ease-out);
-}
-
-/* …pero se tocan 44px: un borde invisible agranda el área para el dedo */
-.renglon__agregar::before {
-  content: "";
-  position: absolute;
-  inset: -0.4375rem;
-  border-radius: 50%;
-}
-
-.renglon__agregar:active {
-  transform: scale(0.97);
-}
-
-/* Los dos íconos ocupan la misma celda (grid-area 1/1) y se cruzan */
-.renglon__icono {
-  grid-area: 1 / 1;
-  width: 1.125rem;
-  height: 1.125rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition:
-    transform 220ms var(--ease-out),
-    opacity 150ms ease;
-}
-
-.renglon__icono--listo {
-  opacity: 0;
-  transform: scale(0.4) rotate(-20deg);
-}
-
-/* Recién agregado: dorado y con palomita (se quita sola al segundo) */
-.renglon__agregar--hecho {
-  border-color: var(--color-dorado);
-  background: var(--color-dorado);
-  color: var(--color-tinta);
-}
-
-.renglon__agregar--hecho .renglon__icono--mas   { opacity: 0; transform: scale(0.4) rotate(90deg); }
-.renglon__agregar--hecho .renglon__icono--listo { opacity: 1; transform: none; }
-
-/* Los encabezados Chico / Mediano / Grande se recorren lo que mide el "+"
-   (1.875rem + el hueco de 0.625rem) para seguir encima de su precio */
-.categoria__tamanos {
-  padding-right: 2.5rem;
-}
-
-/* Nombre a la izquierda; precios + "+" a la derecha. Si el nombre necesita
-   menos de 7rem de espacio, los precios bajan a otro renglón (flex-wrap)
-   y se quedan a la derecha (margin-left: auto), bajo CHICO / MEDIANO / GRANDE. */
-.renglon {
-  flex-wrap: wrap;
-  row-gap: var(--espacio-1);
-}
-
-.renglon__texto {
-  flex: 1 1 7rem;
-}
-
-.renglon__precios {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  margin-left: auto;
-}
-
-/* En pantallas muy angostas (320px) todo se acerca un poco para que
-   tres precios y el "+" quepan en un renglón */
-@media (max-width: 22rem) {
-  .categoria { padding-inline: 1.125rem; }
-  .renglon__precios,
-  .categoria__tamanos { gap: 0.5rem; }
-  .renglon__precio,
-  .categoria__tamanos span { min-width: 3.125rem; width: 3.125rem; }
-  .categoria__tamanos { padding-right: 2.375rem; }
-}
-
 
 /* ---------- Opciones y cantidad ---------- */
 
@@ -466,10 +366,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  /* Al pasar el mouse se rellena de dorado y el "+" da un cuarto de vuelta */
-  .renglon__agregar:hover { background: var(--color-dorado); color: var(--color-tinta); }
-  .renglon__agregar:hover .renglon__icono--mas { transform: rotate(90deg); }
-  .renglon__agregar--hecho:hover { border-color: var(--color-dorado); background: var(--color-dorado); color: var(--color-tinta); }
   .cantidad__boton:hover  { background: rgb(255 251 245 / 0.1); }
   .opcion:hover    { border-color: rgb(255 251 245 / 0.4); }
   .opcion:has(:checked):hover { border-color: var(--color-dorado); }
@@ -479,12 +375,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Solo se cruzan con un fundido: nada gira ni se encoge */
-  .renglon__icono,
-  .renglon__icono--listo,
-  .renglon__agregar--hecho .renglon__icono--mas,
-  .renglon__agregar:hover .renglon__icono--mas { transform: none; }
-  .renglon__agregar:active,
   .cantidad__boton:active,
   .barra-pedido:active,
   .pedido__cerrar:active { transform: none; }

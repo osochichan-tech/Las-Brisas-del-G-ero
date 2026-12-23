@@ -34,6 +34,14 @@ export function opcionesDe(platillo, categoria) {
   return null;
 }
 
+/** Las opciones que se entienden solas: ["A la diabla", "A las brisas"]. La carta las escribe
+ *  una por renglón y las junta con una llave, como la impresa. Si al partirlas quedarían
+ *  cojas ("Calamar", de "Tostada de calamar o camarón"), regresa [] y se dejan como están. */
+export function opcionesEnLlave(platillo, categoria) {
+  const opciones = opcionesDe(platillo, categoria)?.opciones ?? [];
+  return opciones.every(({ texto, nombre }) => texto === nombre) ? opciones.map(({ texto }) => texto) : [];
+}
+
 function separarNombre(nombre, categoria) {
   const partes = nombre.split(SEPARADOR);
   const comun = loQueComparten(partes);

@@ -18,6 +18,7 @@ import {
 } from "./pedido.js";
 import { crear } from "./crear.js";
 import { fotoDe } from "./fotos.js";
+import { pinturaParaHoja } from "./pinturas.js";
 import { opcionesDe } from "./opciones.js";
 import { jalarParaCerrar } from "./hoja.js";
 import { mesa, almacen, alAbrirPedido, yaPidio, enviarComanda, ocupar, desocupar } from "./mesa-vista.js";
@@ -110,8 +111,9 @@ function anunciar(texto) {
 
 /** Abre la hoja de un platillo.
  *  origen: el botón que la abrió (al cerrar, el foco regresa ahí)
- *  mas:    el "+" de ese platillo, que se vuelve "✓" al agregarlo */
-export function verPlatillo(platillo, categoria, { origen, mas }) {
+ *  mas:    el "+" de ese platillo, que se vuelve "✓" al agregarlo
+ *  opcion: la preparación que tocaron ("A la mantequilla"), si tocaron una */
+export function verPlatillo(platillo, categoria, { origen, mas, opcion = null }) {
   enHoja = { platillo, categoria, origen, mas, cantidad: 1 };
   formaHoja.reset();   // sin la nota ni el tamaño del platillo anterior
   mensajeHoja.textContent = "";
@@ -120,8 +122,8 @@ export function verPlatillo(platillo, categoria, { origen, mas }) {
   tituloHoja.textContent = aEscoger?.titulo ?? platillo.nombre;
   contextoHoja.textContent = [categoria.nombre, platillo.detalle, categoria.nota]
     .filter((texto) => texto && texto !== tituloHoja.textContent).join(". ");
-  dibujarFoto(fotoDe(platillo, categoria));
-  dibujarOpciones(aEscoger?.opciones ?? []);
+  dibujarRetrato(platillo, categoria);
+  dibujarOpciones(aEscoger?.opciones ?? [], opcion);
   dibujarTamanos(platillo, categoria);
   actualizarTotal();
 
@@ -131,11 +133,19 @@ export function verPlatillo(platillo, categoria, { origen, mas }) {
   tituloHoja.focus();
 }
 
+// Arriba de la hoja va la foto del platillo. Si todavía no tiene, una pintura:
+// nunca la foto de otro. Las <img> son nuevas cada vez: si solo cambiáramos
+// el src, se vería el platillo anterior mientras carga el nuevo.
+function dibujarRetrato(platillo, categoria) {
+  const foto = fotoDe(platillo, categoria);
+  const pintura = foto ? null : pinturaParaHoja(platillo, categoria);
+  fotoHoja.hidden = !foto && !pintura;
+  fotoHoja.classList.toggle("hoja__foto--pintura", Boolean(pintura));
+  if (foto) dibujarFoto(foto);
+  if (pintura) fotoHoja.replaceChildren(pintura);
+}
+
 function dibujarFoto(foto) {
-  fotoHoja.hidden = !foto;
-  if (!foto) return;
-  // Una <img> nueva cada vez: si solo cambiáramos el src, se vería
-  // el platillo anterior mientras carga el nuevo
   const imagen = crear("img");
   imagen.sizes = "(min-width: 48rem) 480px, 100vw";
   imagen.srcset = foto.srcset;
@@ -146,10 +156,15 @@ function dibujarFoto(foto) {
 }
 
 // "A la diabla", "A las brisas"... Ninguna viene elegida: si pusiéramos la primera,
-// alguien con prisa se llevaría algo picoso sin querer.
-function dibujarOpciones(opciones) {
+// alguien con prisa se llevaría algo picoso sin querer. Solo viene elegida la que la
+// persona tocó en la carta.
+function dibujarOpciones(opciones, elegida) {
   grupoOpcion.hidden = opciones.length === 0;
-  opcionesPlatillo.replaceChildren(...opciones.map(({ texto }) => crearRadio("opcion", texto, texto)));
+  opcionesPlatillo.replaceChildren(...opciones.map(({ texto }) => {
+    const opcion = crearRadio("opcion", texto, texto);
+    opcion.querySelector("input").checked = texto === elegida;
+    return opcion;
+  }));
 }
 
 // "Chico $105", "Mediano $135"... Aquí sí va elegido el primero: el precio está a la vista

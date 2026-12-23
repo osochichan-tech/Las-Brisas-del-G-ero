@@ -43,7 +43,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
 - **0 errores** con [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.2 AA) en el inicio, la carta y el modo mesa, también con sus ventanas abiertas.
-- **Contraste medido sobre la foto y la madera**, que axe no puede revisar: todo el texto pasa 4.5:1 (o 3:1 en títulos grandes), y los botones "+" de la carta pasan 3:1 (por eso son dorados y no rojos).
+- **Contraste medido sobre la foto y la madera**, que axe no puede revisar: todo el texto pasa 4.5:1 (o 3:1 en títulos grandes), y los botones "+" de la carta pasan 3:1.
 - **Navegable solo con teclado**: enlace "Saltar al contenido", anillo de foco dorado de 3 px y orden lógico.
 - Botones y enlaces de al menos **44 px** de alto para tocar con el dedo.
 - Filtros con `aria-pressed` y resumen con `aria-live`: el lector de pantalla anuncia el cambio.
@@ -74,8 +74,9 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── mural.css       Portada: la pintura por capas
 │   ├── torre.css       La torre de mariscos que se arma al bajar
 │   ├── carta.css       Portada de la carta, buscador, filtros y hoja del platillo
+│   ├── renglones.css   Las secciones de la carta: cintas, pinturas, llaves, precios y botón "+"
 │   ├── mesa.css        Pedir desde la mesa: letrero, comanda y sello
-│   ├── pedido.css      Botón "+", barra y ventanas del pedido
+│   ├── pedido.css      Barra y ventanas del pedido
 │   ├── dinamica.css    Efectos: entradas, cinta de palabras, WhatsApp flotante
 │   ├── servir.css      "Lo más destacado": el plato llega servido
 │   ├── asistente.css   Burbuja y plática de "Pregúntale al Güero"
@@ -92,6 +93,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── buscar.js           Reglas del buscador: acentos, plurales y varias palabras
 │   ├── opciones.js         Platillos que dan a escoger ("a la diabla o a las brisas")
 │   ├── fotos.js            Qué platillos tienen foto
+│   ├── pinturas.js         La pintura de cada sección de la carta
 │   ├── hoja.js             Cerrar una ventana jalándola hacia abajo (celular)
 │   ├── crear.js            Crea un elemento de la página en un renglón
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
@@ -115,6 +117,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 └── assets/
     ├── fonts/          Fuentes descargadas (no dependen de Google)
     └── img/            Logo y fotos (mural/: la portada; torre/: los 60 cuadros;
+                        pinturas/: una por sección de la carta;
                         servir-*.webp: platos servidos, fondo transparente)
 ```
 
@@ -271,6 +274,13 @@ restaurante**, que es su identidad real:
   óleo, en 9 recortes. Al bajar, cada uno se mueve a su velocidad: el pez se clava, el sol se mete y la
   ola del frente tapa la pantalla. Pesa 311 KB en computadora y 120 KB en celular.
 - **La torre se arma al bajar** (`torre.css` y `secuencia.js`): se explica abajo.
+- **La carta copia a la impresa** (`renglones.css`): la cinta azul con su cola delgada, la llave `}` que
+  junta varias preparaciones con un solo precio, los tamaños en columnas y el logo enorme, casi
+  transparente, detrás de las letras.
+- **Cada sección lleva su pintura** (`pinturas.js`): 26 óleos hechos con IA, del mismo estilo que la
+  portada, en `assets/img/pinturas/` (de 6 a 26 KB cada uno; se bajan hasta que están por verse). Son
+  adornos, no fotos: en la hoja de un platillo solo salen si son de lo mismo. Unos ostiones arriba de
+  "Empanada de camarón" confundirían, así que ahí va una pila de platos.
 - Las reseñas: una grande y dos chicas, sin cajas.
 - "Lo más destacado": el plato se sirve sobre una mesa de madera (`assets/img/mesa.webp`).
 - `pruebas/diseno.js` revisa las 10 señales en las dos páginas, en computadora y en celular.
@@ -439,6 +449,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/buscar-logica.mjs` | Las reglas del buscador: acentos, plurales y varias palabras (sin navegador) |
 | `node pruebas/carta-buscar.js` | El buscador y los filtros, como los ve y los toca la gente |
 | `node pruebas/opciones-logica.mjs` | Los platillos que dan a escoger (sin navegador) |
+| `node pruebas/carta-secciones.js` | Las secciones: que ninguna pintura tape letras, la llave, los precios bajo su tamaño y que nada brinque al cargar |
 | `node pruebas/carta-platillo.js` | La hoja del platillo: verlo, escoger, agregar y cerrarla jalándola |
 | `node pruebas/mesa-logica.mjs` | Las decisiones del modo mesa: leer el QR, folios y errores (sin navegador) |
 | `node pruebas/carta-mesa.js` | Pedir desde la mesa: mandar, seguir el sello, llamar al mesero y pedir la cuenta (con un restaurante de mentira) |

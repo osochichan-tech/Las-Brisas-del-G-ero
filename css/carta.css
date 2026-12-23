@@ -174,9 +174,16 @@
   transition: clip-path 280ms var(--ease-in-out);
 }
 
-/* En computadora caben en dos renglones: mejor verlos todos que deslizar */
-@media (min-width: 64rem) {
-  .filtros__lista { flex-wrap: wrap; overflow-x: visible; }
+/* En computadora caben en dos renglones: mejor verlos todos que deslizar. Los
+   filtros llegan junto con la carta: el min-height les aparta su lugar desde el
+   principio, para que al aparecer no empujen lo de abajo. En tabletas acostadas
+   serían tres renglones: ahí se siguen deslizando. */
+@media (min-width: 72rem) {
+  .filtros__lista {
+    flex-wrap: wrap;
+    min-height: calc(2 * 2.75rem + 2 * var(--espacio-3));
+    overflow-x: visible;
+  }
   .filtros__cinta { flex-wrap: wrap; width: 100%; }
 }
 
@@ -286,14 +293,6 @@
   .buscador__entrada:placeholder-shown + .buscador__cerrar { visibility: hidden; }
 }
 
-/* Lo encontrado: subrayado dorado. No depende solo del color */
-.renglon mark {
-  background: none;
-  color: inherit;
-  text-decoration: underline 2px var(--color-dorado);
-  text-underline-offset: 3px;
-}
-
 .carta__vacia {
   display: grid;
   justify-items: start;
@@ -304,54 +303,7 @@
 }
 
 .carta__vacia strong { color: var(--color-crema); }
-
-
-
-/* ---------- Un renglón que se abre ----------
-   El nombre es un botón; su ::after invisible se estira sobre todo el texto
-   para que se pueda tocar el renglón completo, no solo las letras. */
-
-.renglon__texto { position: relative; }
-
-.renglon__abrir {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  transition: color var(--duracion-hover) ease;
-}
-
-.renglon__abrir::after {
-  content: "";
-  position: absolute;
-  inset: -0.5625rem 0;       /* lo mismo que mide el relleno del renglón */
-}
-
-.renglon__abrir:active { color: var(--color-dorado); }
-
-/* Con foto: la miniatura a la izquierda y el texto centrado a su lado */
-.renglon__texto:has(.renglon__mini) {
-  display: grid;
-  align-content: center;
-  min-height: 3rem;
-  padding-left: 3.75rem;
-}
-
-.renglon__mini {
-  position: absolute;
-  top: calc(50% - 1.5rem);
-  left: 0;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--radio-chico);
-  object-fit: cover;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .renglon__abrir:hover { color: var(--color-dorado); }
-}
+.carta__vacia img { filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.5)); }
 
 
 /* ---------- Hojas (celular) ----------
@@ -424,6 +376,24 @@
   height: 100%;
   object-fit: contain;
   object-position: var(--lado) bottom;   /* fotos.js dice por qué lado entran los brazos */
+}
+
+/* Sin foto: una pintura al centro del sol. Los pescados y platos caben completos;
+   las copas y botellas, que son altas, salen de la orilla de abajo. Con
+   margin: auto lo que no cabe se corta siempre por abajo, nunca por arriba. */
+.hoja__foto--pintura {
+  display: flex;
+  height: min(26svh, 11rem);
+  padding-top: 0.75rem;      /* lugar para el asa de la hoja */
+}
+
+.hoja__foto--pintura img {
+  width: min(64%, 17rem);
+  height: auto;
+  max-height: 118%;
+  margin: auto;
+  object-position: 50% 0;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.5));
 }
 
 .hoja__credito {
@@ -554,7 +524,7 @@
     width: 42%;
     height: auto;
   }
-  .hoja__foto img { object-fit: cover; object-position: 35% bottom; }
+  .hoja__foto:not(.hoja__foto--pintura) img { object-fit: cover; object-position: 35% bottom; }
   .hoja__foto:not([hidden]) + .hoja__titulo { padding-right: 3.75rem; }
   .hoja:has(.hoja__foto:not([hidden])) .hoja__asa { left: calc(71% - 1.25rem); }
 }

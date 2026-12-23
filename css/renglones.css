@@ -1,0 +1,393 @@
+/* ==========================================================================
+   renglones.css — Las secciones de la carta y sus platillos
+   --------------------------------------------------------------------------
+   Todo sale de la carta impresa del restaurante:
+     - la cinta azul con su cola delgada hasta la orilla,
+     - la llave } que junta varias preparaciones con un solo precio,
+     - los tamaños en columnas, con cada precio debajo del suyo,
+     - y el logo enorme, casi transparente, detrás de las letras.
+   Lo nuevo es la pintura de cada sección (js/pinturas.js).
+
+   El dorado es solo para los precios: es lo que más se busca con la vista.
+   ========================================================================== */
+
+
+/* ---------- El logo de fondo ----------
+   Se queda quieto a media pantalla mientras la carta pasa por encima
+   (position: sticky). Mide lo mismo que se regresa con el margen negativo:
+   así no ocupa lugar. */
+
+.carta { position: relative; isolation: isolate; }
+
+.carta::before {
+  --alto: min(56rem, 74vh);
+  content: "";
+  position: sticky;
+  z-index: -1;
+  top: calc(var(--alto-encabezado, 0px) + var(--alto-filtros, 4.5rem) + 2vh);
+  display: block;
+  height: var(--alto);
+  margin: 0 calc(-1 * var(--margen-lateral)) calc(-1 * var(--alto));   /* de orilla a orilla */
+  background: url("../assets/img/logo-brisas.webp") 50% 50% / auto 78% no-repeat;
+  opacity: 0.1;              /* más fuerte, los precios que caen sobre sus letras ya no pasan 4.5:1 */
+}
+
+
+/* ---------- Una sección ---------- */
+
+/* columns: el navegador acomoda las secciones en tantas columnas de 320px o más
+   como quepan (1 en celular, 2 en tableta, 3 en computadora), sin huecos */
+.carta__categorias {
+  columns: 20rem;
+  column-gap: var(--espacio-7);
+}
+
+/* Mientras llega la carta se aparta una pantalla de alto: lo de abajo no brinca */
+.carta__categorias[aria-busy="true"] { min-height: 100vh; }
+
+.categoria {
+  position: relative;
+  break-inside: avoid;       /* una sección nunca se parte entre dos columnas */
+  padding-bottom: var(--espacio-6);
+  scroll-margin-top: calc(var(--alto-encabezado, 0px) + var(--alto-filtros, 4.5rem));
+}
+
+.categoria__encabezado {
+  position: relative;
+  min-height: 7rem;          /* lo que mide la pintura más alta: ninguna tapa el primer precio */
+  padding-top: 2.5rem;
+  margin-bottom: var(--espacio-1);
+}
+
+/* La cinta: un bloque con el nombre y una cola que sigue por arriba */
+.categoria__cinta {
+  display: flex;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.4));
+}
+
+.categoria__cinta .cinta-titulo {
+  max-width: 72%;            /* un nombre largo se parte en dos renglones y deja lugar a la pintura */
+  padding: 0.4em 2em 0.4em 0.8em;
+  font-size: 1.375rem;
+  text-wrap: balance;
+  clip-path: polygon(0 0, 100% 0, 100% 38%, calc(100% - 1.15em) 100%, 0 100%);
+}
+
+.categoria__cinta::after {
+  content: "";
+  flex: 1;
+  margin-left: -1px;
+  background: var(--color-azul-cinta);
+  clip-path: inset(0 0 62% 0);
+}
+
+.categoria__pintura {
+  position: absolute;
+  right: 0.25rem;
+  top: 3.375rem;             /* un poco arriba del centro de la cinta */
+  transform: translateY(-50%);
+  max-width: none;
+  filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.5));
+}
+
+.categoria__nota {
+  margin-top: var(--espacio-3);
+  font-size: var(--texto-chico);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-crema-suave);
+}
+
+
+/* ---------- Un platillo ----------
+   Nombre a la izquierda; precios y "+" a la derecha, siempre en la misma línea. */
+
+.categoria__platillos {
+  padding: 0;
+  list-style: none;
+}
+
+.renglon {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--espacio-3);
+  min-height: 2.75rem;       /* 44px: el tamaño de un dedo */
+  padding-block: 0.5rem;
+}
+
+.renglon__texto {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;              /* deja que el texto largo se parta en vez de empujar los precios */
+}
+
+.renglon__nombre {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* El nombre es un botón; su ::after invisible se estira sobre todo el texto
+   para que se pueda tocar el renglón completo, no solo las letras. */
+.renglon__abrir {
+  padding: 0;
+  text-align: left;
+  transition: color var(--duracion-hover) ease;
+}
+
+.renglon__abrir::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem 0;          /* lo mismo que mide el relleno del renglón */
+}
+
+.renglon__abrir:active { color: var(--color-dorado); }
+
+.renglon__detalle {
+  padding-top: 2px;
+  font-size: var(--texto-chico);
+  line-height: 1.4;
+  color: var(--color-arena);
+}
+
+.renglon__precios {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+}
+
+.renglon__precio {
+  min-width: 3.125rem;
+  text-align: right;
+  font-family: var(--fuente-titulos);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-dorado);
+}
+
+/* Lo encontrado al buscar: subrayado dorado. No depende solo del color */
+.renglon mark {
+  background: none;
+  color: inherit;
+  text-decoration: underline 2px var(--color-dorado);
+  text-underline-offset: 3px;
+}
+
+
+/* ---------- Varios tamaños ----------
+   Chico, mediano y grande en columnas del mismo ancho. El encabezado se
+   recorre lo que mide el "+" con su hueco. */
+
+.categoria--tamanos .renglon { column-gap: var(--espacio-1); }
+
+.categoria--tamanos .renglon__precio,
+.categoria__tamanos span {
+  flex: none;
+  width: 3.5rem;
+  text-align: center;
+}
+
+/* La botella de agua tiene un solo precio: va en la primera columna y las
+   que faltan se dejan en blanco (--faltan la pone carta.js) */
+.categoria--tamanos .renglon__agregar {
+  margin-left: calc(var(--faltan, 0) * 3.5rem + var(--espacio-2));
+}
+
+.categoria__tamanos {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 2.25rem;
+  font-size: var(--texto-etiqueta);
+  font-weight: 500;
+  color: var(--color-crema-suave);
+}
+
+
+/* ---------- La llave ---------- */
+
+.renglon--llave { align-items: center; }
+
+/* Cada preparación es su propio botón, del alto de un renglón cómodo */
+.renglon--llave .renglon__nombre {
+  position: relative;
+  padding-block: 0.3125rem;
+}
+
+.renglon--llave .renglon__abrir::after { inset: 0; }
+
+.renglon__llave {
+  flex: none;
+  align-self: stretch;
+  width: 0.875rem;
+  height: auto;
+  contain: size;             /* se estira a lo que mida el renglón, sin empujarlo */
+  margin-block: 0.25rem;
+  fill: none;
+  stroke: var(--color-arena);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.renglon--llave .renglon__precios { align-items: center; }
+
+
+/* ---------- Un platillo con foto ----------
+   La foto de verdad de su cocina, sobre el sol del logo. El corte en diagonal
+   es el mismo de las cintas. */
+
+.renglon--foto {
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 11rem;
+  margin-block: var(--espacio-5) var(--espacio-4);
+  padding: var(--espacio-4);
+  border-radius: var(--radio-tarjeta);
+  background: var(--color-noche);
+}
+
+.renglon__foto {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.renglon__foto::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 max(36%, 7.25rem);
+  border-radius: 0 var(--radio-tarjeta) var(--radio-tarjeta) 0;
+  background: url("../assets/img/mural/rayos-1000.webp") 60% 50% / 26rem;
+  clip-path: polygon(3rem 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.renglon__foto img {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: min(64%, 100% - 8.25rem, 17rem);   /* en celular le deja 8.25rem a las letras */
+  max-width: none;
+}
+
+/* fotos.js dice cuál le toca a cada una */
+.renglon__foto--asomada img {
+  height: calc(100% + 1.5rem);
+  border-radius: 0 0 var(--radio-tarjeta) 0;
+  object-fit: contain;
+  object-position: right bottom;
+}
+
+.renglon__foto--llena img {
+  height: 100%;
+  border-radius: 0 var(--radio-tarjeta) var(--radio-tarjeta) 0;
+  object-fit: cover;
+  object-position: 0 50%;              /* lo que no quepa se corta en la orilla de la tarjeta */
+}
+
+.renglon--foto .renglon__texto { max-width: max(7.25rem, 41% - 0.75rem); flex: none; }
+
+.renglon--foto .renglon__nombre {
+  font-family: var(--fuente-titulos);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.renglon--foto .renglon__detalle { padding-top: var(--espacio-2); color: var(--color-crema-suave); }
+.renglon--foto .renglon__precios { align-items: center; }
+.renglon--foto .renglon__precio { min-width: 0; font-size: 1.375rem; }
+
+
+/* ---------- Botón "+" ----------
+   Discreto: son 150 en la carta y el que manda es el precio. */
+
+.renglon__agregar {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;              /* 28px se ven… */
+  height: 1.75rem;
+  margin-left: var(--espacio-3);
+  border: 1.5px solid rgb(255 251 245 / 0.42);
+  border-radius: 50%;
+  color: var(--color-crema);
+  transition:
+    background-color var(--duracion-hover) ease,
+    border-color var(--duracion-hover) ease,
+    color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+/* …pero se tocan 44px: un borde invisible agranda el área para el dedo */
+.renglon__agregar::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+  border-radius: 50%;
+}
+
+.renglon__agregar:active { transform: scale(0.97); }
+
+/* Los dos íconos ocupan la misma celda (grid-area 1/1) y se cruzan */
+.renglon__icono {
+  grid-area: 1 / 1;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 150ms ease;
+}
+
+.renglon__icono--listo {
+  opacity: 0;
+  transform: scale(0.4) rotate(-20deg);
+}
+
+/* Recién agregado: dorado y con palomita (se quita sola al segundo) */
+.renglon__agregar--hecho {
+  border-color: var(--color-dorado);
+  background: var(--color-dorado);
+  color: var(--color-tinta);
+}
+
+.renglon__agregar--hecho .renglon__icono--mas   { opacity: 0; transform: scale(0.4) rotate(90deg); }
+.renglon__agregar--hecho .renglon__icono--listo { opacity: 1; transform: none; }
+
+
+/* ---------- Mouse, pantallas angostas y movimiento reducido ---------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .renglon__abrir:hover { color: var(--color-dorado); }
+  .renglon__agregar:hover { border-color: var(--color-dorado); background: var(--color-dorado); color: var(--color-tinta); }
+  .renglon__agregar:hover .renglon__icono--mas { transform: rotate(90deg); }
+}
+
+/* En celulares de 320px todo se aprieta: la cinta y su pintura se achican, y los
+   tres precios bajan al renglón de abajo */
+@media (max-width: 22rem) {
+  .categoria__cinta .cinta-titulo { font-size: 1.125rem; }
+  .categoria__pintura { max-width: 36%; height: auto; }
+  .renglon--foto .renglon__nombre { font-size: 1.125rem; }
+  .categoria--tamanos .renglon { flex-wrap: wrap; row-gap: 0; }
+  .categoria--tamanos .renglon__texto { flex-basis: 6rem; }
+  .categoria--tamanos .renglon__precios { margin-left: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Los íconos solo se cruzan con un fundido: nada gira ni se encoge */
+  .renglon__icono,
+  .renglon__icono--listo,
+  .renglon__agregar--hecho .renglon__icono--mas,
+  .renglon__agregar:hover .renglon__icono--mas,
+  .renglon__agregar:active { transform: none; }
+}
