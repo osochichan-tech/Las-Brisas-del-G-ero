@@ -18,7 +18,8 @@
 
 // Se carga como módulo (type="module"): ver la nota al inicio de main.js.
 import { cargarCarta } from "./datos-carta.js";
-import { iniciarPedido, pedirAgregar } from "./pedido-vista.js";
+import { iniciarPedido, pedirAgregar, verPlatillo } from "./pedido-vista.js";
+import { fotoDe } from "./fotos.js";
 import { filtrarCarta, palabrasDe, resaltar } from "./buscar.js";
 
 const CORTE_CINTA = 8;        // px que se inclinan las puntas de la cinta del filtro
@@ -345,9 +346,26 @@ function crearPlatillo(platillo, categoria) {
   const tamanos = categoria.tamanos || [];
   const fila = crear("li", "renglon");
 
+  // El nombre es un botón que abre la hoja del platillo. El CSS estira su área
+  // para que se pueda tocar todo el renglón, no solo las letras.
+  const nombre = crear("button", "renglon__abrir", platillo.nombre);
+  nombre.type = "button";
+  nombre.setAttribute("aria-haspopup", "dialog");
+  nombre.addEventListener("click", () => verPlatillo(platillo, categoria, { origen: nombre, mas: agregar }));
+  const renglonNombre = crear("p", "renglon__nombre");
+  renglonNombre.append(nombre);
+
   const texto = crear("div", "renglon__texto");
-  const nombre = crear("p", "renglon__nombre", platillo.nombre);
-  texto.append(nombre);
+  const foto = fotoDe(platillo, categoria);
+  if (foto) {
+    const mini = crear("img", "renglon__mini");
+    mini.src = foto.mini;
+    mini.alt = "";                         // adorno: el nombre está al lado
+    mini.width = mini.height = 48;
+    mini.loading = "lazy";
+    texto.append(mini);
+  }
+  texto.append(renglonNombre);
   if (platillo.detalle) {
     texto.append(crear("p", "renglon__detalle", platillo.detalle));
   }

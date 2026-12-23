@@ -17,7 +17,7 @@ const TELEFONO = "527712211301"; // 52 (México) + número del negocio
 const ABRE = 9;   // 9:00 am
 const CIERRA = 19; // 7:00 pm (a las 19:00 ya está cerrado)
 
-/** Identifica una línea del pedido: mismo platillo + mismo tamaño = misma línea.
+/** Identifica qué se pidió: el platillo y su tamaño (la nota se compara aparte, en agregar).
  *  Con Supabase usamos el id; el respaldo (data/carta.json) no trae ids,
  *  así que ahí usamos categoría + nombre ("Camarón" hay en 5 categorías). */
 export function claveDe(platillo, tamano, categoria) {
@@ -79,11 +79,21 @@ function cambiarLinea(pedido, clave, cambiar) {
   return { ...pedido, lineas: pedido.lineas.map((l) => (l.clave === clave ? cambiar(l) : l)) };
 }
 
-export function agregar(pedido, { clave, nombre, tamano, precio }, cantidad = 1) {
-  if (pedido.lineas.some((l) => l.clave === clave)) {
-    return cambiarLinea(pedido, clave, (l) => ({ ...l, cantidad: limitar(l.cantidad + cantidad) }));
+const notaDe = (linea) => (linea.nota ?? "").trim();
+
+// Una empanada normal y otra "sin cebolla" son dos líneas del mismo platillo. Para
+// no repetir clave, la segunda lleva un número al final: "id:12|" y "id:12||#2".
+const sinNumero = (clave) => clave.replace(/\|#\d+$/, "");
+
+/** Suma el platillo a su línea si ya está con la misma nota; si no, hace otra línea. */
+export function agregar(pedido, { clave, nombre, tamano, precio, nota = "" }, cantidad = 1) {
+  const igual = pedido.lineas.find((l) => sinNumero(l.clave) === clave && notaDe(l) === nota.trim());
+  if (igual) {
+    return cambiarLinea(pedido, igual.clave, (l) => ({ ...l, cantidad: limitar(l.cantidad + cantidad) }));
   }
-  const linea = { clave, nombre, tamano: tamano ?? null, precio, cantidad: limitar(cantidad), nota: "" };
+  let claveLibre = clave;
+  for (let n = 2; pedido.lineas.some((l) => l.clave === claveLibre); n++) claveLibre = `${clave}|#${n}`;
+  const linea = { clave: claveLibre, nombre, tamano: tamano ?? null, precio, cantidad: limitar(cantidad), nota: nota.trim() };
   return { ...pedido, lineas: [...pedido.lineas, linea] };
 }
 
@@ -129,9 +139,10 @@ export function resumenCuenta(pedido) {
 
 export function sincronizar(pedido, carta) {
   const lineas = pedido.lineas.map((linea) => {
-    const tamano = linea.clave.split("|")[1] || null;
+    const clave = sinNumero(linea.clave);
+    const tamano = clave.split("|")[1] || null;
     for (const categoria of carta.categorias) {
-      const platillo = categoria.platillos.find((p) => claveDe(p, tamano, categoria) === linea.clave);
+      const platillo = categoria.platillos.find((p) => claveDe(p, tamano, categoria) === clave);
       if (!platillo) continue;
       const indice = tamano && categoria.tamanos ? categoria.tamanos.indexOf(tamano) : 0;
       const precio = platillo.precios[indice];
@@ -182,7 +193,7 @@ export function armarMensaje(pedido) {
     if (l.noDisponible) continue;
     const tamano = l.tamano ? ` (${l.tamano})` : "";
     renglones.push(`${l.cantidad} × ${l.nombre}${tamano} — ${pesos(l.cantidad * l.precio)}`);
-    if (l.nota && l.nota.trim()) renglones.push(`   Nota: ${l.nota.trim()}`);
+    if (notaDe(l)) renglones.push(`   Nota: ${notaDe(l)}`);
   }
 
   renglones.push("", `*Subtotal: ${pesos(cuenta(pedido).subtotal)}*`);

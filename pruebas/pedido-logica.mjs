@@ -53,6 +53,25 @@ const conEntrega = { ...p, entrega: { ...p.entrega, nombre: "Ana" } };
 const vacio = vaciar(conEntrega);
 revisar(vacio.lineas.length === 0 && vacio.entrega.nombre === "Ana", "   vaciar borra platillos pero recuerda los datos de entrega");
 
+console.log("2b. Mismo platillo con otra nota");
+const SIN_CEBOLLA = { ...EMPANADA, nota: "sin cebolla" };
+const cantidades = (x) => x.lineas.map((l) => `${l.cantidad}${l.nota ? ` ${l.nota}` : ""}`).join(" + ");
+let conNotas = agregar(agregar(pedidoVacio(), EMPANADA, 2), SIN_CEBOLLA);
+revisar(cantidades(conNotas) === "2 + 1 sin cebolla", `   dos normales y una sin cebolla son dos líneas (${cantidades(conNotas)})`);
+revisar(new Set(conNotas.lineas.map((l) => l.clave)).size === 2, "   cada línea tiene su propia clave");
+conNotas = agregar(agregar(conNotas, { ...EMPANADA, nota: " sin cebolla " }), EMPANADA);
+revisar(cantidades(conNotas) === "3 + 2 sin cebolla", `   pedir más de cada una suma en la suya (${cantidades(conNotas)})`);
+// La nota también se puede escribir después, en la ventana "Tu pedido"
+const anotada = ponerNota(agregar(pedidoVacio(), EMPANADA), EMPANADA.clave, "sin cebolla");
+revisar(cantidades(agregar(anotada, EMPANADA)) === "1 sin cebolla + 1", "   otra normal no hereda la nota de la primera");
+const reusada = agregar(quitar(conNotas, EMPANADA.clave), { ...EMPANADA, nota: "extra limón" });
+revisar(new Set(reusada.lineas.map((l) => l.clave)).size === reusada.lineas.length, "   al quitar una y agregar otra, las claves no se repiten");
+const hoy = sincronizar(conNotas, { categorias: [{ platillos: [{ nombre: "Empanada de camarón", precios: [52] }] }] });
+revisar(hoy.lineas.every((l) => l.precio === 52 && !l.noDisponible), "   al ponerse al día con la carta se encuentran las dos");
+const cocteles = agregar(agregar(pedidoVacio(), COCTEL), { ...COCTEL, nota: "sin catsup" });
+const hoyC = sincronizar(cocteles, { categorias: [{ tamanos: ["Chico", "Mediano", "Grande"], platillos: [{ id: 30, nombre: "Cóctel de camarón", precios: [105, 140, 175] }] }] });
+revisar(hoyC.lineas.every((l) => l.precio === 140), "   y con tamaño toma el precio de ese tamaño en las dos");
+
 console.log("3. Guardar y cargar");
 const almacen = almacenFalso();
 guardarPedido(p, almacen);

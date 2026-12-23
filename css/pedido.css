@@ -1,8 +1,9 @@
 /* ==========================================================================
    pedido.css — Pedir desde la carta
    --------------------------------------------------------------------------
-   El botón "+" de cada platillo, la ventana de tamaño y la barra de abajo.
-   La ventana en sí (.dialogo) viene de components.css, igual que en el panel.
+   El botón "+" de cada platillo, la barra de abajo y la ventana "Tu pedido".
+   La ventana en sí (.dialogo) viene de components.css, igual que en el panel;
+   la hoja del platillo y cómo suben las hojas en celular están en carta.css.
    ========================================================================== */
 
 /* ---------- Botón "+" ---------- */
@@ -105,7 +106,7 @@
 }
 
 
-/* ---------- Ventana de tamaño ---------- */
+/* ---------- Opciones y cantidad ---------- */
 
 .opciones {
   display: grid;
@@ -148,12 +149,6 @@
   display: flex;
   align-items: center;
   gap: var(--espacio-2);
-}
-
-.cantidad__etiqueta {
-  margin-right: auto;
-  font-size: var(--texto-chico);
-  font-weight: 600;
 }
 
 .cantidad__boton {
@@ -247,40 +242,24 @@
 
 
 /* ---------- Ventana "Tu pedido" ----------
-   Celular: hoja que sube desde abajo y ocupa casi toda la pantalla.
-   Computadora (≥ 48rem): panel a la derecha que entra de lado.
-   Ambas con ease-in-out: se "deslizan", no aparecen. */
-
-.dialogo--pedido {
-  width: 100%;
-  max-width: 100%;
-  max-height: 92dvh;
-  margin: auto 0 0;            /* pegada abajo */
-  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
-  border-bottom: 0;
-  transform: translateY(100%);
-  transition-duration: 300ms;
-  transition-timing-function: var(--ease-in-out);
-}
-
-.dialogo--pedido[open] {
-  transform: none;
-  transition-duration: 300ms;
-}
-
-@starting-style {
-  .dialogo--pedido[open] { transform: translateY(100%); }
-}
+   Celular: una hoja que sube desde abajo (.hoja, en carta.css).
+   Computadora (≥ 48rem): panel a la derecha que entra de lado. */
 
 @media (min-width: 48rem) {
   .dialogo--pedido {
     width: min(30rem, 100%);
+    max-width: 100%;
     height: 100dvh;
     max-height: 100dvh;
     margin: 0 0 0 auto;        /* pegado a la derecha */
     border-radius: var(--radio-tarjeta) 0 0 var(--radio-tarjeta);
-    border-bottom: 1px solid rgb(255 251 245 / 0.12);
     transform: translateX(100%);
+    transition-duration: 240ms;
+    transition-timing-function: var(--ease-hoja);
+  }
+  .dialogo--pedido[open] {
+    transform: none;
+    transition-duration: 400ms;
   }
   @starting-style {
     .dialogo--pedido[open] { transform: translateX(100%); }
@@ -510,8 +489,7 @@
   .barra-pedido:active,
   .pedido__cerrar:active { transform: none; }
   /* La ventana del pedido solo aparece y desaparece, sin deslizarse */
-  .dialogo--pedido,
-  .dialogo--pedido[open] { transform: none; }
+  .dialogo--pedido { transform: none; }
   @starting-style {
     .dialogo--pedido[open] { transform: none; }
   }

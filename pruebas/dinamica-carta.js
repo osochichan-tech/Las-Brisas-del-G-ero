@@ -97,8 +97,8 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   revisar(await fab.count() === 1 && Boolean(await fab.getAttribute("aria-label")), "   botón flotante con nombre");
   await bajarA(p, 0);
   await p.locator(".categoria").first().getByRole("button").first().click();
-  const tamano = p.locator("[data-dialogo-tamano]");
-  if (await tamano.isVisible()) await tamano.locator("[data-confirmar-tamano], button[type='submit']").first().click();
+  const tamano = p.locator("[data-hoja-platillo]");
+  if (await tamano.isVisible()) await tamano.locator("[data-confirmar-platillo], button[type='submit']").first().click();
   await p.locator("[data-barra-pedido]").waitFor({ state: "visible" });
   await p.waitForTimeout(400);
   const fabArriba = await p.evaluate(() => document.querySelector(".whatsapp-flotante").getBoundingClientRect().bottom <= document.querySelector("[data-barra-pedido]").getBoundingClientRect().top);

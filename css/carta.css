@@ -223,10 +223,261 @@
 .carta__vacia strong { color: var(--color-crema); }
 
 
+
+/* ---------- Un renglón que se abre ----------
+   El nombre es un botón; su ::after invisible se estira sobre todo el texto
+   para que se pueda tocar el renglón completo, no solo las letras. */
+
+.renglon__texto { position: relative; }
+
+.renglon__abrir {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  transition: color var(--duracion-hover) ease;
+}
+
+.renglon__abrir::after {
+  content: "";
+  position: absolute;
+  inset: -0.5625rem 0;       /* lo mismo que mide el relleno del renglón */
+}
+
+.renglon__abrir:active { color: var(--color-dorado); }
+
+/* Con foto: la miniatura a la izquierda y el texto centrado a su lado */
+.renglon__texto:has(.renglon__mini) {
+  display: grid;
+  align-content: center;
+  min-height: 3rem;
+  padding-left: 3.75rem;
+}
+
+.renglon__mini {
+  position: absolute;
+  top: calc(50% - 1.5rem);
+  left: 0;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radio-chico);
+  object-fit: cover;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .renglon__abrir:hover { color: var(--color-dorado); }
+}
+
+
+/* ---------- Hojas (celular) ----------
+   La hoja del platillo y "Tu pedido" suben desde abajo, al alcance del pulgar.
+   Entran en 420 ms con la curva de iOS y salen en 240: quien cierra ya
+   decidió, no hay por qué hacerlo esperar. Se cierran jalándolas (hoja.js). */
+
+@media (max-width: 47.99rem) {
+  .hoja {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto 0 0;                /* pegada abajo */
+    border-width: 1px 0 0;
+    border-radius: 0.875rem 0.875rem 0 0;
+    overscroll-behavior: contain;    /* al llegar al final no se mueve la carta de atrás */
+    /* La segunda sombra es una copia de la hoja, más abajo: tapa el hueco
+       que quedaría al jalarla hacia arriba */
+    box-shadow: 0 -12px 40px rgb(0 0 0 / 0.35), 0 2rem 0 var(--color-oceano);
+    opacity: 1;
+    transform: translateY(100%);
+    transition-duration: 240ms;
+    transition-timing-function: var(--ease-hoja);
+  }
+
+  .hoja[open] {
+    transform: none;
+    transition-duration: 420ms;
+  }
+
+  @starting-style {
+    .hoja[open] { opacity: 1; transform: translateY(100%); }
+  }
+
+  .hoja.hoja--jalando { transition: none; }   /* va pegada al dedo */
+  [data-agarradera] { touch-action: none; }   /* ahí el dedo jala la hoja, no la página */
+}
+
+.hoja__asa {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: calc(50% - 1.25rem);
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: 1rem;
+  background: rgb(255 251 245 / 0.7);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);   /* se distingue también sobre la foto */
+}
+
+@media (min-width: 48rem) {
+  .hoja__asa { display: none; }      /* en computadora no se jala: es una ventana */
+}
+
+
+/* ---------- La hoja del platillo ---------- */
+
+.hoja__forma { position: relative; }
+
+/* El plato sale de la orilla, sobre los rayos de la portada (el sol del logo) */
+.hoja__foto {
+  position: relative;
+  height: min(36svh, 19rem);
+  overflow: hidden;
+  background: var(--color-noche) url("../assets/img/mural/rayos-1000.webp") 50% 50% / cover;
+}
+
+.hoja__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: var(--lado) bottom;   /* fotos.js dice por qué lado entran los brazos */
+}
+
+.hoja__credito {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 0.25rem 0.625rem 0.25rem var(--espacio-4);
+  background: rgb(42 19 11 / 0.82);
+  font-size: 0.75rem;
+  color: var(--color-crema);
+}
+
+.hoja__titulo { padding: var(--espacio-5) 3.75rem 0 var(--espacio-4); }   /* a la derecha, lugar para la ✕ */
+.hoja__foto:not([hidden]) + .hoja__titulo { padding: var(--espacio-4) var(--espacio-4) 0; }
+
+.hoja__titulo h2 {
+  font-size: clamp(1.375rem, 6vw, 1.625rem);
+  text-wrap: balance;
+}
+
+.hoja__titulo h2:focus { outline: none; }    /* recibe el foco al abrir; no necesita anillo */
+
+.hoja__cuerpo {
+  display: grid;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4);
+}
+
+/* Los tamaños, uno junto al otro. El elegido lleva la cinta azul con raya
+   dorada, como el filtro elegido: en toda la carta significa lo mismo. */
+.opciones--cintas { grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); }
+
+.opciones--cintas .opcion {
+  position: relative;
+  isolation: isolate;        /* para que el ::before quede detrás del texto y no de la hoja */
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-height: 3.75rem;
+  padding: var(--espacio-2);
+  font-weight: 600;
+}
+
+.opciones--cintas .opcion__precio {
+  margin: 0;
+  color: var(--color-dorado);
+}
+
+/* El radio de verdad ocupa todo el botón, transparente: se toca y se lee igual */
+.opciones--cintas input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opciones--cintas .opcion:has(:checked) {
+  border-color: transparent;
+  background: none;
+}
+
+.opciones--cintas .opcion:has(:checked)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1.5px;
+  background: var(--color-azul-cinta);
+  border-bottom: 3px solid var(--color-dorado);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.opciones--cintas .opcion:has(:focus-visible) {
+  outline: 3px solid var(--color-dorado);
+  outline-offset: 2px;
+}
+
+/* Cantidad y "Agregar" siempre a la vista, aunque lo de arriba se deslice */
+.hoja__pie {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4) calc(var(--espacio-4) + env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(255 251 245 / 0.1);
+  background: var(--color-oceano);
+}
+
+.hoja__agregar {
+  flex: 1 1 auto;
+  min-height: 3.25rem;
+  padding-inline: var(--espacio-3);
+  white-space: nowrap;       /* "Agregar · $215" siempre en un renglón */
+  font-variant-numeric: tabular-nums;
+}
+
+.hoja__cerrar {
+  position: absolute;
+  top: var(--espacio-3);
+  right: var(--espacio-3);
+  background: rgb(42 19 11 / 0.72);
+}
+
+@media (max-width: 22rem) {
+  .hoja__pie,
+  .hoja__pie .cantidad { gap: var(--espacio-2); }
+}
+
+/* Celular acostado: no hay altura para la foto arriba, va a la izquierda */
+@media (min-width: 36rem) and (max-height: 30rem) {
+  .hoja:has(.hoja__foto:not([hidden])) { width: min(44rem, 100%); }
+  .hoja__forma:has(.hoja__foto:not([hidden])) { padding-left: 42%; }
+  .hoja__foto {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 42%;
+    height: auto;
+  }
+  .hoja__foto img { object-fit: cover; object-position: 35% bottom; }
+  .hoja__foto:not([hidden]) + .hoja__titulo { padding-right: 3.75rem; }
+  .hoja:has(.hoja__foto:not([hidden])) .hoja__asa { left: calc(71% - 1.25rem); }
+}
+
+
 @media (prefers-reduced-motion: reduce) {
   .filtros,
   .filtros__cinta--lista,
   .buscador__campo,
   .buscador--abierto .buscador__campo { transition: none; }
   .buscador__abrir:active { transform: none; }
+
+  /* Las hojas aparecen con un fundido, sin subir */
+  .hoja { opacity: 0; transform: none; transition-timing-function: ease; }
+  .hoja[open] { opacity: 1; transition-duration: 200ms; }
+  @starting-style {
+    .hoja[open] { opacity: 0; transform: none; }
+  }
 }

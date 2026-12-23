@@ -255,37 +255,53 @@
     </a>
   </aside>
 
-  <!-- Ventana para escoger tamaño y cantidad (cócteles, aguas...) -->
-  <dialog class="dialogo" data-dialogo-tamano aria-labelledby="titulo-tamano">
-    <form class="dialogo__tarjeta">
-      <div>
-        <h2 id="titulo-tamano" data-titulo-tamano></h2>
-        <p class="dialogo__contexto" data-contexto-tamano></p>
+  <!-- Hoja del platillo: foto (si hay), tamaño, nota para la cocina y cantidad.
+       Es un <dialog>: el navegador ya se encarga de Escape, de que Tab no se
+       salga y de apagar lo de atrás. En celular sube desde abajo y se cierra
+       jalándola (hoja.js); en computadora es una ventana al centro. -->
+  <dialog class="dialogo hoja" data-hoja-platillo aria-labelledby="titulo-platillo">
+    <form class="hoja__forma">
+      <div class="hoja__cabeza" data-agarradera>
+        <span class="hoja__asa" aria-hidden="true"></span>
+        <figure class="hoja__foto" data-foto-platillo hidden></figure>
+        <div class="hoja__titulo">
+          <h2 id="titulo-platillo" tabindex="-1" data-titulo-platillo></h2>
+          <p class="dialogo__contexto" data-contexto-platillo></p>
+        </div>
       </div>
 
-      <fieldset class="dialogo__precios">
-        <legend>Tamaño</legend>
-        <div class="opciones" data-opciones-tamano></div>
-      </fieldset>
-
-      <div class="cantidad" role="group" aria-labelledby="etiqueta-cantidad">
-        <span class="cantidad__etiqueta" id="etiqueta-cantidad">Cantidad</span>
-        <button class="cantidad__boton" type="button" data-menos aria-label="Menos uno"><span aria-hidden="true">−</span></button>
-        <output class="cantidad__numero" data-cantidad aria-live="polite">1</output>
-        <button class="cantidad__boton" type="button" data-mas aria-label="Uno más"><span aria-hidden="true">+</span></button>
+      <div class="hoja__cuerpo">
+        <fieldset class="dialogo__precios" data-grupo-tamano>
+          <legend>Tamaño</legend>
+          <div class="opciones opciones--cintas" data-opciones-tamano></div>
+        </fieldset>
+        <div class="dialogo__campo">
+          <label for="nota-platillo">Nota para la cocina <span class="dialogo__opcional">(opcional)</span></label>
+          <input class="dialogo__entrada" id="nota-platillo" name="nota" maxlength="140" autocomplete="off" placeholder="Sin cebolla, con aguacate…">
+        </div>
       </div>
 
-      <div class="dialogo__botones">
-        <button class="boton-texto" type="button" data-cancelar>Cancelar</button>
-        <button class="boton boton--coral" type="submit" data-confirmar-tamano>Agregar</button>
+      <div class="hoja__pie">
+        <div class="cantidad" role="group" aria-label="Cantidad">
+          <button class="cantidad__boton" type="button" data-menos aria-label="Menos uno"><span aria-hidden="true">−</span></button>
+          <output class="cantidad__numero" data-cantidad aria-live="polite">1</output>
+          <button class="cantidad__boton" type="button" data-mas aria-label="Uno más"><span aria-hidden="true">+</span></button>
+        </div>
+        <button class="boton boton--coral hoja__agregar" type="submit" data-confirmar-platillo>Agregar</button>
       </div>
+
+      <button class="pedido__cerrar hoja__cerrar" type="button" data-cerrar-platillo aria-label="Cerrar">
+        <span aria-hidden="true">✕</span>
+      </button>
     </form>
   </dialog>
+
   <!-- Ventana "Tu pedido": revisar platillos, datos de entrega y enviar.
        En celular sube desde abajo; en computadora es un panel a la derecha. -->
-  <dialog class="dialogo dialogo--pedido" data-dialogo-pedido aria-labelledby="titulo-pedido">
+  <dialog class="dialogo dialogo--pedido hoja" data-dialogo-pedido aria-labelledby="titulo-pedido">
     <div class="pedido">
-      <header class="pedido__cabeza">
+      <header class="pedido__cabeza" data-agarradera>
+        <span class="hoja__asa" aria-hidden="true"></span>
         <h2 id="titulo-pedido" tabindex="-1">Tu pedido</h2>
         <button class="pedido__cerrar" type="button" data-cerrar-pedido aria-label="Cerrar">
           <span aria-hidden="true">✕</span>
