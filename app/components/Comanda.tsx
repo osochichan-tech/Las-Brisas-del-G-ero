@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { enPartes, pesos, type LineaComanda } from "../helpers/comanda";
 import type { Comanda as Datos } from "../helpers/tablero";
+import { pinturaDe } from "../helpers/pinturas";
 import { Papel } from "./Papel";
+import { Pintura } from "./Pintura";
 import { Sello } from "./Sello";
 import styles from "./Comanda.module.css";
 
@@ -18,6 +20,7 @@ type Props = {
   comanda: Pick<Datos, "id" | "estado" | "lineas" | "total">;
   hora: ReactNode;
   precios?: boolean; // en la cocina no hacen falta
+  pinturas?: boolean; // en la cocina sí: de lejos se distingue un pulpo de un camarón
   sello?: boolean;
   cantidades?: number[] | null; // al corregir: las que lleva cada renglón
   alCambiar?: (renglon: number, cantidad: number) => void;
@@ -25,22 +28,23 @@ type Props = {
   children?: ReactNode; // los botones
 };
 
-/** La comanda en papel, igual a la que ve el cliente en su teléfono. */
-export function Comanda({ titulo, comanda, hora, precios, sello, cantidades, alCambiar, className = "", children }: Props) {
+/** La hoja del block: folio en rojo, rayas azules y su margen. */
+export function Comanda({ titulo, comanda, hora, precios, pinturas, sello, cantidades, alCambiar, className = "", children }: Props) {
   const { id, estado, lineas, total } = comanda;
   return (
-    <Papel className={className} aria-label={`${titulo}, comanda ${id}`}>
+    <Papel className={`${styles.comanda} ${className}`} aria-label={`${titulo}, comanda ${id}`}>
       <header className={styles.cabeza}>
         <h3 className={styles.titulo}>{titulo}</h3>
-        <span className={styles.folio}>N.º {id}</span>
+        <span className={styles.folio}>N.º {String(id).padStart(4, "0")}</span>
         <div className={styles.hora}>{hora}</div>
       </header>
 
       <ul className={styles.lineas}>
         {lineas.map((linea, i) => (
-          <li key={i} className={styles.linea} data-corrigiendo={Boolean(cantidades)} data-quitado={cantidades?.[i] === 0}>
-            {!cantidades && <span className={styles.cantidad}>{linea.qty}</span>}
+          <li key={i} className={styles.linea} data-quitado={cantidades?.[i] === 0}>
+            <span className={styles.cantidad}>{cantidades?.[i] ?? linea.qty}</span>
             <Platillo {...linea} />
+            {pinturas && <Pintura de={pinturaDe(linea.name)} className={styles.pintura} />}
             {cantidades ? (
               <Cantidad de={linea.name} cantidad={cantidades[i]} alCambiar={(n) => alCambiar?.(i, n)} />
             ) : (
@@ -81,8 +85,8 @@ function Cantidad({ de, cantidad, alCambiar }: { de: string; cantidad: number; a
   return (
     <span className={styles.contador} role="group" aria-label={`Cantidad de ${de}`}>
       <button type="button" aria-label="Uno menos" aria-disabled={cantidad === 0} onClick={() => alCambiar(Math.max(0, cantidad - 1))}>−</button>
-      <output aria-live="polite">{cantidad}</output>
       <button type="button" aria-label="Uno más" aria-disabled={cantidad === 50} onClick={() => alCambiar(Math.min(50, cantidad + 1))}>+</button>
+      <output className="oculto" aria-live="polite">{cantidad}</output>
     </span>
   );
 }

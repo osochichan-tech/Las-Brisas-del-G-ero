@@ -13,6 +13,7 @@ import { useLiveQuery } from "../components/FlootRealtimeProvider";
 import { Papel } from "../components/Papel";
 import { Restaurante } from "../components/Restaurante";
 import { Sello } from "../components/Sello";
+import { Vacio } from "../components/Vacio";
 import { getAdminData, type AdminOrder, type AdminReservation, type AdminReview } from "../endpoints/admin/data_GET.schema";
 import { getAdminMenu } from "../endpoints/admin/menu_GET.schema";
 import { postAdminUpdate } from "../endpoints/admin/update_POST.schema";
@@ -143,7 +144,7 @@ function useGuardar(avisar: ReturnType<typeof useAviso>["avisar"]) {
 
 function Lista<T>({ de, fallo, vacia, children }: { de: T[] | undefined; fallo: boolean; vacia: string; children: (cosa: T) => ReactNode }) {
   if (!de) return <p className={styles.letrero}>{fallo ? "No se pudo leer. Revisa el internet." : "Cargando…"}</p>;
-  if (de.length === 0) return <p className={styles.letrero}>{vacia}</p>;
+  if (de.length === 0) return <Vacio>{vacia}</Vacio>;
   return <div className={styles.papeles}>{de.map(children)}</div>;
 }
 

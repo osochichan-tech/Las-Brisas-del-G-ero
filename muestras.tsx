@@ -6,7 +6,7 @@ import MesasPage from "./app/pages/mesas"; import CocinaPage from "./app/pages/c
 import mesas from "./app/pages/mesas.__example"; import cocina from "./app/pages/cocina.__example"; import admin from "./app/pages/admin.__example"; import qr from "./app/pages/mesas.qr.__example";
 const q = new URLSearchParams(location.search); const pagina = q.get("pagina")!; const d = { mesas, cocina, admin, "mesas.qr": qr }[pagina]!; const pantalla = d.screens[Number(q.get("n") ?? 0)];
 const w = window as any; w.muestras = Object.entries({ mesas, cocina, admin, "mesas.qr": qr }).flatMap(([p, x]) => x.screens.map((s, n) => ({ pagina: p, n, title: s.title }))); w.sinFixture = []; w.perdidos = [];
-localStorage.clear(); for (const [k, v] of Object.entries(pantalla.storage?.localStorage ?? {})) localStorage.setItem(k, v);
+localStorage.clear(); for (const [k, v] of Object.entries(pantalla.storage ?? {})) localStorage.setItem(k, v);
 let cable: any; const enVivo = { publish: (canal: string, datos: unknown) => (cable ? cable.onmessage({ data: superjson.stringify({ canal, datos }) }) : w.perdidos.push(canal)), disconnect() {} };
 w.EventSource = class { onopen?: () => void; constructor() { cable = this; setTimeout(() => this.onopen?.(), 30); } close() {} };
 window.fetch = async (a: any, b?: any) => {

@@ -1,25 +1,25 @@
 .pantalla {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
-  gap: 1.75rem;
+  grid-template-columns: clamp(19rem, 29vw, 25rem) minmax(0, 1fr);
+  gap: 2rem;
   align-items: start;
   max-width: 88rem;
   margin-inline: auto;
   padding: 1.25rem 1rem 6rem;
 }
-.atender, .mesas { display: grid; gap: 1rem; }
+.atender, .mesas { display: grid; gap: 1.25rem; }
 
-.cola { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1.25rem 1rem; align-items: start; }
-.cola li[data-tipo="llamada"] { grid-column: 1 / -1; }
+.cola { display: grid; gap: 1.75rem; }
 .principal { flex: 1 1 auto; }
-.vacio { max-width: 34ch; color: var(--color-arena); font-size: 1.125rem; }
-/* Espera a que termine de irse la última comanda, para no encimarse con ella */
-.vacio { animation: aparecer 200ms var(--ease-out) 150ms backwards; }
-@keyframes aparecer { from { opacity: 0; } }
 
-/* Las mesas se quedan a la vista aunque la fila de comandas sea larga */
-.mesas { position: sticky; top: 5rem; }
-.plano { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
+/* ---------- El salón ----------
+   Se queda a la vista aunque la fila de comandas sea larga. Con flex, las mesas que sobran
+   en el último renglón quedan al centro: siete se acomodan cuatro y tres. */
+.mesas { position: sticky; top: 5rem; container-type: inline-size; }
+.plano { --columnas: 4; --hueco: 0.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem var(--hueco); }
+.plano > * { flex: none; width: calc((100% - (var(--columnas) - 1) * var(--hueco)) / var(--columnas)); max-width: 15rem; }
+@container (max-width: 35rem) { .plano { --columnas: 3; } }
+@container (max-width: 27rem) { .plano { --columnas: 2; } }
 
 .pestanas { display: none; }
 .espera { display: grid; justify-items: center; gap: 1rem; padding: 20vh 1.5rem; text-align: center; font-size: 1.125rem; }
@@ -28,6 +28,10 @@
   .pantalla { display: block; padding-bottom: 9rem; }
   .pantalla[data-vista="atender"] .mesas, .pantalla[data-vista="mesas"] .atender { display: none; }
   .mesas { position: static; }
+  .plano { gap: 0.75rem 1rem; }
+  .plano > * { width: 9rem; } /* así se ven las siete casi sin recorrer la pantalla */
+  /* La pestaña de abajo ya dice qué se está viendo: la cinta queda solo para el lector de pantalla */
+  .cinta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   /* Las pestañas van abajo, donde llega el pulgar */
   .pestanas {

@@ -1,6 +1,6 @@
 // =============================================================================
 // /mesas — La pantalla del mesero: a la izquierda lo que hay que hacer ahora,
-// a la derecha todas las mesas. En el teléfono es una cosa a la vez.
+// a la derecha el salón visto desde arriba. En el teléfono es una cosa a la vez.
 // =============================================================================
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -13,8 +13,9 @@ import { Comanda } from "../components/Comanda";
 import { ComandaEditable } from "../components/ComandaEditable";
 import { FranjaLlamada } from "../components/FranjaLlamada";
 import { HojaMesa } from "../components/HojaMesa";
-import { PlacaMesa } from "../components/PlacaMesa";
+import { MesaPintada } from "../components/MesaPintada";
 import { EnSucursal } from "../components/Restaurante";
+import { Vacio } from "../components/Vacio";
 import { pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
 import type { OrderStatus } from "../helpers/schema";
 import { haceCuanto, porAtender, resumirMesas, type Accion, type Comanda as Datos, type Mesa, type Pendiente } from "../helpers/tablero";
@@ -96,11 +97,11 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
       <meta name="robots" content="noindex" />
       <BarraRestaurante pantalla="/mesas" sucursal={sucursal} cambiarSucursal={cambiarSucursal} timbre={timbre} />
 
-      {pendientes ? (
+      {pendientes && mesas.length > 0 ? (
         <main className={styles.pantalla} data-vista={vista}>
           <section className={styles.atender} aria-labelledby="atender">
-            <Cinta id="atender">Por atender</Cinta>
-            {pendientes.length === 0 && <p className={styles.vacio}>Todo atendido. Aquí sale lo que pidan las mesas y quien te llame.</p>}
+            <Cinta id="atender" className={styles.cinta}>Por atender</Cinta>
+            {pendientes.length === 0 && <Vacio>Todo atendido. Aquí sale lo que pidan las mesas y quien te llame.</Vacio>}
             <ul className={styles.cola}>
               {/* popLayout: lo que se va deja de ocupar lugar en ese momento, y lo demás se acomoda sin esperarlo */}
               <AnimatePresence mode="popLayout" initial={false}>
@@ -122,10 +123,9 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
           </section>
 
           <section className={styles.mesas} aria-labelledby="mesas">
-            <Cinta id="mesas">Mesas</Cinta>
-            {mesas.length === 0 && <p className={styles.vacio}>Todavía no hay mesas. Dalas de alta en <Link to="/mesas/qr">Códigos QR</Link>.</p>}
+            <Cinta id="mesas" className={styles.cinta}>Mesas</Cinta>
             <div className={styles.plano}>
-              {mesas.map((mesa) => <PlacaMesa key={mesa.numero} mesa={mesa} alAbrir={() => setAbierta(mesa.numero)} />)}
+              {mesas.map((mesa) => <MesaPintada key={mesa.numero} mesa={mesa} alAbrir={() => setAbierta(mesa.numero)} />)}
             </div>
           </section>
 
@@ -138,7 +138,9 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
         </main>
       ) : (
         <main className={styles.espera}>
-          {fallo ? (
+          {pendientes ? (
+            <Vacio>Todavía no hay mesas. Dalas de alta en <Link to="/mesas/qr">Códigos QR</Link>.</Vacio>
+          ) : fallo ? (
             <>
               <p>No se pudieron leer las mesas. Revisa el internet.</p>
               <Boton onClick={reintentar}>Intentar de nuevo</Boton>

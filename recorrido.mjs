@@ -41,30 +41,30 @@ const comanda = await texto(ventana.locator(".comanda").first()); revisar(/cocin
 console.log("3. Sale de la cocina y se entrega");
 await boton(papel(6), "Ya está").tap(); revisar(await espera(pendiente(mesero, 6)) && /Lista/.test(await texto(pendiente(mesero, 6))), `el mesero ve que está lista: «${(await texto(pendiente(mesero, 6))).slice(0, 40)}»`);
 revisar(await espera(papel(6), "detached"), "se descuelga de la cocina"); await boton(cocina.locator("body"), "Deshacer").tap(); revisar(await espera(papel(6)), "si se equivocaron, «Deshacer» la cuelga otra vez"); await boton(papel(6), "Ya está").tap(); await espera(pendiente(mesero, 6));
-await boton(pendiente(mesero, 6), "Ya la entregué").tap(); revisar(await espera(pendiente(mesero, 6), "detached"), "se entrega"); await mesero.waitForTimeout(300); revisar(/servida/.test(await texto(placa(mesero, 6))) && /\$404/.test(await texto(placa(mesero, 6))), `la mesa queda: «${await texto(placa(mesero, 6))}»`);
+await boton(pendiente(mesero, 6), "Ya la entregué").tap(); revisar(await espera(pendiente(mesero, 6), "detached"), "se entrega"); await mesero.waitForTimeout(300); revisar(/servida/i.test(await texto(placa(mesero, 6))) && /\$404/.test(await texto(placa(mesero, 6))), `la mesa queda: «${await texto(placa(mesero, 6))}»`);
 
 console.log("4. La cuenta");
 await cerrar(); await tel.locator("[data-abrir-llamada]").tap(); await tel.waitForTimeout(400); await tel.locator("[data-dialogo-llamada]").getByRole("button", { name: "La cuenta, por favor" }).tap();
 revisar(await espera(pendiente(mesero, 6)) && /pide la cuenta/.test(await texto(pendiente(mesero, 6))) && /\$404/.test(await texto(pendiente(mesero, 6))), `le llega: «${await texto(pendiente(mesero, 6))}»`);
 await boton(pendiente(mesero, 6), "Ver cuenta").tap(); await mesero.waitForTimeout(600); const hoja = mesero.getByRole("dialog"); revisar(/Entregada/.test(await texto(hoja)), "la hoja trae la comanda entregada");
-await boton(hoja, /Ya pagó \$404/).tap(); await mesero.waitForTimeout(700); revisar(/libre/.test(await texto(placa(mesero, 6))) && await espera(pendiente(mesero, 6), "detached"), "al cobrar, la mesa queda libre y la llamada se quita");
+await boton(hoja, /Ya pagó \$404/).tap(); await mesero.waitForTimeout(700); revisar(/libre/i.test(await texto(placa(mesero, 6))) && await espera(pendiente(mesero, 6), "detached"), "al cobrar, la mesa queda libre y la llamada se quita");
 await boton(mesero.locator("body"), "Deshacer").tap(); await mesero.waitForTimeout(500); revisar(/\$404/.test(await texto(placa(mesero, 6))), `«Deshacer» regresa la cuenta («${await texto(placa(mesero, 6))}»)`);
 await placa(mesero, 6).tap(); await mesero.waitForTimeout(600); await boton(mesero.getByRole("dialog"), /Ya pagó/).tap(); await mesero.waitForTimeout(500);
 const [fila] = await sql`select status, total, paid_at is not null as pagada from orders where mesa_id is not null order by id desc limit 1`; revisar(fila.status === "entregado" && fila.pagada && fila.total === 404, `en la base: ${JSON.stringify(fila)}`);
 
 console.log("5. Cuando el internet falla");
-await mesero.context().setOffline(true); await boton(pendiente(mesero, 12), "Mandar a la cocina").tap(); await mesero.waitForTimeout(500);
-revisar((await pendiente(mesero, 12).count()) === 0, "sin internet, el toque se ve de inmediato en la tableta"); revisar((await papel(12).count()) === 0, "pero la cocina todavía no lo recibe"); await espera(mesero.getByText(/Sin conexión/));
+await mesero.context().setOffline(true); await boton(pendiente(mesero, 4), "Mandar a la cocina").tap(); await mesero.waitForTimeout(500);
+revisar((await pendiente(mesero, 4).count()) === 0, "sin internet, el toque se ve de inmediato en la tableta"); revisar((await papel(4).count()) === 0, "pero la cocina todavía no lo recibe"); await espera(mesero.getByText(/Sin conexión/));
 revisar(/Sin conexión/.test(await texto(mesero.locator("header [role=status]"))), `y se avisa: «${await texto(mesero.locator("header [role=status]"))}»`);
-await mesero.context().setOffline(false); revisar(await espera(papel(12)), "al volver el internet se manda solo");
-await red("falla=3"); await boton(pendiente(mesero, 4), "Mandar a la cocina").tap(); const aviso = mesero.getByText("No se guardó. Revisa el internet."); const fallo = await aviso.waitFor({ timeout: 9000 }).then(() => true, () => false);
-revisar(fallo && await espera(pendiente(mesero, 4)), "si el servidor falla 3 veces, la comanda regresa a la fila y lo dice"); await boton(mesero.locator("body"), "Reintentar").tap(); revisar(await espera(papel(4)), "«Reintentar» la manda");
-await red("corte=si"); await tel.goto(await qr(10)); await tel.waitForSelector("[data-carta][data-origen]"); await agregar("Tierra y mar"); await abrirPedido(); await boton(ventana, "Enviar a mi mesero").tap(); await ventana.locator(".comanda").first().waitFor(); await mesero.waitForTimeout(700);
-revisar((await pendiente(mesero, 10).count()) === 0, "con la conexión en vivo cortada no llega…"); await red("corte=no"); revisar(await espera(pendiente(mesero, 10)), "…y al reconectarse se pone al día sola");
+await mesero.context().setOffline(false); revisar(await espera(papel(4)), "al volver el internet se manda solo");
+await red("falla=3"); await boton(pendiente(mesero, 7), "Ya la entregué").tap(); const aviso = mesero.getByText("No se guardó. Revisa el internet."); const fallo = await aviso.waitFor({ timeout: 9000 }).then(() => true, () => false);
+revisar(fallo && await espera(pendiente(mesero, 7)), "si el servidor falla 3 veces, la comanda regresa a la fila y lo dice"); await boton(mesero.locator("body"), "Reintentar").tap(); revisar(await espera(pendiente(mesero2, 7), "detached"), "«Reintentar» la entrega, y también se quita en el otro aparato");
+await red("corte=si"); await tel.goto(await qr(6)); await tel.waitForSelector("[data-carta][data-origen]"); await agregar("Tierra y mar"); await abrirPedido(); await boton(ventana, "Enviar a mi mesero").tap(); await ventana.locator(".comanda").first().waitFor(); await mesero.waitForTimeout(700);
+revisar((await pendiente(mesero, 6).count()) === 0, "con la conexión en vivo cortada no llega…"); await red("corte=no"); revisar(await espera(pendiente(mesero, 6)), "…y al reconectarse se pone al día sola");
 
 console.log("6. Dos meseros tocan lo mismo a la vez");
-await red("demora=250"); await Promise.all([boton(pendiente(mesero, 10), "Mandar a la cocina").tap(), boton(pendiente(mesero2, 10), "Mandar a la cocina").tap()]); await mesero.waitForTimeout(1200); await red("corte=no");
-revisar((await papel(10).count()) === 1 && (await mesero.getByText("No se guardó").count()) === 0, "se cuelga una sola vez y a nadie le sale error");
+await red("demora=250"); await Promise.all([boton(pendiente(mesero, 6), "Mandar a la cocina").tap(), boton(pendiente(mesero2, 6), "Mandar a la cocina").tap()]); await mesero.waitForTimeout(1200); await red("corte=no");
+revisar((await papel(6).count()) === 1 && (await mesero.getByText("No se guardó").count()) === 0, "se cuelga una sola vez y a nadie le sale error");
 const raros = [tel, mesero, mesero2, cocina].flatMap((p) => p.errores).filter((e) => !/status of 50[03]|ERR_INTERNET_DISCONNECTED/.test(e)); // esos los provocó esta prueba
 revisar(raros.length === 0, `sin errores en consola (${raros.join(" | ").slice(0, 500) || "ninguno"})`);
 await b.close(); await sql.end(); console.log(fallas ? `\n${fallas} por corregir` : "\nTodo bien"); process.exit(fallas ? 1 : 0);

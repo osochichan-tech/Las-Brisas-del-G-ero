@@ -18,13 +18,13 @@ for (const reducedMotion of ["reduce", "no-preference"]) {
   await paso("agregar un platillo", () => agregar("Torre de mariscos").tap());
   await paso("abrir el pedido", () => tel.locator("[data-barra-pedido]").tap());
   await paso("mandar el pedido", () => tel.getByRole("button", { name: "Enviar a mi mesero" }).tap());
-  const suya = mesero.locator("li[data-tipo]").filter({ hasText: "Mesa 12" });
+  const suya = mesero.locator("li[data-tipo]").filter({ hasText: "Mesa 7" });
   await paso("mandarlo a la cocina", () => suya.getByRole("button", { name: "Mandar a la cocina" }).tap());
   await paso("abrir la cuenta", () => mesero.locator("button[data-aviso]").filter({ hasText: /^(Mesa )?2(?!\d)/ }).first().tap());
   await paso("cobrar", () => mesero.getByRole("dialog").getByRole("button", { name: /Cobrar|pagó/i }).first().tap());
   await paso("deshacer", () => mesero.getByRole("button", { name: "Deshacer" }).last().tap());
   await p.locator('nav [value="cocina"]').tap(); await p.waitForTimeout(300);
-  await paso("terminar en la cocina", () => p.frameLocator("#cocina").locator("ul > li").filter({ hasText: "Mesa 12" }).getByRole("button").first().tap());
+  await paso("terminar en la cocina", () => p.frameLocator("#cocina").locator("ul > li").filter({ hasText: "Mesa 7" }).getByRole("button").first().tap());
   await p.locator('nav [value="mesero"]').tap(); await p.waitForTimeout(300);
   await paso("abrir el menú", () => mesero.getByRole("button", { name: "Menú" }).tap());
   await paso("ir al panel", () => mesero.getByRole("link", { name: "Panel del dueño" }).tap());

@@ -1,24 +1,27 @@
 .tarjeta {
   display: grid;
   justify-items: center;
-  align-content: center;
-  gap: 0.5rem;
-  padding: 1.25rem 1rem 1rem;
+  align-content: start;
+  padding-bottom: 1rem;
   background: var(--color-papel);
   color: var(--color-tinta);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 9px 14px -4px rgb(0 0 0 / 0.5);
 }
-.tarjeta img { width: 9rem; height: auto; }
-.tarjeta svg { width: 100%; max-width: 13.5rem; height: auto; }
-.mesa { justify-self: center; font-size: 1.625rem; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.tarjeta ol { padding-left: 1.25em; list-style: decimal; font-size: 0.9375rem; line-height: 1.45; }
+.mural { width: 100%; height: auto; }
+/* El logo tapa donde termina el mural, como un sello de lacre */
+.logo { width: 9.5rem; height: auto; margin-top: -2.75rem; }
+.mesa { margin-top: 0.375rem; font-size: 2.5rem; font-weight: 800; }
+.tarjeta svg { width: 72%; max-width: 13.5rem; height: auto; margin-block: 0.5rem 0.75rem; }
+.tarjeta ol { padding: 0 1rem 0 2.25rem; list-style: decimal; font-size: 0.9375rem; line-height: 1.45; }
 .tarjeta ol li::marker { font-weight: 700; color: var(--color-coral-hover); }
-.tarjeta p { font-size: 0.875rem; color: var(--color-tinta-suave); }
+.tarjeta p { margin-top: 0.5rem; font-size: 0.875rem; color: var(--color-tinta-suave); }
 
 @media print {
-  .tarjeta { gap: 2.5mm; height: 100%; padding: 4mm; background: none; }
-  .tarjeta img { width: 38mm; }
-  .tarjeta svg { max-width: 62mm; }
-  .mesa { font-size: 20pt; }
-  .tarjeta ol { font-size: 10.5pt; }
-  .tarjeta p { font-size: 9pt; }
+  .tarjeta { height: 100%; padding-bottom: 0; background: none; box-shadow: none; }
+  .mural { height: 34mm; object-fit: cover; object-position: 50% 30%; }
+  .logo { width: 34mm; margin-top: -11mm; }
+  .mesa { margin-top: 1mm; font-size: 24pt; }
+  .tarjeta svg { width: 48mm; margin-block: 1mm 2mm; }
+  .tarjeta ol { font-size: 10pt; line-height: 1.4; }
+  .tarjeta p { margin-top: 1.5mm; font-size: 9pt; }
 }

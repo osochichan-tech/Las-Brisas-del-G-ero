@@ -1,0 +1,10 @@
+/* Todas las pinturas viven en una sola imagen de 6 × 7, como una planilla de estampas: se baja
+   una vez y ninguna aparece tarde. El fondo mide 6 × 7 veces la estampa y se recorre hasta la
+   que toca. En porcentajes, la última columna es el 100 %: por eso cada una avanza 100 / 5. */
+.pintura {
+  display: block;
+  flex: none;
+  width: 3rem;
+  aspect-ratio: 1;
+  background: url("/_cdn/static/pinturas.webp") calc(var(--columna) * 20%) calc(var(--renglon) * 100% / 6) / 600% 700%;
+}

@@ -63,7 +63,11 @@ function Codigos({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSuc
             <input key={mesas.length} id="cuantas" name="cuantas" type="number" inputMode="numeric" min={1} max={MAX_MESAS} required defaultValue={mesas.length || undefined} />
             <Boton type="submit" tono="contorno" aria-disabled={isPending}>Guardar</Boton>
             {mesas.length > 0 && <Boton onClick={() => window.print()}>Imprimir los {mesas.length} códigos</Boton>}
-            <p>Salen 4 por hoja tamaño carta. Las mesas que ya tenían código conservan el suyo.</p>
+            <p>
+              {mesas.length > 0
+                ? "Salen 4 por hoja tamaño carta. Las mesas que ya tenían código conservan el suyo."
+                : "Al guardar salen aquí sus códigos, listos para imprimir."}
+            </p>
           </form>
         )}
 

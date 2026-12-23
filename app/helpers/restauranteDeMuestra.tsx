@@ -52,15 +52,15 @@ export const comanda = (id: number, mesa: number, estado: Comanda["estado"], ped
 
 export const SABADO: { comandas: Comanda[]; llamadas: Llamada[] } = {
   comandas: [
-    comanda(101, 2, "entregado", 62, 45, pide("torre"), pide("cerveza", 4)),
-    comanda(102, 9, "entregado", 48, 30, pide("cazuela"), pide("mojarra"), pide("horchata")),
-    comanda(103, 7, "preparando", 31, 29, pide("mixto"), pide("mojarra", 2, "Una sin arroz"), pide("pescaditos")),
-    comanda(104, 11, "preparando", 20, 18, pide("aguachile", 1, "Bien picoso"), pide("cerveza", 2)),
-    comanda(105, 5, "preparando", 9, 7, pide("coctel", 2), pide("horchata")),
-    comanda(106, 8, "listo", 24, 2, pide("empanada", 3), pide("tostada", 2)),
+    comanda(101, 1, "entregado", 62, 45, pide("torre"), pide("cerveza", 4)),
+    comanda(102, 2, "entregado", 48, 30, pide("cazuela"), pide("mojarra"), pide("horchata")),
+    comanda(103, 3, "preparando", 31, 29, pide("mixto"), pide("mojarra", 2, "Una sin arroz"), pide("pescaditos")),
+    comanda(104, 5, "preparando", 20, 18, pide("aguachile", 1, "Bien picoso"), pide("cerveza", 2)),
+    comanda(105, 1, "preparando", 9, 7, pide("coctel", 2), pide("horchata")),
+    comanda(106, 7, "listo", 24, 2, pide("empanada", 3), pide("tostada", 2)),
     comanda(107, 4, "nuevo", 2, 2, pide("coctel", 2), pide("torre", 1, "Con la salsa aparte"), pide("cerveza", 3)),
   ],
-  llamadas: [{ id: 1, mesa: 9, motivo: "cuenta", desde: hace(1).toISOString() }],
+  llamadas: [{ id: 1, mesa: 2, motivo: "cuenta", desde: hace(1).toISOString() }],
 };
 
 // Lo que va pasando mientras lo pruebas
@@ -77,13 +77,14 @@ type Opciones = Partial<Pick<Tablero, "comandas" | "llamadas">> & {
   mesas?: number;
   abierto?: boolean; // si llega más gente mientras lo pruebas
   confirmaSola?: boolean; // para probar la cocina sin que nadie haga de mesero
+  apartada?: number; // una mesa donde no se sienta nadie más
   rol?: User["role"];
 };
 
 /** Lo que necesita una pantalla de muestra. */
 export const restauranteDeMuestra = (opciones?: Opciones) => crearMundo(opciones).pantalla;
 
-export function crearMundo({ mesas = 12, comandas = [], llamadas = [], abierto = true, confirmaSola = false, rol = "admin" }: Opciones = {}) {
+export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = true, confirmaSola = false, apartada, rol = "admin" }: Opciones = {}) {
   const tableros: Record<Sucursal, Tablero> = {
     cubitos: { leido: "", mesas: numeradas(mesas), comandas, llamadas },
     plutarco: { leido: "", mesas: numeradas(8), comandas: [], llamadas: [] },
@@ -111,7 +112,7 @@ export function crearMundo({ mesas = 12, comandas = [], llamadas = [], abierto =
     tableros[sucursal] = despues;
   }
 
-  /** Una mesa libre pide. Cada tercera vez, mejor llama alguien que ya comió. */
+  /** Alguien pide: una mesa libre o, si no queda, otra ronda donde ya comieron. Cada tercera vez, mejor llaman. */
   function pasaAlgo() {
     const { mesas, comandas, llamadas } = tableros.cubitos;
     folio += 1;
@@ -122,8 +123,10 @@ export function crearMundo({ mesas = 12, comandas = [], llamadas = [], abierto =
       tableros.cubitos = { ...tableros.cubitos, llamadas: [...llamadas, llamada] };
       return;
     }
-    const libre = mesas.find((m) => !comandas.some((c) => c.mesa === m.numero));
-    if (!libre) return; // ya no cabe nadie: hay que cobrar
+    const otras = mesas.filter((m) => m.numero !== apartada && !llamadas.some((l) => l.mesa === m.numero));
+    const esperando = (c: Comanda) => c.estado !== "entregado";
+    const libre = otras.find((m) => !comandas.some((c) => c.mesa === m.numero)) ?? otras.find((m) => !comandas.some((c) => c.mesa === m.numero && esperando(c)));
+    if (!libre) return; // todas están esperando algo
     const nueva = comanda(folio, libre.numero, confirmaSola ? "preparando" : "nuevo", 0, 0, ...PEDIDOS[folio % PEDIDOS.length]);
     tableros.cubitos = { ...tableros.cubitos, comandas: [...comandas, nueva] };
   }
@@ -131,10 +134,10 @@ export function crearMundo({ mesas = 12, comandas = [], llamadas = [], abierto =
   const cuerpo = async <T extends z.ZodType>(peticion: Request) => superjson.parse<z.infer<T>>(await peticion.text());
 
   const pantalla = {
-    storage: { localStorage: { "brisas-sucursal": "cubitos" } },
+    storage: { "brisas-sucursal": "cubitos" },
     backend: {
       "auth/session_GET": { user: { id: 1, email: "muestra@ejemplo.com", displayName: "Muestra", avatarUrl: null, role: rol } satisfies User },
-      "auth/logout_POST": { success: true },
+      "auth/logout_POST": { success: true, message: "" },
       "admin/tablero_GET": (peticion: Request) => leer(new URL(peticion.url).searchParams.get("sucursal") as Sucursal),
       "admin/tablero_POST": async (peticion: Request, enVivo: EnVivo) => {
         const { sucursal, accion } = await cuerpo<typeof tableroSchema>(peticion);

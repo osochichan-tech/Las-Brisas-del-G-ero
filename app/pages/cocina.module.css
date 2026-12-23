@@ -1,18 +1,18 @@
-/* overflow-x: clip corta el riel en la orilla de la pantalla sin crear una barra de desplazamiento */
-.cocina { padding: 1.5rem 1.25rem 7rem; overflow-x: clip; }
+/* La pared de la cocina. overflow-x: clip corta el riel en la orilla de la pantalla sin crear una barra de desplazamiento */
+.cocina { min-height: calc(100dvh - 3.75rem); padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
 
 .riel {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-  gap: 2rem 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(18.5rem, 100%), 1fr));
+  gap: 2.5rem 1.5rem;
   align-items: start;
-  min-height: 1.25rem;
+  min-height: 1.75rem;
 }
 
 /* El riel de acero. Cada comanda dibuja uno que cruza toda la pantalla: así cada fila
    tiene el suyo sin saber cuántas caben. El primero lo pone la lista, para que haya
-   riel aunque no haya comandas. */
+   riel aunque no haya comandas. El brillo y la sombra son franjas parejas: así se ve doblada la lámina. */
 .riel::before, .riel > li::before {
   content: "";
   position: absolute;
@@ -20,23 +20,29 @@
   left: -100vw;
   z-index: 1;
   width: 300vw;
-  height: 1.25rem;
-  border-block: 2px solid var(--color-acero-oscuro);
-  border-bottom-width: 5px;
+  height: 1.75rem;
   background: var(--color-acero);
+  box-shadow: inset 0 3px #dfe3e5, inset 0 -5px var(--color-acero-oscuro), inset 0 -11px #8d959a, 0 5px 6px rgb(0 0 0 / 0.35);
 }
 .riel > li { position: relative; }
 
-/* El papel se detiene en el riel: de ahí gira */
-.papel { transform-origin: 50% 0; padding-top: 0.5rem; }
-.papel article { padding-top: 1.75rem; font-size: 1.375rem; } /* se lee de pie y a un metro */
+/* El papel se detiene en el riel: de ahí gira. Colgados a mano, ninguno queda derecho */
+.papel { transform-origin: 50% 0; padding-top: 0.75rem; }
+.papel article { padding-top: 1.5rem; font-size: 1.375rem; } /* se lee de pie y a un metro */
+.riel > li:nth-child(3n + 1) article { rotate: -0.5deg; }
+.riel > li:nth-child(3n + 2) article { rotate: 0.4deg; }
+.riel > li:nth-child(4n) article { rotate: 0.7deg; }
 
-.espera[data-nivel="bien"] { color: var(--color-tinta); }
-.espera[data-nivel="apurarse"] { color: #8a5200; }
-.espera[data-nivel="tarde"] { color: var(--color-coral-hover); }
+/* Cuánto lleva: una franja de orilla a orilla, para verla desde la estufa */
+.espera { display: block; --orilla: calc(1em / 0.9375 / 1.25); margin: 0.25rem calc(-1 * var(--orilla)) -0.32em; padding: 0.25rem var(--orilla); font-size: 1.25em; line-height: 1.3; color: var(--color-tinta); }
+.espera[data-nivel="apurarse"] { background: var(--color-dorado); }
+.espera[data-nivel="tarde"] { background: var(--color-coral); color: #ffffff; }
 
 .lista { flex: 1; min-height: 4.5rem; font-size: 1.375rem; } /* se toca con las manos mojadas */
-.vacio { display: grid; justify-items: start; gap: 1rem; max-width: 34ch; padding-top: 2.5rem; font-size: 1.5rem; }
-/* Espera a que termine de irse la última comanda, para no encimarse con ella */
-.vacio { animation: aparecer 200ms var(--ease-out) 150ms backwards; }
+.vacio { display: grid; justify-items: start; gap: 1rem; max-width: 34ch; font-size: 1.5rem; }
+
+/* Sin comandas se ve el local. Espera a que termine de irse la última, para no encimarse con ella */
+.cocina[data-vacia="true"] { display: grid; grid-template-rows: auto 1fr; padding-bottom: 0; }
+.descanso { margin: 0 -1.25rem; animation: aparecer 200ms var(--ease-out) 150ms backwards; }
+.descanso .vacio { justify-self: center; text-align: center; }
 @keyframes aparecer { from { opacity: 0; } }

@@ -1,6 +1,7 @@
-import http from "node:http"; import { readFile } from "node:fs/promises"; import superjson from "superjson";
+import http from "node:http"; import { readFile } from "node:fs/promises"; import { existsSync } from "node:fs"; import superjson from "superjson";
 const REPO = "/home/user/las-brisas-del-g-ero/assets";
 const CDN = { "roboto-serif-cinta.woff2": "fonts/roboto-serif-cinta.woff2", "libre-franklin-variable.woff2": "fonts/libre-franklin-variable.woff2", "madera.webp": "img/madera.webp", "logo.png": "img/logo-brisas.png" };
+const ARTE = new URL("./arte/", import.meta.url).pathname;
 const TIPOS = { woff2: "font/woff2", webp: "image/webp", png: "image/png", js: "text/javascript", css: "text/css", html: "text/html" };
 const s = await import("./salida/api/sesion.mjs");
 const modulos = new Map();
@@ -15,7 +16,7 @@ http.createServer(async (req, res) => {
     if (p === "/__escenario") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); return res.end(await readFile("escenario.html")); }
     let r;
     if (p === "/__entrar") r = await s.entrar();
-    else if (p.startsWith("/_cdn/static/")) { const n = CDN[p.split("/").pop().slice(37)]; if (!n) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": TIPOS[n.split(".").pop()], "Access-Control-Allow-Origin": "*" }); return res.end(await readFile(`${REPO}/${n}`)); }
+    else if (p.startsWith("/_cdn/static/")) { const pieza = p.split("/").pop().replace(/^[0-9a-f-]{36}-/, ""); const n = CDN[pieza] ?? pieza; const archivo = CDN[pieza] ? `${REPO}/${n}` : ARTE + pieza; if (!existsSync(archivo)) { res.writeHead(404); return res.end(); } res.writeHead(200, { "Content-Type": TIPOS[n.split(".").pop()], "Access-Control-Allow-Origin": "*" }); return res.end(await readFile(archivo)); }
     else if (p.startsWith("/_api/")) {
       const cuerpo = await new Promise((ok) => { const t = []; req.on("data", (d) => t.push(d)); req.on("end", () => ok(Buffer.concat(t))); });
       if (demora) await new Promise((ok) => setTimeout(ok, demora));

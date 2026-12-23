@@ -1,7 +1,7 @@
 import { pesos } from "../helpers/comanda";
 import { haceCuanto, type Llamada } from "../helpers/tablero";
 import { Boton } from "./Boton";
-import { Campana } from "./Campana";
+import { Pintura } from "./Pintura";
 import styles from "./FranjaLlamada.module.css";
 
 type Props = {
@@ -18,7 +18,7 @@ export function FranjaLlamada({ llamada: { mesa, motivo, desde }, total, ahora, 
   const cuenta = motivo === "cuenta";
   return (
     <article className={`${styles.franja} ${className}`}>
-      <Campana className={styles.campana} />
+      <Pintura de={cuenta ? "cuenta" : "timbre"} className={styles.pintura} />
       <div className={styles.texto}>
         <h3>Mesa {mesa} {cuenta ? "pide la cuenta" : "te llama"}</h3>
         <p>{cuenta && total > 0 && <strong>{pesos(total)}, </strong>}{haceCuanto(desde, ahora)}</p>

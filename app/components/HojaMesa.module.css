@@ -8,18 +8,20 @@
   flex-direction: column;
   max-height: 92dvh;
   border-radius: 8px 8px 0 0;
-  background: var(--color-abismo);
+  background: #a8703a url("/_cdn/static/tablas.webp") 0 0 / 23.75rem auto; /* las tablas de la mesa */
 }
 .hoja:focus { outline: none; } /* la enfoca la librería al abrir: el contorno alrededor de todo no dice nada */
-.jaladera { flex: none; margin: 0.625rem auto 0; background: var(--color-orilla); opacity: 1; }
+.jaladera { flex: none; margin: 0.625rem auto 0; background: var(--color-abismo); opacity: 0.6; }
 
 .cabeza { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; }
-.titulo { font-size: 1.75rem; }
+.titulo { color: #3a1a0c; font-size: 2.25rem; font-weight: 800; } /* quemado en la madera, como en el plano */
 
 /* overscroll-behavior: al llegar al final de la lista no se jala lo de atrás */
 .comandas { flex: 1; display: grid; align-content: start; gap: 1.25rem; padding: 0.25rem 1rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+.vacia { display: grid; justify-items: center; gap: 0.5rem; padding-block: 1.5rem; color: var(--color-tinta); font-size: 1.25rem; font-weight: 700; }
+.cubiertos { width: 9rem; filter: drop-shadow(0 3px 2px rgb(40 16 4 / 0.5)); }
 
-.pie { display: grid; gap: 0.625rem; padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom)); border-top: 1px solid rgb(255 251 245 / 0.14); }
+.pie { display: grid; gap: 0.625rem; padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom)); background: var(--color-abismo); }
 .total { display: flex; justify-content: space-between; font: 700 1.25rem var(--fuente-titulos); }
 .falta { color: var(--color-dorado); font-weight: 700; }
 

@@ -5,6 +5,7 @@ import type { Comanda, Mesa } from "../helpers/tablero";
 import { useMediaQuery } from "../helpers/useMediaQuery";
 import { Boton, BotonEnlace } from "./Boton";
 import { ComandaEditable } from "./ComandaEditable";
+import { Pintura } from "./Pintura";
 import styles from "./HojaMesa.module.css";
 
 type Props = {
@@ -18,7 +19,7 @@ type Props = {
   className?: string;
 };
 
-/** La cuenta de una mesa. En el teléfono sube desde abajo y se quita jalándola; en la tableta entra por la derecha. */
+/** Una mesa de cerca, con sus comandas encima. En el teléfono sube desde abajo y se quita jalándola; en la tableta entra por la derecha. */
 export function HojaMesa({ mesa, cerrar, className = "", ...resto }: Props) {
   const ancha = useMediaQuery("(min-width: 48rem)");
   return (
@@ -41,11 +42,16 @@ function Cuenta({ mesa, sucursal, ahora, alCobrar, alCorregir, alCancelar }: Omi
     <>
       <div className={styles.cabeza}>
         <Drawer.Title className={styles.titulo}>Mesa {numero}</Drawer.Title>
-        <Drawer.Close asChild><Boton tono="contorno">Cerrar</Boton></Drawer.Close>
+        <Drawer.Close asChild><Boton tono="tinta">Cerrar</Boton></Drawer.Close>
       </div>
 
       <div className={styles.comandas}>
-        {comandas.length === 0 && <p>No tiene nada pedido.</p>}
+        {comandas.length === 0 && (
+          <div className={styles.vacia}>
+            <Pintura de="cubiertos" className={styles.cubiertos} />
+            <p>No tiene nada pedido.</p>
+          </div>
+        )}
         {comandas.map((c) => (
           <ComandaEditable key={c.id} comanda={c} ahora={ahora} sello alCorregir={(cantidades) => alCorregir(c, cantidades)} alCancelar={() => alCancelar(c)} />
         ))}

@@ -6,10 +6,10 @@ import { crearMundo, SABADO } from "../app/helpers/restauranteDeMuestra";
 import type { Comanda } from "../app/helpers/tablero";
 import { z } from "zod";
 
-const MESA = 12; // la del teléfono; las demás ya tienen gente
+const MESA = 7; // la del teléfono
 // Al mesero casi no le queda nada pendiente: así lo que pide el teléfono se ve en cuanto llega
 const comandas = SABADO.comandas.filter((c) => c.estado === "entregado" || c.estado === "preparando");
-const { tableros, fuera, publicar, pantalla } = crearMundo({ ...SABADO, comandas, mesas: 12 });
+const { tableros, fuera, publicar, pantalla } = crearMundo({ ...SABADO, comandas, apartada: MESA });
 
 // ---------- La carta, tal como la manda Supabase ----------
 const TABLAS = Object.fromEntries(Object.entries(carta).map(([url, texto]) => [url.match(/v1\/(\w+)/)![1], texto as string]));

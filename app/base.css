@@ -33,14 +33,17 @@
   --color-tinta-suave: #6b5a47;
   --color-linea-clara: #e2d5bf;
   --color-orilla: rgb(255 251 245 / 0.28);
-  --color-acero: #7f868b; /* el riel de la cocina */
-  --color-acero-oscuro: #565c60;
+  --color-pared: #3e6577; /* la pared azul de Cubitos */
+  --color-acero: #a9b0b4; /* el riel de la cocina */
+  --color-acero-oscuro: #6b7378;
+  --color-raya: rgb(30 44 107 / 0.26); /* las rayas impresas de la comanda */
 
   --fuente-titulos: "Cinta", "Bernard MT Condensed", Georgia, serif;
   --fuente-texto: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   /* Las curvas de Emil Kowalski: arrancan rápido y frenan suave */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-hoja: cubic-bezier(0.32, 0.72, 0, 1);
 }
 

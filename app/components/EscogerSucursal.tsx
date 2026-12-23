@@ -6,7 +6,6 @@ import styles from "./EscogerSucursal.module.css";
 export function EscogerSucursal({ escoger, className }: { escoger: (sucursal: Sucursal) => void; className?: string }) {
   return (
     <Centro titulo="¿En qué sucursal está este aparato?" className={className}>
-      <title>Escoge tu sucursal</title>
       <p>Solo se pregunta una vez. Lo puedes cambiar después en el menú.</p>
       <div className={styles.opciones}>
         {Object.entries(SUCURSALES).map(([clave, nombre]) => (

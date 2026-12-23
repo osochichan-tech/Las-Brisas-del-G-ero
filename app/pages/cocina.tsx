@@ -6,6 +6,7 @@ import { BarraAviso } from "../components/BarraAviso";
 import { BarraRestaurante } from "../components/BarraRestaurante";
 import { Boton } from "../components/Boton";
 import { Comanda } from "../components/Comanda";
+import { Local } from "../components/Local";
 import { EnSucursal } from "../components/Restaurante";
 import { SUCURSALES, type Sucursal } from "../helpers/comanda";
 import { enCocina, enPalabras, minutosDesde, type Comanda as Datos } from "../helpers/tablero";
@@ -16,7 +17,7 @@ import { usePantallaEncendida } from "../helpers/usePantallaEncendida";
 import { useTimbre } from "../helpers/useTimbre";
 import styles from "./cocina.module.css";
 
-// A los cuántos minutos se marca una comanda. Falta preguntarle a la cocina cuánto se tarda de verdad.
+// A los cuántos minutos se marca una comanda. En la cocina tardan de 15 a 25.
 const APURARSE = 15;
 const VA_TARDE = 25;
 
@@ -55,7 +56,7 @@ function Cocina({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucu
       <meta name="robots" content="noindex" />
       <BarraRestaurante pantalla="/cocina" sucursal={sucursal} cambiarSucursal={cambiarSucursal} timbre={timbre} />
 
-      <main className={styles.cocina}>
+      <main className={styles.cocina} data-vacia={comandas?.length === 0}>
         {comandas ? (
           <>
             <h2 className="oculto">Comandas, de la más vieja a la más nueva</h2>
@@ -73,7 +74,7 @@ function Cocina({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucu
                       // El resorte lo deja meciéndose un instante, como papel recién colgado
                       transition={{ type: "spring", duration: 0.7, bounce: 0.45, layout: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
                     >
-                      <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} hora={<Espera minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
+                      <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} pinturas hora={<Espera minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
                         <Boton tono="azul" className={styles.lista} onClick={() => yaEsta(c)}>Ya está</Boton>
                       </Comanda>
                     </motion.div>
@@ -81,7 +82,11 @@ function Cocina({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucu
                 ))}
               </AnimatePresence>
             </ul>
-            {comandas.length === 0 && <p className={styles.vacio}>Nada pendiente. Cuando el mesero mande una comanda, se cuelga aquí.</p>}
+            {comandas.length === 0 && (
+              <Local className={styles.descanso}>
+                <p className={styles.vacio}>Nada pendiente. Cuando el mesero mande una comanda, se cuelga aquí.</p>
+              </Local>
+            )}
           </>
         ) : fallo ? (
           <div className={styles.vacio}>

@@ -23,7 +23,6 @@ const soloPara = (roles: User["role"][]) =>
     if (!roles.includes(authState.user.role)) {
       return (
         <Centro titulo="Esta cuenta no tiene permiso">
-          <title>Sin permiso</title>
           <p>Entraste como {authState.user.email}. Si tienes otra cuenta, sal y entra con esa.</p>
           <Boton onClick={logout}>Salir</Boton>
         </Centro>
