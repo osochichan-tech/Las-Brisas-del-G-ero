@@ -45,6 +45,8 @@
 }
 
 html, body { margin: 0; background: var(--color-madera); }
+/* En Windows la barra de desplazamiento siempre se ve, y sale blanca. Las hojas heredan estos colores. */
+html { scrollbar-color: #a07a63 var(--color-abismo); }
 
 /* ---------- Las pantallas del restaurante (clase "restaurante") ----------
    :where() no suma peso: cualquier clase de un componente le gana a estas reglas. */

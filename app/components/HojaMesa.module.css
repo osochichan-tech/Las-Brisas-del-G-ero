@@ -27,3 +27,13 @@
   .hoja { inset: 0 0 0 auto; width: 25rem; max-height: none; border-radius: 0; }
   .cabeza { padding-block: 1rem 0.75rem; }
 }
+
+/* La librería siempre la desliza, aunque hayas pedido menos movimiento. Aquí solo aparece
+   en su lugar. !important porque sus selectores pesan más que los nuestros. */
+@media (prefers-reduced-motion: reduce) {
+  .hoja[data-state] { animation-duration: 200ms; }
+  .hoja[data-state="open"] { animation-name: aparecer !important; }
+  .hoja[data-state="closed"] { animation-name: desaparecer !important; }
+}
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes desaparecer { to { opacity: 0; } }
