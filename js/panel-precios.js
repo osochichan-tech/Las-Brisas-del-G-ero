@@ -15,6 +15,7 @@
    ========================================================================== */
 
 import { cliente } from "./supabase-cliente.js";
+import { crear } from "./crear.js";
 import { armarCarta } from "./datos-carta.js";
 import { validarPrecios } from "./precios.js";
 import { enviarCambio } from "./panel-red.js";
@@ -32,14 +33,6 @@ const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)")
 
 let iniciado = false;
 let grupoActivo = null;
-
-// Igual que en carta.js: textContent nunca ejecuta código, innerHTML sí podría
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
 
 
 /* ---------- 1. Cargar ---------- */

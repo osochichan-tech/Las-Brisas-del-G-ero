@@ -16,6 +16,7 @@ import {
   claveDe, nombreDe, cargarPedido, guardarPedido, agregar, cambiarCantidad, quitar,
   ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos, resumenCuenta,
 } from "./pedido.js";
+import { crear } from "./crear.js";
 import { fotoDe } from "./fotos.js";
 import { opcionesDe } from "./opciones.js";
 import { jalarParaCerrar } from "./hoja.js";
@@ -134,13 +135,13 @@ function dibujarFoto(foto) {
   if (!foto) return;
   // Una <img> nueva cada vez: si solo cambiáramos el src, se vería
   // el platillo anterior mientras carga el nuevo
-  const imagen = elemento("img");
+  const imagen = crear("img");
   imagen.sizes = "(min-width: 48rem) 480px, 100vw";
   imagen.srcset = foto.srcset;
   imagen.src = foto.src;
   imagen.alt = foto.alt;
   fotoHoja.style.setProperty("--lado", foto.lado);
-  fotoHoja.replaceChildren(imagen, elemento("figcaption", "hoja__credito", foto.nota));
+  fotoHoja.replaceChildren(imagen, crear("figcaption", "hoja__credito", foto.nota));
 }
 
 // "A la diabla", "A las brisas"... Ninguna viene elegida: si pusiéramos la primera,
@@ -156,18 +157,18 @@ function dibujarTamanos(platillo, categoria) {
   opcionesTamano.replaceChildren(...platillo.precios.map((precio, i) => {
     const opcion = crearRadio("tamano", String(i), categoria.tamanos?.[i] ?? `Opción ${i + 1}`);
     opcion.querySelector("input").checked = i === 0;
-    opcion.append(elemento("span", "opcion__precio", ` ${pesos(precio)}`));   // el espacio separa "Mediano" de "$135" al leerlo
+    opcion.append(crear("span", "opcion__precio", ` ${pesos(precio)}`));   // el espacio separa "Mediano" de "$135" al leerlo
     return opcion;
   }));
 }
 
 function crearRadio(grupo, valor, texto) {
-  const radio = elemento("input");
+  const radio = crear("input");
   radio.type = "radio";
   radio.name = grupo;
   radio.value = valor;
-  const etiqueta = elemento("label", "opcion");
-  etiqueta.append(radio, elemento("span", "", texto));
+  const etiqueta = crear("label", "opcion");
+  etiqueta.append(radio, crear("span", "", texto));
   return etiqueta;
 }
 
@@ -311,28 +312,27 @@ function dibujarPedido() {
 
 function crearLinea(linea) {
   const nombre = linea.tamano ? `${linea.nombre} (${linea.tamano})` : linea.nombre;
-  const li = document.createElement("li");
-  li.className = "linea";
+  const li = crear("li", "linea");
   li.dataset.linea = "";
   li.dataset.clave = linea.clave;
   li.classList.toggle("linea--no-disponible", Boolean(linea.noDisponible));
 
-  const cabeza = elemento("div", "linea__cabeza");
-  cabeza.append(elemento("p", "linea__nombre", nombre), elemento("p", "linea__precio", pesos(linea.precio * linea.cantidad)));
+  const cabeza = crear("div", "linea__cabeza");
+  cabeza.append(crear("p", "linea__nombre", nombre), crear("p", "linea__precio", pesos(linea.precio * linea.cantidad)));
   li.append(cabeza);
-  if (linea.noDisponible) li.append(elemento("p", "linea__aviso", "Ya no está en la carta"));
+  if (linea.noDisponible) li.append(crear("p", "linea__aviso", "Ya no está en la carta"));
 
-  const controles = elemento("div", "linea__controles");
+  const controles = crear("div", "linea__controles");
   if (!linea.noDisponible) {
-    const cantidad = elemento("div", "cantidad cantidad--chica");
+    const cantidad = crear("div", "cantidad cantidad--chica");
     const menos = botonCantidad("−", `Quitar uno de ${nombre}`, "menos", () => cambiarLinea(linea.clave, linea.cantidad - 1, "menos"));
-    const numero = elemento("span", "cantidad__numero", String(linea.cantidad));
+    const numero = crear("span", "cantidad__numero", String(linea.cantidad));
     numero.dataset.cantidadLinea = "";
     const mas = botonCantidad("+", `Agregar uno de ${nombre}`, "mas", () => cambiarLinea(linea.clave, linea.cantidad + 1, "mas"));
     cantidad.append(menos, numero, mas);
     controles.append(cantidad);
   }
-  const quitarBoton = elemento("button", "boton-texto boton-texto--peligro", "Quitar");
+  const quitarBoton = crear("button", "boton-texto boton-texto--peligro", "Quitar");
   quitarBoton.type = "button";
   quitarBoton.dataset.quitar = "";
   quitarBoton.setAttribute("aria-label", `Quitar ${nombre}`);
@@ -342,11 +342,11 @@ function crearLinea(linea) {
 
   if (!linea.noDisponible) {
     const id = `nota-${pedido.lineas.indexOf(linea)}`;
-    const campo = elemento("div", "linea__nota");
-    const etiqueta = elemento("label", "", "Nota ");
+    const campo = crear("div", "linea__nota");
+    const etiqueta = crear("label", "", "Nota ");
     etiqueta.htmlFor = id;
-    etiqueta.append(elemento("span", "dialogo__opcional", "(opcional)"));
-    const nota = elemento("input", "dialogo__entrada dialogo__entrada--chica");
+    etiqueta.append(crear("span", "dialogo__opcional", "(opcional)"));
+    const nota = crear("input", "dialogo__entrada dialogo__entrada--chica");
     nota.id = id;
     nota.dataset.nota = "";
     nota.value = linea.nota;
@@ -363,19 +363,12 @@ function crearLinea(linea) {
   return li;
 }
 
-function elemento(etiqueta, clase, texto) {
-  const e = document.createElement(etiqueta);
-  if (clase) e.className = clase;
-  if (texto !== undefined) e.textContent = texto;
-  return e;
-}
-
 function botonCantidad(simbolo, nombre, tipo, alTocar) {
-  const boton = elemento("button", "cantidad__boton");
+  const boton = crear("button", "cantidad__boton");
   boton.type = "button";
   boton.dataset[tipo] = "";
   boton.setAttribute("aria-label", nombre);
-  boton.append(elemento("span", "", simbolo));
+  boton.append(crear("span", "", simbolo));
   boton.firstChild.setAttribute("aria-hidden", "true");
   boton.addEventListener("click", alTocar);
   return boton;

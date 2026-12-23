@@ -18,6 +18,7 @@
 
 // Se carga como módulo (type="module"): ver la nota al inicio de main.js.
 import { cargarCarta } from "./datos-carta.js";
+import { crear } from "./crear.js";
 import { daAEscoger, iniciarPedido, pedirAgregar, verPlatillo } from "./pedido-vista.js";
 import { fotoDe } from "./fotos.js";
 import { filtrarCarta, palabrasDe, resaltar } from "./buscar.js";
@@ -52,18 +53,6 @@ let grupoActivo = "todo";
 let busqueda = "";
 let filas = [];            // cada platillo con su renglón: { platillo, li, nombre }
 let cinta;                 // la copia azul de los filtros
-
-
-/* ---------- Ayudante para crear elementos ----------
-   Usamos textContent (y no innerHTML) para meter texto. Así, si algún día
-   un nombre de platillo trae algo como "<script>", se muestra como texto
-   y nunca se ejecuta. Es una buena costumbre de seguridad. */
-function crear(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
 
 
 /* ---------- 1. Cargar los datos ---------- */
