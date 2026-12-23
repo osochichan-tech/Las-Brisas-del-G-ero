@@ -108,6 +108,7 @@
 }
 
 .renglon {
+  position: relative;        /* hasta aquí llega el toque del nombre: ver .renglon__abrir */
   display: flex;
   align-items: baseline;
   column-gap: var(--espacio-3);
@@ -116,7 +117,6 @@
 }
 
 .renglon__texto {
-  position: relative;
   flex: 1 1 auto;
   min-width: 0;              /* deja que el texto largo se parta en vez de empujar los precios */
 }
@@ -127,8 +127,8 @@
   line-height: 1.35;
 }
 
-/* El nombre es un botón; su ::after invisible se estira sobre todo el texto
-   para que se pueda tocar el renglón completo, no solo las letras. */
+/* El nombre es un botón; su ::after invisible se estira sobre todo el renglón
+   para que también se puedan tocar los precios y la foto. El "+" queda encima. */
 .renglon__abrir {
   padding: 0;
   text-align: left;
@@ -138,7 +138,7 @@
 .renglon__abrir::after {
   content: "";
   position: absolute;
-  inset: -0.5rem 0;          /* lo mismo que mide el relleno del renglón */
+  inset: 0;
 }
 
 .renglon__abrir:active { color: var(--color-dorado); }
@@ -208,13 +208,11 @@
 
 .renglon--llave { align-items: center; }
 
-/* Cada preparación es su propio botón, del alto de un renglón cómodo */
+/* Aquí cada preparación es su propio botón, del alto de un renglón cómodo */
 .renglon--llave .renglon__nombre {
   position: relative;
   padding-block: 0.3125rem;
 }
-
-.renglon--llave .renglon__abrir::after { inset: 0; }
 
 .renglon__llave {
   flex: none;
@@ -237,7 +235,6 @@
    es el mismo de las cintas. */
 
 .renglon--foto {
-  position: relative;
   isolation: isolate;
   flex-direction: column;
   align-items: flex-start;

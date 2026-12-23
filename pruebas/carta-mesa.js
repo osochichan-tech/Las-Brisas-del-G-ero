@@ -165,8 +165,8 @@ const asentar = (p) => p.waitForTimeout(500);   // que terminen de subir o bajar
   console.log("3. ¿Cómo va?");
   restaurante.estados[folio] = "preparando";
   await tuPedido(p).tap();
-  await p.waitForFunction(() => /cocina/i.test(document.querySelector("[data-sello]").textContent)).catch(() => {});
-  revisar(/cocina/i.test(await texto(comanda.locator("[data-sello]"))), `   al abrir la ventana se pone al día («${await texto(comanda.locator("[data-sello]"))}»)`);
+  await p.waitForFunction(() => /preparación/.test(document.querySelector("[data-sello]").textContent)).catch(() => {});
+  revisar(/preparación/.test(await texto(comanda.locator("[data-sello]"))), `   al abrir la ventana se pone al día («${await texto(comanda.locator("[data-sello]"))}»)`);
   revisar(JSON.stringify(restaurante.consultas.at(-1)) === JSON.stringify([folio]), "   solo pregunta por lo que se pidió desde este teléfono");
   await ventana(p).getByRole("button", { name: "Cerrar" }).tap();
   await asentar(p);
@@ -195,7 +195,7 @@ const asentar = (p) => p.waitForTimeout(500);   // que terminen de subir o bajar
     revisar(cocina.consultas.length === 0, "   recién enviado no pregunta todavía");
     cocina.estados[suFolio] = "preparando";
     await adelantar(2);
-    revisar(cocina.consultas.length === 1 && /cocina/i.test(await selloAhora()), `   a los 5 segundos cambia solo, sin tocar nada («${await selloAhora()}»)`);
+    revisar(cocina.consultas.length === 1 && /preparación/.test(await selloAhora()), `   a los 5 segundos cambia solo, sin tocar nada («${await selloAhora()}»)`);
     const aviso = await texto(m.locator("[data-aviso-comanda]"));
     revisar(/confirm/i.test(aviso) && !/Pasa a tu mesa/.test(aviso), `   y el aviso ya no dice que falta confirmar («${aviso}»)`);
 

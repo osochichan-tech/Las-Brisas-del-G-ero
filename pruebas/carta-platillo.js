@@ -61,13 +61,22 @@ async function arrastrar(p, cdp, selector, distancia, ms, pasos = 10) {
   const empanada = ver(p, "entradas", "Empanada de camarón");
   if (await empanada.count() === 0) { revisar(false, "   el nombre es un botón"); await navegador.close(); process.exit(1); }
   revisar(await empanada.getAttribute("aria-haspopup") === "dialog", "   el lector de pantalla avisa que abre una ventana");
-  // Se toca abajo del nombre, donde dice "Por pieza": todo el texto del renglón abre la hoja
-  const detalle = renglon(p, "entradas", "Empanada de camarón").locator(".renglon__detalle");
-  await detalle.scrollIntoViewIfNeeded();
-  const donde = await detalle.boundingBox();
-  await p.touchscreen.tap(donde.x + 10, donde.y + donde.height / 2);
+  // El dedo cae donde sea del renglón: en un precio, en la foto o en el detalle
+  const tocarEn = async (categoria, nombre, que) => {
+    const lugar = renglon(p, categoria, nombre).locator(que).first();
+    await lugar.scrollIntoViewIfNeeded();
+    const donde = await lugar.boundingBox();
+    await p.touchscreen.tap(donde.x + donde.width / 2, donde.y + donde.height / 2);
+    await p.waitForTimeout(450);
+    return (await abierta(p)) && (await texto(hoja(p).locator("[data-titulo-platillo]"))) === nombre;
+  };
+  revisar(await tocarEn("cocteles", "A la marinera", ".renglon__precio"), "   también si tocas un precio");
+  await p.keyboard.press("Escape");
   await p.waitForTimeout(450);
-  revisar(await abierta(p), "   también si tocas el detalle, no solo el nombre");
+  revisar(await tocarEn("entradas", "Torre de mariscos", ".renglon__foto img"), "   o la foto");
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(450);
+  revisar(await tocarEn("entradas", "Empanada de camarón", ".renglon__detalle"), "   o el detalle");
   revisar(await texto(hoja(p).locator("[data-titulo-platillo]")) === "Empanada de camarón" && /Por pieza/.test(await hoja(p).textContent()), "   dice el nombre y su detalle");
   revisar(await hoja(p).getByRole("group", { name: "Tamaño" }).count() === 0, "   con un solo precio no pregunta el tamaño");
   revisar(await texto(hoja(p).locator("[data-confirmar-platillo]")) === "Agregar · $48", `   botón: «${await texto(hoja(p).locator("[data-confirmar-platillo]"))}»`);
@@ -75,8 +84,8 @@ async function arrastrar(p, cdp, selector, distancia, ms, pasos = 10) {
   const pegada = await hoja(p).evaluate((d) => { const r = d.getBoundingClientRect(); return Math.round(innerHeight - r.bottom) === 0 && Math.round(r.width) === innerWidth; });
   revisar(pegada, "   en el celular es una hoja pegada abajo, de orilla a orilla");
 
-  console.log("2. Con nota para la cocina");
-  const nota = hoja(p).getByRole("textbox", { name: /Nota para la cocina/ });
+  console.log("2. Con nota para quien lo prepara");
+  const nota = hoja(p).getByRole("textbox", { name: /Nota para quien lo prepara/ });
   await nota.fill("sin cebolla");
   await hoja(p).getByRole("button", { name: "Uno más" }).tap();
   revisar(await texto(hoja(p).locator("[data-confirmar-platillo]")) === "Agregar · $96", "   dos cuestan $96");

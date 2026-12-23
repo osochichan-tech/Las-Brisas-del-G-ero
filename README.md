@@ -18,7 +18,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 > - [x] Pedidos desde la carta por WhatsApp
 > - [x] Rediseño a partir de la carta impresa del restaurante
 > - [x] Carta para usarse en la mesa: buscador, hoja de cada platillo y pedido con código QR
-> - [ ] Pantallas del restaurante (mesas, cocina y códigos QR), en pruebas
+> - [ ] Pantallas del restaurante (mesas, cocina, barra y códigos QR), en pruebas
 
 ## Capturas
 
@@ -34,9 +34,11 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
   <img src="docs/capturas/mesa-celular.webp" alt="Pedido desde la mesa 6: la comanda con su folio, el total y el sello Por confirmar" width="240">
 </p>
 
-| Pantalla del mesero | Pantalla de la cocina |
+![Pantalla del mesero: los pedidos por atender y las 7 mesas de Cubitos vistas desde arriba, con lo que tiene cada una encima](docs/capturas/restaurante-mesas.webp)
+
+| Cocina | Barra |
 |---|---|
-| ![Pedidos por atender y las 7 mesas de Cubitos vistas desde arriba, con lo que tiene cada una encima](docs/capturas/restaurante-mesas.webp) | ![Comandas colgadas de un riel, con los minutos que lleva cada una y la pintura de cada platillo](docs/capturas/restaurante-cocina.webp) |
+| ![Comandas colgadas de un riel de acero, con los minutos que lleva cada una y la pintura de cada platillo](docs/capturas/restaurante-cocina.webp) | ![La misma idea sobre una barra de madera, solo con cócteles, bebidas y la Torre de mariscos](docs/capturas/restaurante-barra.webp) |
 
 ## Accesibilidad
 
@@ -219,12 +221,12 @@ dirección ni abre WhatsApp: el pedido le llega al mesero.
 Teléfono del cliente           App de Floot                Restaurante
   js/mesa.js  ──pedido──▶  /_api/mesa/pedido   ──▶  Mesas: el mesero confirma
               ──llamada─▶  /_api/mesa/llamada  ──▶  Mesas: "Mesa 4 te llama"
-              ◀─estado───  /_api/mesa/estado   ◀──  Cocina: "Ya está"
+              ◀─estado───  /_api/mesa/estado   ◀──  Cocina y Barra: "Ya está"
 ```
 
 - **El código es distinto en cada mesa.** Sin él, cualquiera podría escribir
   `mesa=5` desde su casa y mandar pedidos falsos. Como a un QR se le puede tomar
-  foto, además el mesero confirma en la mesa antes de que entre a la cocina.
+  foto, además el mesero confirma en la mesa antes de que lo preparen.
 - **Los precios los pone el servidor.** El teléfono manda qué platillo, cuántos y
   la nota; el precio se busca en Supabase. Así nadie puede mandar un pulpo a $1.
 - **Un pedido no llega dos veces.** Cada uno lleva un folio único. Si el internet
@@ -245,8 +247,15 @@ Viven en Floot, no en este repositorio:
 |---|---|---|
 | `/mesas` | Mesero | Suena cuando llega un pedido o una llamada. Confirma, corrige, entrega y cobra |
 | `/cocina` | Cocina | Las comandas confirmadas, la más vieja primero, con los minutos que llevan |
+| `/barra` | Barra | Lo mismo, con lo que se prepara ahí: los cócteles y la Torre de mariscos (las bebidas, por confirmar) |
 | `/mesas/qr` | Dueños | La hoja para imprimir el código de cada mesa, cuatro por hoja |
 | `/admin` | Dueños | Pedidos, reservaciones, reseñas y ventas de los últimos 14 días |
+
+**Una comanda, dos lugares.** Si una mesa pide un cóctel y unos camarones, al
+confirmar la comanda se parte sola: la barra ve el cóctel, la cocina los camarones
+y las dos partes llevan el mismo folio. Cada una avanza por su cuenta y al mesero
+le avisa por separado, con el lugar donde la recoge. Al cliente se le dice algo
+más simple: su pedido va tan avanzado como la parte más atrasada.
 
 **Todavía no se publican:** están en pruebas en una copia aparte, con su propia
 base de datos. Mientras no haya códigos impresos, los clientes no notan nada: la

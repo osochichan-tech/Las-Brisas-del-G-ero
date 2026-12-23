@@ -141,7 +141,7 @@ function cambiarTexto(lugar, texto) {
 // Lo que dice el sello según cómo va el pedido en el restaurante
 const SELLOS = {
   nuevo: "Por confirmar",
-  preparando: "En la cocina",
+  preparando: "En preparación",   // no "en la cocina": los cócteles y la Torre salen de la barra
   listo: "Ya va a tu mesa",
   entregado: "Servido",
   cancelado: "Cancelado",

@@ -9,7 +9,7 @@
    ¿Para qué el "codigo"? Es distinto en cada mesa. Sin él, cualquiera
    podría escribir mesa=5 desde su casa y mandar pedidos falsos. No es
    perfecto (alguien puede tomarle foto al QR); por eso el mesero confirma
-   cada pedido en la mesa antes de que entre a la cocina.
+   cada pedido en la mesa antes de que lo preparen.
 
    Aquí se decide, se guarda y se habla con el restaurante. Lo que se ve
    está en mesa-vista.js. Se prueba en pruebas/mesa-logica.mjs.

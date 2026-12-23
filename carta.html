@@ -306,7 +306,7 @@
     </a>
   </aside>
 
-  <!-- Hoja del platillo: su foto (o la pintura de su sección), tamaño, nota para la cocina y cantidad.
+  <!-- Hoja del platillo: su foto (o la pintura de su sección), tamaño, nota para quien lo prepara y cantidad.
        Es un <dialog>: el navegador ya se encarga de Escape, de que Tab no se
        salga y de apagar lo de atrás. En celular sube desde abajo y se cierra
        jalándola (hoja.js); en computadora es una ventana al centro. -->
@@ -333,7 +333,7 @@
           <div class="opciones opciones--cintas" data-opciones-tamano></div>
         </fieldset>
         <div class="dialogo__campo">
-          <label for="nota-platillo">Nota para la cocina <span class="dialogo__opcional">(opcional)</span></label>
+          <label for="nota-platillo">Nota para quien lo prepara <span class="dialogo__opcional">(opcional)</span></label>
           <input class="dialogo__entrada" id="nota-platillo" name="nota" maxlength="140" autocomplete="off" placeholder="Sin cebolla, con aguacate…">
         </div>
       </div>
@@ -471,7 +471,7 @@
 
         <div class="pedido__parte" data-para-mesa hidden>
           <button class="boton boton--coral pedido__enviar" type="submit" data-enviar-mesero>Enviar a mi mesero</button>
-          <p class="dialogo__ayuda pedido__nota-envio">Tu mesero lo confirma contigo antes de que entre a la cocina.</p>
+          <p class="dialogo__ayuda pedido__nota-envio">Tu mesero lo confirma contigo antes de que lo preparen.</p>
         </div>
 
         <div class="pedido__parte" data-para-llevar>
