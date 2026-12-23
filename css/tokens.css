@@ -15,24 +15,24 @@
    aunque Google Fonts falle. Licencia: SIL Open Font License (ver README).
    -------------------------------------------------------------------------- */
 @font-face {
-  font-family: "Fraunces";
-  src: url("../assets/fonts/fraunces-variable.woff2") format("woff2");
-  font-weight: 600 800;          /* fuente variable: un archivo, varios grosores */
+  font-family: "Libre Baskerville";   /* títulos: como las letras de las cintas de su carta */
+  src: url("../assets/fonts/libre-baskerville-700.woff2") format("woff2");
+  font-weight: 700;
   font-style: normal;
   font-display: swap;             /* muestra texto de inmediato y cambia al cargar */
 }
 
 @font-face {
-  font-family: "Inter";
-  src: url("../assets/fonts/inter-variable.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Libre Franklin";   /* texto: clásica de imprenta, con números claros (12:00, 771...) */
+  src: url("../assets/fonts/libre-franklin-variable.woff2") format("woff2");
+  font-weight: 400 700;          /* fuente variable: un archivo, varios grosores */
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Caveat Brush";
-  src: url("../assets/fonts/caveat-brush.woff2") format("woff2");
+  font-family: "Courgette";   /* solo para "Bienvenidos", como en su carta impresa */
+  src: url("../assets/fonts/courgette-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -40,33 +40,38 @@
 
 :root {
   /* ---------- Colores ----------
-     Inspirados en el logo: azul del pez vela, rojo del listón y el sol. */
-  --color-abismo: #0B1622;        /* fondo principal oscuro */
-  --color-oceano: #13243A;        /* tarjetas sobre fondo oscuro */
-  --color-oceano-claro: #1F3A5E;  /* brillos y degradados */
-  --color-coral: #F0714B;         /* acción principal (color camarón) */
-  --color-coral-hover: #F58C6B;
-  --color-rojo: #C8302C;          /* rojo del logo: insignias, banquetes */
-  --color-vino: #7A2A1C;          /* indicador de filtros, degradado del buffet */
-  --color-dorado: #E3B062;        /* acentos, foco, estrellas */
-  --color-crema: #F6EEDF;         /* texto claro / fondo de la carta */
-  --color-crema-suave: #D9CFBE;   /* texto secundario sobre oscuro */
-  --color-arena: #B9B0A2;         /* texto terciario sobre oscuro */
-  --color-papel: #FFFDF8;         /* tarjetas de la carta */
+     Sacados de la carta impresa del restaurante: tablas de madera,
+     cintas azul marino con letras blancas, el listón rojo del logo y el
+     sol mostaza del pez vela. Los nombres viejos (abismo, coral...) se
+     quedan para no tocar cada archivo: lo que cambia es el valor. */
+  --color-madera: #4A2418;        /* fondo: las tablas de la carta */
+  --color-azul-cinta: #1E2C6B;    /* cintas de los títulos */
+  --color-abismo: #2A130B;        /* madera oscura: encabezado, pie, fondos de ventana */
+  --color-oceano: #36190F;        /* madera más oscura para separar zonas */
+  --color-oceano-claro: #1E2C6B;  /* = azul cinta */
+  --color-coral: #C8302C;         /* acción principal: rojo del listón del logo */
+  --color-coral-hover: #A92521;
+  --color-rojo: #C8302C;
+  --color-vino: #7A2A1C;
+  --color-dorado: #E9A53A;        /* mostaza del logo: precios, estrellas, foco */
+  --color-crema: #FFFBF5;         /* texto principal sobre la madera */
+  --color-crema-suave: #EADFD0;   /* texto secundario sobre madera */
+  --color-arena: #DCCBB5;         /* texto terciario sobre madera (contraste 7:1) */
+  --color-papel: #FFFDF8;
   --color-tinta: #22170F;         /* texto sobre fondos claros */
-  --color-tinta-suave: #6B5A47;   /* texto secundario sobre claro */
-  --color-linea-clara: #E2D5BF;   /* separadores en la carta */
-  --color-texto-boton: #1A0D07;   /* texto encima del coral (contraste 6.5:1) */
+  --color-tinta-suave: #6B5A47;
+  --color-linea-clara: #E2D5BF;
+  --color-texto-boton: #FFFFFF;   /* texto encima del rojo (contraste 5.4:1) */
 
   /* ---------- Tipografía ---------- */
-  --fuente-titulos: "Fraunces", Georgia, "Times New Roman", serif;
-  --fuente-texto: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --fuente-acento: "Caveat Brush", "Comic Sans MS", cursive;
+  --fuente-titulos: "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --fuente-texto: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fuente-acento: "Courgette", "Brush Script MT", cursive;
 
   /* clamp(mínimo, ideal, máximo): el tamaño crece con la pantalla
      pero nunca baja del mínimo ni pasa del máximo. */
-  --texto-h1: clamp(2.75rem, 6vw, 4.75rem);   /* 44px → 76px */
-  --texto-h2: clamp(2.25rem, 4.5vw, 3.5rem);  /* 36px → 56px */
+  --texto-h1: clamp(2rem, 4vw, 3rem);         /* 32px → 48px: grande, no gigante */
+  --texto-h2: clamp(1.25rem, 2.4vw, 1.625rem);/* 20px → 26px: va dentro de la cinta */
   --texto-h3: 1.5rem;                          /* 24px */
   --texto-grande: 1.1875rem;                   /* 19px */
   --texto-base: 1rem;                          /* 16px */
@@ -92,9 +97,9 @@
   --margen-lateral: var(--espacio-5);
 
   /* ---------- Bordes redondeados ---------- */
-  --radio-chico: 0.875rem;  /* 14px: campos de texto */
-  --radio-tarjeta: 1.375rem;/* 22px: tarjetas */
-  --radio-pildora: 999px;   /* botones y filtros */
+  --radio-chico: 0.375rem;  /* 6px: campos de texto */
+  --radio-tarjeta: 0.5rem;  /* 8px: fotos y ventanas */
+  --radio-pildora: 0.375rem;/* 6px: botones y filtros (rectos, como letreros) */
 
   /* ---------- Movimiento ----------
      Solo animamos transform y opacity: el navegador las mueve con la

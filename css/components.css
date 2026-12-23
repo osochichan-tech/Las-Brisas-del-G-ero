@@ -22,11 +22,11 @@
   position: sticky;          /* se queda pegado arriba al hacer scroll */
   top: 0;
   z-index: var(--capa-navegacion);
-  background: rgb(11 22 34 / 0.92);
+  background: rgb(42 19 11 / 0.94);
   color: var(--color-crema);     /* propio: no hereda el texto oscuro de la carta */
   backdrop-filter: blur(10px);   /* desenfoca lo que pasa por detrás */
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgb(246 238 223 / 0.08);
+  border-bottom: 1px solid rgb(255 251 245 / 0.1);
   transition:
     transform 300ms var(--ease-out),
     opacity 200ms ease,

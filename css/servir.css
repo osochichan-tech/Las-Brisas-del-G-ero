@@ -30,12 +30,11 @@
   margin: 0;                    /* <figure> trae margen de fábrica */
   aspect-ratio: 1097 / 864;     /* el mismo que la foto de las tostadas */
   overflow: hidden;
-  border: 1px solid rgb(246 238 223 / 0.08);
   border-radius: var(--radio-tarjeta);
-  /* Luz cálida al centro, como una lámpara sobre la mesa */
-  background:
-    radial-gradient(60% 55% at 50% 45%, rgb(227 176 98 / 0.10), transparent 70%),
-    radial-gradient(circle at 50% 45%, var(--color-oceano-claro) 0%, var(--color-oceano) 55%, var(--color-abismo) 100%);
+  /* Una mesa de tablas acostadas, más clara que el fondo: ahí se sirve el
+     plato. "cover" estira la foto a toda la mesa (no se repite). */
+  background: #76462A url("../assets/img/mesa.webp") center / cover;
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.35);
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 500ms var(--ease-out);
 }
@@ -89,28 +88,17 @@
   height: 100%;
 }
 
-/* Reflejo de luz donde está el mouse (inicio.js pone --gx y --gy) */
-.servir__brillo {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.10), transparent 60%);
-  opacity: 0;
-  transition: opacity 300ms ease;
-  pointer-events: none;
-}
-
 .servir__nota {
   position: absolute;
   z-index: 3;
   left: var(--espacio-3);
   bottom: var(--espacio-3);
-  padding: var(--espacio-1) var(--espacio-3);
-  border-radius: var(--radio-pildora);
-  background: rgb(11 22 34 / 0.72);
-  font-size: 0.6875rem;
+  /* Texto suelto sobre la mesa (sin "pastilla"): la sombra negra lo
+     despega de las vetas para que se lea */
+  font-size: 0.75rem;
   white-space: nowrap;
-  color: var(--color-crema-suave);
+  color: #FFFFFF;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9), 0 0 2px rgb(0 0 0 / 0.9);
 }
 
 /* ---------- La lista ---------- */
@@ -123,32 +111,30 @@
 }
 
 .servir__ayuda {
-  font-size: var(--texto-etiqueta);
-  font-weight: 700;
-  letter-spacing: var(--espaciado-etiqueta);
-  text-transform: uppercase;
-  color: var(--color-dorado);
+  font-size: var(--texto-grande);
+  color: var(--color-crema-suave);
 }
 
 .servir__lista ul {
   display: grid;
-  gap: var(--espacio-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Renglones separados por líneas, como en una carta: no cajas */
 .servir__opcion {
-  border: 1px solid rgb(246 238 223 / 0.08);
-  border-radius: var(--radio-tarjeta);
-  background: rgb(19 36 58 / 0.6);
+  border-top: 1px solid rgb(255 251 245 / 0.22);
+  border-left: 3px solid transparent;
   transition: border-color var(--duracion-tarjeta) ease, background-color var(--duracion-tarjeta) ease;
 }
 
+.servir__opcion:last-child { border-bottom: 1px solid rgb(255 251 245 / 0.22); }
+
 /* :has() = "la opción que tiene adentro el botón elegido" */
 .servir__opcion:has([aria-pressed="true"]) {
-  border-color: rgb(227 176 98 / 0.6);
-  background: var(--color-oceano);
+  border-left-color: var(--color-dorado);
+  background: rgb(0 0 0 / 0.18);
 }
 
 .servir__elegir {
@@ -159,7 +145,6 @@
   min-height: 2.75rem;
   padding: var(--espacio-3) var(--espacio-4);
   border: 0;
-  border-radius: inherit;
   background: none;
   color: inherit;
   font: inherit;
@@ -172,7 +157,7 @@
   width: 3.5rem;
   height: 3.5rem;
   border-radius: 50%;
-  border: 2px solid rgb(246 238 223 / 0.15);
+  border: 2px solid rgb(255 251 245 / 0.2);
   transition: transform 400ms var(--ease-out), border-color var(--duracion-tarjeta) ease;
 }
 
@@ -188,17 +173,14 @@
 }
 
 .servir__categoria {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.9375rem;
   color: var(--color-dorado);
 }
 
 .servir__nombre {
   font-family: var(--fuente-titulos);
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-crema);
 }
 
@@ -214,8 +196,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .servir__mesa:hover .servir__brillo { opacity: 1; }
-  .servir__opcion:hover { border-color: rgb(227 176 98 / 0.35); }
+  .servir__opcion:hover { background: rgb(0 0 0 / 0.12); }
 }
 
 /* ---------- Computadora: mesa a la izquierda, lista a la derecha ---------- */

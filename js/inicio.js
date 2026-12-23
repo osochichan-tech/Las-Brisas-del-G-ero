@@ -2,14 +2,15 @@
    inicio.js — Lo dinámico de la página de inicio
 
    Traído del prototipo en Floot y adaptado a este sitio sin React:
-     1. Portada: burbujas, luz que sigue al mouse y foto con parallax.
+     1. Portada: la foto baja más lento que la página (parallax, en efectos.js).
      2. Números que cuentan desde 0 (4.3 y 378).
      3. Cinta de palabras que se desliza.
      4. La mesa de "Lo más destacado" se inclina con el mouse (efecto 3D).
      5. "+ Agregar": el platillo entra al pedido de verdad.
-     6. Buffet que se abre como un portal al bajar.
-     7. Corrientes de luz que se dibujan al bajar (idea del video de TikTok).
-     8. "Lo más destacado": unas manos traen el plato a la mesa (idea del video).
+     6. "Lo más destacado": unas manos traen el plato a la mesa (idea del video).
+
+   En el rediseño quitamos las burbujas, la luz que seguía al mouse, las
+   corrientes de luz y el buffet "portal": eran adornos de plantilla.
 
    Regla de todo el archivo: si la persona pidió "reducir movimiento"
    en su sistema, nada se mueve; solo aparece (ver dinamica.css).
@@ -17,28 +18,7 @@
 
 import { cargarCarta } from "./datos-carta.js";
 import { claveDe, nombreDe, cargarPedido, guardarPedido, agregar, resumenCuenta } from "./pedido.js";
-import { quieto, conMouse, crearBurbujas, seguirMouse, alBajar, prepararParallax, prepararCorrientes } from "./efectos.js";
-
-const buffet = document.querySelector(".buffet");
-
-
-/* ---------- 1. Portada y 7. corrientes: ver efectos.js ---------- */
-
-
-/* ---------- 6. Buffet que se abre como portal ----------
-   t va de 0 (el buffet apenas asoma abajo) a 1 (ya subió 3/4 de
-   pantalla). Con t abrimos el círculo de 8% a 100% y giramos el remolino. */
-function prepararPortal() {
-  if (!buffet || quieto) return;
-  buffet.classList.add("buffet--portal");
-  alBajar((y, altoVentana) => {
-    const arriba = buffet.getBoundingClientRect().top;
-    const t = Math.min(1, Math.max(0, (altoVentana - arriba) / (altoVentana * 0.75)));
-    buffet.style.setProperty("--portal", `${8 + t * 92}%`);
-    buffet.style.setProperty("--giro", `${(1 - t) * -90}deg`);
-  });
-}
-
+import { quieto, conMouse, prepararParallax } from "./efectos.js";
 
 /* ---------- 2. Números que cuentan ----------
    El HTML ya trae el número final (4.3, 378): sin JavaScript o con
@@ -175,7 +155,7 @@ function prepararPedido() {
 }
 
 
-/* ---------- 8. Servir a la mesa ----------
+/* ---------- 6. Servir a la mesa ----------
    Los platos se mueven solo con clases (ver servir.css): aquí únicamente
    decidimos CUÁL está servido. Al llegar a la sección, la mesa empieza
    vacía y el mesero trae la torre. Con mouse basta pasar encima de un
@@ -211,11 +191,7 @@ function prepararServir() {
 }
 
 
-crearBurbujas();
-seguirMouse();
 prepararParallax();
-prepararCorrientes();
-prepararPortal();
 prepararContadores();
 prepararCinta();
 inclinarTarjetas();

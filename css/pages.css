@@ -8,7 +8,9 @@
 
 /* ============================ INICIO ============================ */
 
-/* ---------- Portada ---------- */
+/* ---------- Portada ----------
+   La foto del comedor de Plutarco de fondo, con una capa de madera oscura
+   encima (un solo color, sin degradado) para que el texto blanco se lea. */
 
 .portada {
   position: relative;
@@ -28,47 +30,31 @@
   object-position: 55% 12%;  /* la parte de arriba: luces colgantes y pared de colores */
 }
 
-/* Degradado oscuro encima de la foto para que el texto se lea.
-   En celular oscurece de abajo hacia arriba. */
 .portada::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to top,
-    var(--color-abismo) 0%,
-    rgb(11 22 34 / 0.92) 55%,
-    rgb(11 22 34 / 0.9) 78%,
-    rgb(11 22 34 / 0.45) 100%
-  );
+  background: rgb(42 19 11 / 0.8);
 }
 
 .portada__contenido {
   position: relative;
-  z-index: 1;                /* encima del degradado */
+  z-index: 1;                /* encima de la capa oscura */
   display: flex;
   flex-direction: column;
   gap: var(--espacio-4);
-  padding-top: var(--espacio-9);
+  padding-top: var(--espacio-8);
   padding-bottom: var(--espacio-8);
 }
 
 .portada__contenido > * {
-  max-width: 38rem;
+  max-width: 36rem;
 }
 
-/* Logo grande de la portada.
-   drop-shadow (y no box-shadow) sigue la forma del logo, no un rectángulo:
-   lo separa de la foto sin que se vea "pegado" encima. */
-/* .portada__marca = el logo + sus etiquetas. El ancho va en esta caja (y el
-   logo la llena) para que las etiquetas se acomoden respecto al logo. */
+/* El logo grande (a petición del cliente). drop-shadow sigue la forma del
+   logo, no un rectángulo: lo separa de la foto. */
 .portada__marca {
-  position: relative;
   width: min(78%, 18rem);
-  margin-bottom: var(--espacio-4);   /* lugar para la etiqueta de abajo */
-  /* "Contenedor": sus hijos pueden medir en cqw (1cqw = 1% del ancho de
-     esta caja). Así las etiquetas crecen y se achican junto con el logo. */
-  container-type: inline-size;
 }
 
 .portada__logo img {
@@ -76,9 +62,16 @@
   filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.55));
 }
 
-.portada .etiqueta {
-  width: fit-content;        /* su caja mide lo que mide el texto */
-  color: #F2CB8A;            /* dorado más claro: aquí cae sobre la parte clara de la foto */
+/* "Bienvenidos", como en la primera página de su carta: manuscrita, blanca
+   y con un borde azul. paint-order pinta el borde DEBAJO del relleno, así
+   el borde no "adelgaza" las letras. */
+.portada__bienvenida {
+  font-family: var(--fuente-acento);
+  font-size: clamp(2.75rem, 7vw, 4.5rem);
+  line-height: 1;
+  color: #FFFFFF;
+  -webkit-text-stroke: 0.09em var(--color-azul-cinta);
+  paint-order: stroke fill;
 }
 
 .portada__contenido > .portada__confianza {
@@ -90,10 +83,11 @@
   color: var(--color-crema-suave);
 }
 
+/* La calificación y el horario, uno debajo del otro */
 .portada__confianza {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--espacio-2) var(--espacio-5);
+  flex-direction: column;
+  gap: var(--espacio-1);
   padding: var(--espacio-2) 0 0;
   list-style: none;
   font-size: 0.9375rem;
@@ -111,49 +105,24 @@
   font-size: 1.0625rem;
 }
 
-
 @media (min-width: 48rem) {
-  .portada {
-    align-items: center;
-    min-height: 40rem;
-  }
-  /* En computadora el texto va a la izquierda: oscurecemos de izquierda a derecha */
-  .portada::after {
-    background:
-      linear-gradient(to top, var(--color-abismo) 0%, transparent 25%),
-      linear-gradient(
-        to right,
-        rgb(11 22 34 / 0.97) 0%,
-        rgb(11 22 34 / 0.92) 40%,
-        rgb(11 22 34 / 0.35) 75%,
-        rgb(11 22 34 / 0.2) 100%
-      );
-  }
+  .portada { align-items: center; }
   .portada__foto { object-position: 50% 22%; }
-  .portada__contenido { gap: var(--espacio-5); }
   .portada__marca { width: min(60%, 22rem); }
   .portada__texto { font-size: var(--texto-grande); }
-  /* Línea divisoria entre la calificación y el horario */
-  .portada__confianza li + li {
-    padding-left: var(--espacio-5);
-    border-left: 1px solid rgb(246 238 223 / 0.25);
-  }
 }
 
-
 /* Pantalla ancha: el texto a la izquierda y el logo en su propia columna a la
-   derecha, centrado verticalmente. Con grid decidimos el lugar de cada pieza
-   sin cambiar el orden del HTML (en celular el logo sigue yendo primero). */
+   derecha. Con grid decidimos el lugar de cada pieza sin cambiar el orden
+   del HTML (en celular el logo sigue yendo primero). */
 @media (min-width: 64rem) {
   .portada__contenido {
     display: grid;
-    grid-template-columns: minmax(0, 38rem) 1fr;
+    grid-template-columns: minmax(0, 36rem) 1fr;
     column-gap: var(--espacio-7);
     align-content: center;
   }
-  .portada__contenido > * {
-    grid-column: 1;
-  }
+  .portada__contenido > * { grid-column: 1; }
   .portada__contenido > .portada__marca {
     grid-column: 2;
     grid-row: 1 / span 5;    /* ocupa la altura de los 5 bloques de texto */
@@ -162,108 +131,25 @@
     width: min(100%, 28rem);
     max-width: none;
   }
-  .portada__logo img {
-    filter: drop-shadow(0 24px 48px rgb(0 0 0 / 0.6));
-  }
 }
 
-/* ---------- Etiquetas alrededor del logo ----------
-   Como calcomanías: cada una inclinada a su modo (--giro).
-   Primera visita: se "pegan" una tras otra (ver .con-entradas abajo). */
-.etiquetas-portada {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 
-.etiquetas-portada li {
-  position: absolute;
-  padding: 0.125rem 0.75rem 0.25rem;
-  border-radius: 0.5rem;
-  font-family: var(--fuente-acento);
-  font-size: clamp(0.95rem, 7.5cqw, 1.625rem);
-  line-height: 1.2;
-  white-space: nowrap;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.35);
-  transform: rotate(var(--giro));
-  transition: transform 200ms var(--ease-out);
-}
+/* ---------- Encabezados de sección con cinta ----------
+   La cinta (base.css) mide lo que mide su texto: no se estira a lo ancho. */
 
-.etiquetas-portada__una {
-  --giro: -9deg;
-  top: -2%;
-  left: -6%;
-  background: var(--color-crema);
-  color: var(--color-vino);
-}
-
-.etiquetas-portada__dos {
-  --giro: 7deg;
-  top: 24%;
-  right: -12%;
-  background: var(--color-coral);
-  color: var(--color-texto-boton);
-}
-
-.etiquetas-portada__tres {
-  --giro: -4deg;
-  bottom: -13%;              /* debajo del listón: nunca tapa "Del Güero" */
-  left: 8%;
-  background: var(--color-dorado);
-  color: var(--color-tinta);
-}
-
-/* Primera visita: aparecen girando un poco de más y se asientan.
-   "backwards" (no "both"): al terminar, la animación suelta el control y
-   el giro vuelve a ser el del estilo normal; así el hover puede moverlas. */
-.con-entradas .etiquetas-portada li {
-  animation: etiqueta-pega 380ms var(--ease-out) var(--retraso-etiqueta) backwards;
-}
-
-.con-entradas .etiquetas-portada__una  { --retraso-etiqueta: 350ms; }
-.con-entradas .etiquetas-portada__dos  { --retraso-etiqueta: 450ms; }
-.con-entradas .etiquetas-portada__tres { --retraso-etiqueta: 550ms; }
-
-@keyframes etiqueta-pega {
-  from {
-    opacity: 0;
-    transform: rotate(calc(var(--giro) - 12deg)) scale(0.7);
-  }
-}
-
-/* Con mouse: al pasar encima, la etiqueta se endereza y crece un poco */
-@media (hover: hover) and (pointer: fine) {
-  .etiquetas-portada li:hover {
-    transform: rotate(0deg) scale(1.06);
-  }
-}
-
-@keyframes etiqueta-fundido {
-  from { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .con-entradas .etiquetas-portada li { animation-name: etiqueta-fundido; }
-  .etiquetas-portada li:hover { transform: rotate(var(--giro)); }
-}
+.seccion__encabezado { align-items: flex-start; }
+.seccion__encabezado--centro { align-items: center; }
 
 /* Lo más destacado ("servir a la mesa"): ver servir.css */
 
 
-/* ---------- Buffet ---------- */
+/* ---------- Buffet ----------
+   Una franja roja lisa, como el listón del logo. Blanco sobre este rojo
+   tiene contraste de 5.4:1 (lo mínimo para texto normal es 4.5:1). */
 
 .buffet {
-  /* En celular la banda es alta y el degradado diagonal llegaba al coral (un color
-     claro) justo detrás del texto: el contraste bajaba a 3.2:1. Aquí solo vino → rojo. */
-  background: linear-gradient(160deg, var(--color-vino) 0%, var(--color-rojo) 100%);
-  color: #FFF7EE;
-}
-
-@media (min-width: 48rem) {
-  /* En pantalla ancha el coral queda a la derecha, detrás del botón y no del texto */
-  .buffet {
-    background: linear-gradient(120deg, var(--color-vino) 0%, var(--color-rojo) 55%, var(--color-coral) 100%);
-  }
+  background: var(--color-rojo);
+  color: #FFFFFF;
 }
 
 .buffet__contenido {
@@ -275,34 +161,34 @@
   padding-block: var(--espacio-8);
 }
 
-.buffet .etiqueta { color: #FFEBD6; }
-.buffet .acento   { color: #FFD9A0; font-size: 1em; }
-
-.buffet h2 {
-  margin-block: var(--espacio-3);
-}
-
-/* "por persona" junto al precio: más chico para que el precio resalte */
-.buffet__persona {
-  font-family: var(--fuente-texto);
-  font-size: var(--texto-grande);
-  font-weight: 500;
-  letter-spacing: 0;
-  white-space: nowrap;
-  color: #FFF1E6;
-}
-
 .buffet__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-3);
   font-size: 1.0625rem;
-  color: #FFF1E6;
+}
+
+.buffet__precio {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espacio-3);
+  margin-top: var(--espacio-2);
+  font-size: var(--texto-grande);
+}
+
+.buffet__precio .precio {
+  font-size: clamp(2.75rem, 6vw, 3.75rem);
+  line-height: 1;
 }
 
 
-/* ---------- Sucursales ---------- */
+/* ---------- Sucursales ----------
+   Sin "tarjeta": las fotos y los datos van directo sobre la madera. */
 
 .rejilla-sucursales {
   display: grid;
-  gap: var(--espacio-5);
+  gap: var(--espacio-8) var(--espacio-7);
 }
 
 @media (min-width: 48rem) {
@@ -312,12 +198,11 @@
 .sucursal {
   display: flex;
   flex-direction: column;
+}
+
+.sucursal__fotos {
   overflow: hidden;          /* las fotos respetan las esquinas redondeadas */
-  background: var(--color-oceano);
-  border: 1px solid rgb(246 238 223 / 0.1);
   border-radius: var(--radio-tarjeta);
-  /* Solo cambia el color del borde: nada se mueve */
-  transition: border-color var(--duracion-tarjeta) ease;
 }
 
 /* Fotos: una grande 16:9 y una fila de miniaturas.
@@ -339,7 +224,7 @@
   gap: 4px;
   padding-top: 4px;
   /* La fila mide siempre lo mismo de alto (1/4 de su ancho), tenga 2 o 3 fotos:
-     así las dos tarjetas quedan alineadas */
+     así las dos sucursales quedan alineadas */
   aspect-ratio: 4 / 1;
   grid-template-rows: 100%;
 }
@@ -357,33 +242,23 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-5);
-  padding: var(--espacio-5);
-}
-
-@media (min-width: 48rem) {
-  .sucursal__cuerpo { padding: var(--espacio-6); }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sucursal:hover { border-color: var(--color-dorado); }
+  padding-top: var(--espacio-5);
 }
 
 .sucursal__nombre {
   display: flex;
   align-items: center;
-  gap: var(--espacio-4);
-  font-size: 1.75rem;
+  gap: var(--espacio-3);
+  font-size: 1.625rem;
 }
 
+/* El pin de ubicación, solo la línea: sin caja de color atrás */
 .sucursal__icono {
   flex-shrink: 0;
-  width: 3.25rem;
-  height: 3.25rem;
-  padding: 0.8125rem;
-  border-radius: 1rem;
-  background: rgb(240 113 75 / 0.15);
+  width: 1.75rem;
+  height: 1.75rem;
   fill: none;
-  stroke: var(--color-coral);
+  stroke: var(--color-dorado);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -398,12 +273,12 @@
 
 .sucursal__datos div {
   display: grid;
-  grid-template-columns: 5.5rem 1fr;   /* columna fija para las etiquetas: todo se alinea */
+  grid-template-columns: 5.5rem 1fr;   /* columna fija para los nombres: todo se alinea */
   gap: var(--espacio-3);
 }
 
 .sucursal__datos dt {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-dorado);
 }
 
@@ -412,102 +287,75 @@
 }
 
 
-/* ---------- Reseñas (fondo claro) ---------- */
-
-.resenas {
-  background: var(--color-crema);
-  color: var(--color-tinta);
-}
-
-.resenas h2         { color: var(--color-abismo); }
-.resenas .etiqueta  { color: #A3341F; }   /* dorado no contrasta en crema: usamos rojo oscuro */
-.resenas .acento    { color: var(--color-rojo); }
-.resenas .estrellas { color: #9A6510; }   /* dorado oscuro: contraste suficiente sobre blanco */
+/* ---------- Reseñas ----------
+   Una reseña grande, en letra de título, y dos chicas debajo separadas
+   por una línea. Así se lee primero una, no tres cajas iguales. */
 
 .resenas__encabezado {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--espacio-5);
   margin-bottom: var(--espacio-7);
 }
 
-.resenas__encabezado .etiqueta {
-  margin-bottom: var(--espacio-3);
-}
-
 .calificacion {
   display: flex;
-  align-items: center;
-  gap: var(--espacio-4);
-  padding: var(--espacio-4) var(--espacio-5);
-  border-radius: 1.125rem;
-  background: #FFFFFF;
-  font-size: var(--texto-chico);
-  color: var(--color-tinta-suave);
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espacio-2) var(--espacio-3);
+  color: var(--color-crema-suave);
 }
 
 .calificacion__numero {
   font-family: var(--fuente-titulos);
-  font-weight: 800;
-  font-size: 3rem;
+  font-size: 2.5rem;
   line-height: 1;
-  color: var(--color-abismo);
+  color: var(--color-crema);
 }
 
 .rejilla-resenas {
   display: grid;
-  gap: var(--espacio-5);
+  gap: var(--espacio-7) var(--espacio-7);
 }
 
-@media (min-width: 56rem) {
-  .rejilla-resenas { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 48rem) {
+  .rejilla-resenas { grid-template-columns: repeat(2, 1fr); }
+  .resena--grande  { grid-column: 1 / -1; }
 }
 
 .resena {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-4);
-  padding: var(--espacio-5);
-  border-radius: var(--radio-tarjeta);
-  background: #FFFFFF;
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-5);
+  border-top: 1px solid rgb(255 251 245 / 0.25);
 }
 
 .resena blockquote {
-  flex-grow: 1;
-  font-family: var(--fuente-titulos);
-  font-weight: 600;
-  font-size: 1.1875rem;
-  line-height: 1.5;
+  font-size: var(--texto-grande);
+  line-height: 1.55;
 }
 
 .resena figcaption {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-3);
-}
-
-.resena figcaption strong {
-  display: block;
   font-size: 0.9375rem;
+  color: var(--color-crema-suave);
 }
 
-.resena figcaption > span:last-child {
-  font-size: 0.8125rem;
-  color: var(--color-tinta-suave);
+.resena figcaption strong { color: var(--color-crema); }
+
+.resena--grande {
+  padding-top: 0;
+  border-top: 0;
 }
 
-.resena__inicial {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  background: var(--color-abismo);
-  color: var(--color-dorado);
-  font-weight: 700;
+.resena--grande blockquote {
+  max-width: 34ch;           /* renglones cortos: se lee como cita, no como párrafo */
+  font-family: var(--fuente-titulos);
+  font-size: clamp(1.5rem, 3.4vw, 2.25rem);
+  line-height: 1.35;
+  text-wrap: balance;
 }
 
 
@@ -522,15 +370,17 @@
 }
 
 .cierre .grupo-botones {
+  align-items: center;
   justify-content: center;
+  gap: var(--espacio-5);
 }
 
 
 /* ---------- Pie de página ---------- */
 
 .pie {
-  background: var(--color-abismo);   /* oscuro también en la carta, que tiene fondo claro */
-  border-top: 1px solid rgb(246 238 223 / 0.1);
+  background: var(--color-abismo);   /* madera más oscura: separa el pie del contenido */
+  border-top: 1px solid rgb(255 251 245 / 0.12);
   font-size: var(--texto-chico);
   color: var(--color-arena);
 }

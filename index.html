@@ -61,10 +61,10 @@
     }]
   }
   </script>
-  <meta name="theme-color" content="#0B1622">
+  <meta name="theme-color" content="#2A130B">
 
   <!-- Precarga la fuente de los títulos y la foto de portada: son lo primero que se ve -->
-  <link rel="preload" href="assets/fonts/fraunces-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/libre-baskerville-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" as="image" type="image/webp"
         imagesrcset="assets/img/local-plutarco-700.webp 700w, assets/img/local-plutarco-1050.webp 1050w"
         imagesizes="100vw">
@@ -135,7 +135,7 @@
   <main id="contenido">
 
     <!-- ===================== PORTADA ===================== -->
-    <section class="portada" data-foco aria-labelledby="titulo-portada">
+    <section class="portada" aria-labelledby="titulo-portada">
       <!-- srcset + sizes: le damos al navegador dos tamaños de la misma foto y él
            elige. Un celular descarga la de 700px (116 KB) en vez de la de 1050px. -->
       <picture>
@@ -147,12 +147,6 @@
              width="1050" height="1400" fetchpriority="high">
       </picture>
 
-      <!-- Adornos de la portada (inicio.js y dinamica.css): rayos de luz como
-           bajo el agua, burbujas que suben y una luz que sigue al mouse -->
-      <div class="rayos" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div class="burbujas" aria-hidden="true"></div>
-      <div class="foco-portada" aria-hidden="true"></div>
-
       <div class="portada__contenido contenedor">
         <!-- El logo en grande, a petición del cliente: en celular va arriba del texto
              y en computadora ocupa su propia columna a la derecha (ver pages.css) -->
@@ -162,17 +156,11 @@
             <img src="assets/img/logo-brisas.png" alt="Las Brisas del Güero, restaurante marisquería"
                  width="900" height="486">
           </picture>
-          <!-- Etiquetas "pegadas" alrededor del logo. Son adorno (el título y el
-               texto ya dicen lo mismo), por eso aria-hidden: el lector de
-               pantalla no las repite. -->
-          <ul class="etiquetas-portada" aria-hidden="true">
-            <li class="etiquetas-portada__una">¡Sabor!</li>
-            <li class="etiquetas-portada__dos">¡Fresco!</li>
-            <li class="etiquetas-portada__tres">¡Acogedor!</li>
-          </ul>
         </div>
 
-        <p class="etiqueta sube-intro" style="--d: 0ms">Restaurante · Marisquería</p>
+        <!-- "Bienvenidos" en letra manuscrita, blanca con borde azul: copiado de
+             la primera página de su carta impresa -->
+        <p class="portada__bienvenida sube-intro" style="--d: 0ms">Bienvenidos</p>
         <!-- Cada palabra sube desde abajo de una "máscara", una tras otra.
              --d es el retraso de cada una. El texto se sigue leyendo completo. -->
         <h1 id="titulo-portada">
@@ -181,7 +169,7 @@
           <span class="palabra"><span style="--d: 300ms">que</span></span>
           <span class="palabra"><span style="--d: 390ms">saben</span></span>
           <span class="palabra"><span style="--d: 480ms">a</span></span>
-          <span class="palabra"><span class="acento" style="--d: 620ms">casa</span></span>
+          <span class="palabra"><span style="--d: 570ms">casa</span></span>
         </h1>
         <p class="portada__texto sube-intro" style="--d: 800ms">
           Cócteles, aguachiles, filetes y pulpos preparados al momento,
@@ -189,8 +177,8 @@
         </p>
 
         <div class="grupo-botones sube-intro" style="--d: 920ms">
-          <a class="boton boton--coral boton--destello" href="carta.html">Ver la carta</a>
-          <a class="boton boton--contorno" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
+          <!-- Un solo botón: "Pedir por WhatsApp" ya está arriba, en el menú -->
+          <a class="boton boton--coral" href="carta.html">Ver la carta</a>
         </div>
 
         <ul class="portada__confianza sube-intro" style="--d: 1040ms">
@@ -201,7 +189,7 @@
             <strong data-contar="4.3" data-decimales="1">4.3</strong>
             <span><span class="solo-lector">de 5 estrellas, </span><span data-contar="378">378</span> opiniones en Google</span>
           </li>
-          <li>2 sucursales · Abierto todos los días, 9&nbsp;am a 7&nbsp;pm</li>
+          <li>2 sucursales, abiertas todos los días de 9&nbsp;am a 7&nbsp;pm</li>
         </ul>
       </div>
 
@@ -221,31 +209,8 @@
 
     <!-- ===================== LO MÁS PEDIDO ===================== -->
     <section class="seccion contenedor" id="lo-mas-destacado" aria-labelledby="titulo-destacado" data-seccion-entrada>
-      <!-- Corrientes de luz: se dibujan al bajar (inicio.js pone --trazo de 0 a 1)
-           y luego unas chispas las recorren. pathLength="1" hace que cada línea
-           "mida 1", así el CSS no necesita saber su largo real. -->
-      <svg class="corrientes" aria-hidden="true" focusable="false" viewBox="0 0 1440 360" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="corriente-cian" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
-            <stop offset="0" stop-color="#5FD3E6" stop-opacity="0"/><stop offset=".45" stop-color="#5FD3E6"/><stop offset="1" stop-color="#5FD3E6" stop-opacity=".15"/>
-          </linearGradient>
-          <linearGradient id="corriente-crema" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
-            <stop offset="0" stop-color="#F6EEDF" stop-opacity="0"/><stop offset=".55" stop-color="#F6EEDF" stop-opacity=".7"/><stop offset="1" stop-color="#F6EEDF" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="corriente-dorado" gradientUnits="userSpaceOnUse" x1="0" x2="1440">
-            <stop offset="0" stop-color="#E3B062" stop-opacity=".1"/><stop offset=".6" stop-color="#E3B062"/><stop offset="1" stop-color="#F0714B" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <path class="corriente" d="M-20 230 C 240 120, 420 330, 720 210 S 1200 90, 1460 170" pathLength="1" stroke="url(#corriente-cian)"/>
-        <path class="corriente__chispa" d="M-20 230 C 240 120, 420 330, 720 210 S 1200 90, 1460 170" pathLength="1" style="--vel: 4.5s"/>
-        <path class="corriente" d="M-20 272 C 300 200, 480 360, 760 252 S 1180 160, 1460 232" pathLength="1" stroke="url(#corriente-crema)"/>
-        <path class="corriente__chispa" d="M-20 272 C 300 200, 480 360, 760 252 S 1180 160, 1460 232" pathLength="1" style="--vel: 6s"/>
-        <path class="corriente" d="M-20 186 C 200 92, 520 282, 800 162 S 1220 62, 1460 122" pathLength="1" stroke="url(#corriente-dorado)"/>
-        <path class="corriente__chispa" d="M-20 186 C 200 92, 520 282, 800 162 S 1220 62, 1460 122" pathLength="1" style="--vel: 5.2s"/>
-      </svg>
       <header class="seccion__encabezado seccion__encabezado--centro">
-        <p class="etiqueta" data-entrada="deco">Favoritos de la casa</p>
-        <h2 data-entrada="0" id="titulo-destacado">Lo más <span class="acento">destacado</span></h2>
+        <h2 class="cinta-titulo" data-entrada="0" id="titulo-destacado">Lo más destacado</h2>
         <p class="seccion__texto" data-entrada="1">Fotos reales, tal como salen de nuestra cocina.</p>
       </header>
 
@@ -258,7 +223,6 @@
            Sin JavaScript se ve la torre ya servida (servir__plato--activo). -->
       <div class="servir" data-entrada="2" data-servir>
         <figure class="servir__mesa" data-inclinar>
-          <div class="servir__brillo" aria-hidden="true"></div>
           <img class="servir__plato servir__plato--torre servir__plato--activo" data-plato="torre"
                src="assets/img/servir-torre-726.webp"
                srcset="assets/img/servir-torre-480.webp 480w, assets/img/servir-torre-726.webp 726w"
@@ -271,7 +235,7 @@
                sizes="(min-width: 64rem) 640px, 100vw"
                alt="Unas manos sirven una orden de tres tostadas de atún rasurado con cebolla morada, pepino, ajonjolí negro y limón"
                width="1097" height="864" loading="lazy" decoding="async">
-          <figcaption class="servir__nota">Comida real de nuestra cocina · manos hechas con IA</figcaption>
+          <figcaption class="servir__nota">Comida real de nuestra cocina, manos hechas con IA</figcaption>
         </figure>
 
         <div class="servir__lista">
@@ -298,7 +262,7 @@
               <button class="servir__elegir" type="button" data-elegir="tostadas" aria-pressed="false">
                 <img class="servir__mini" src="assets/img/servir-tostadas-mini.webp" alt="" width="56" height="56">
                 <span class="servir__texto">
-                  <span class="servir__categoria">Atún · Orden de 3</span>
+                  <span class="servir__categoria">Atún, orden de 3</span>
                   <span class="servir__nombre">Tostadas de atún rasurado</span>
                 </span>
                 <span class="precio servir__precio">$215</span>
@@ -318,13 +282,13 @@
 
     <!-- ===================== BUFFET ===================== -->
     <!-- Con inicio.js el buffet "se abre" como un portal circular al bajar -->
-    <section class="buffet ola-arriba ola-abajo" aria-labelledby="titulo-buffet" data-seccion-entrada>
-      <div class="buffet__remolino" aria-hidden="true"></div>
+    <!-- Como el listón rojo del logo: una franja de un solo color, sin degradado -->
+    <section class="buffet" aria-labelledby="titulo-buffet" data-seccion-entrada>
       <div class="buffet__contenido contenedor">
-        <div>
-          <p class="etiqueta" data-entrada="deco">Fin de semana</p>
-          <h2 data-entrada="0" id="titulo-buffet">Buffet de mariscos <span class="acento precio-brillo">$295</span> <small class="buffet__persona">por persona</small></h2>
-          <p class="buffet__texto" data-entrada="1">Viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre.</p>
+        <div class="buffet__texto">
+          <h2 class="cinta-titulo" data-entrada="0" id="titulo-buffet">Buffet de mariscos</h2>
+          <p class="buffet__precio" data-entrada="1"><span class="precio">$295</span> por persona</p>
+          <p data-entrada="1">Viernes, sábado y domingo de 12:00 a 7:00 pm. Incluye agua y postre.</p>
         </div>
         <a class="boton boton--claro" data-entrada="2"
            href="https://wa.me/527712211301?text=Hola%2C%20quiero%20informes%20del%20buffet">
@@ -336,8 +300,7 @@
     <!-- ===================== SUCURSALES ===================== -->
     <section class="seccion contenedor" id="sucursales" aria-labelledby="titulo-sucursales" data-seccion-entrada>
       <header class="seccion__encabezado">
-        <p class="etiqueta" data-entrada="deco">Dónde estamos</p>
-        <h2 data-entrada="0" id="titulo-sucursales">Dos sucursales, el mismo <span class="acento">sazón</span></h2>
+        <h2 class="cinta-titulo" data-entrada="0" id="titulo-sucursales">Dos sucursales, el mismo sazón</h2>
       </header>
 
       <div class="rejilla-sucursales" data-entrada="2">
@@ -367,7 +330,7 @@
           </h3>
           <!-- dl = lista de definiciones: perfecta para pares "dato: valor" -->
           <dl class="sucursal__datos">
-            <div><dt>Horario</dt><dd>Todos los días · 9:00 am a 7:00 pm</dd></div>
+            <div><dt>Horario</dt><dd>Todos los días, de 9:00 am a 7:00 pm</dd></div>
             <div><dt>Teléfono</dt><dd>771 221 1301</dd></div>
             <div><dt>Pago</dt><dd>Efectivo y tarjeta</dd></div>
           </dl>
@@ -402,7 +365,7 @@
             Sucursal Plutarco
           </h3>
           <dl class="sucursal__datos">
-            <div><dt>Horario</dt><dd>Todos los días · 9:00 am a 7:00 pm</dd></div>
+            <div><dt>Horario</dt><dd>Todos los días, de 9:00 am a 7:00 pm</dd></div>
             <div><dt>Teléfono</dt><dd>771 221 1301</dd></div>
             <div><dt>Pago</dt><dd>Efectivo y tarjeta</dd></div>
           </dl>
@@ -416,65 +379,50 @@
       </div>
     </section>
 
-    <!-- ===================== RESEÑAS ===================== -->
-    <section class="resenas ola-arriba ola-abajo" id="resenas" aria-labelledby="titulo-resenas" data-seccion-entrada>
-      <div class="seccion contenedor">
-        <header class="resenas__encabezado">
-          <div data-entrada="0">
-            <p class="etiqueta">Lo que dicen</p>
-            <h2 id="titulo-resenas">Nuestros clientes <span class="acento">opinan</span></h2>
-          </div>
-          <div class="calificacion" data-entrada="1">
-            <p class="calificacion__numero" data-contar="4.3" data-decimales="1">4.3</p>
-            <div>
-              <span class="estrellas" aria-hidden="true">★★★★☆</span>
-              <p><span class="solo-lector">de 5 estrellas, </span>378 opiniones en Google</p>
-            </div>
-          </div>
-        </header>
+    <!-- ===================== RESEÑAS =====================
+         No son tres tarjetas iguales: la primera reseña va en grande (es la que
+         mejor resume el lugar) y las otras dos, más chicas, debajo. -->
+    <section class="seccion contenedor resenas" id="resenas" aria-labelledby="titulo-resenas" data-seccion-entrada>
+      <header class="resenas__encabezado">
+        <h2 class="cinta-titulo" id="titulo-resenas" data-entrada="0">Nuestros clientes opinan</h2>
+        <p class="calificacion" data-entrada="1">
+          <strong class="calificacion__numero" data-contar="4.3" data-decimales="1">4.3</strong>
+          <span class="estrellas" aria-hidden="true">★★★★☆</span>
+          <span><span class="solo-lector">de 5 estrellas, </span>378 opiniones en Google</span>
+        </p>
+      </header>
 
-        <!-- figure + blockquote + figcaption: la forma correcta de marcar una cita con su autor -->
-        <div class="rejilla-resenas" data-entrada="2">
-          <figure class="resena">
-            <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
-            <blockquote>“Este será mi nuevo lugar favorito de mariscos. Todo muy rico, platillos variados. Atención muy amable y rápida.”</blockquote>
-            <figcaption>
-              <span class="resena__inicial" aria-hidden="true">M</span>
-              <span><strong>María E.</strong> Reseña en Google</span>
-            </figcaption>
-          </figure>
+      <!-- figure + blockquote + figcaption: la forma correcta de marcar una cita con su autor -->
+      <div class="rejilla-resenas" data-entrada="2">
+        <figure class="resena resena--grande">
+          <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
+          <blockquote>“Este será mi nuevo lugar favorito de mariscos. Todo muy rico, platillos variados. Atención muy amable y rápida.”</blockquote>
+          <figcaption><strong>María E.</strong>, reseña en Google</figcaption>
+        </figure>
 
-          <figure class="resena">
-            <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
-            <blockquote>“¡Delicioso! La comida es muy rica y la presentación de los platillos excelente. Muy buenos precios.”</blockquote>
-            <figcaption>
-              <span class="resena__inicial" aria-hidden="true">J</span>
-              <span><strong>Javier F.</strong> Recomienda el arroz marinero</span>
-            </figcaption>
-          </figure>
+        <figure class="resena">
+          <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
+          <blockquote>“¡Delicioso! La comida es muy rica y la presentación de los platillos excelente. Muy buenos precios.”</blockquote>
+          <figcaption><strong>Javier F.</strong>, recomienda el arroz marinero</figcaption>
+        </figure>
 
-          <figure class="resena">
-            <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
-            <blockquote>“Súper recomendado, el bufet muy completo. El agua de maracuyá es buenísima.”</blockquote>
-            <figcaption>
-              <span class="resena__inicial" aria-hidden="true">C</span>
-              <span><strong>Charly T.</strong> Reseña en Google</span>
-            </figcaption>
-          </figure>
-        </div>
+        <figure class="resena">
+          <span class="estrellas" role="img" aria-label="5 de 5 estrellas">★★★★★</span>
+          <blockquote>“Súper recomendado, el bufet muy completo. El agua de maracuyá es buenísima.”</blockquote>
+          <figcaption><strong>Charly T.</strong>, reseña en Google</figcaption>
+        </figure>
       </div>
     </section>
 
     <!-- ===================== CIERRE ===================== -->
     <section class="seccion contenedor cierre" aria-labelledby="titulo-cierre" data-seccion-entrada>
-      <div class="cierre__brillo" aria-hidden="true"></div>
-      <h2 data-entrada="0" id="titulo-cierre">¿Listo para <span class="acento">pedir</span>?</h2>
+      <h2 class="cinta-titulo" data-entrada="0" id="titulo-cierre">¿Listo para pedir?</h2>
       <p class="seccion__texto" data-entrada="1">
         Pide por WhatsApp al 771 221 1301. También cotizamos banquetes por tiempo o tipo buffet.
       </p>
       <div class="grupo-botones" data-entrada="2">
-        <a class="boton boton--coral boton--destello" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
-        <a class="boton boton--contorno"
+        <a class="boton boton--coral" href="https://wa.me/527712211301">Pedir por WhatsApp</a>
+        <a class="enlace-carta"
            href="https://wa.me/527712211301?text=Hola%2C%20quiero%20cotizar%20un%20banquete">Cotizar un banquete</a>
       </div>
     </section>

@@ -17,13 +17,13 @@
   gap: 0.625rem;
   height: 54px;
   padding: 0 6px;
-  border: 1px solid rgb(95 211 230 / 0.45);
-  border-radius: var(--radio-pildora);
-  background: linear-gradient(120deg, var(--color-oceano-claro), var(--color-oceano));
-  color: var(--color-crema);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;             /* burbuja de chat: redonda a propósito */
+  background: var(--color-azul-cinta);   /* el azul de las cintas de la carta */
+  color: #FFFFFF;
   font-weight: 700;
   font-size: 0.9375rem;
-  box-shadow: 0 10px 30px -6px rgb(95 211 230 / 0.45);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
   transition:
     transform 300ms var(--ease-out),
     bottom 300ms var(--ease-out),
@@ -41,22 +41,6 @@
 
 /* En el celular solo se ve el logo: el texto ocuparía media pantalla */
 .asistente-boton__texto { display: none; }
-
-/* Aro azul que sale de la burbuja y se desvanece */
-.asistente-boton::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  border: 2px solid rgb(95 211 230 / 0.7);
-  pointer-events: none;
-  animation: asistente-aro 2.6s ease-out infinite;
-}
-
-@keyframes asistente-aro {
-  from { transform: scale(1); opacity: 0.8; }
-  to   { transform: scale(1.25, 1.5); opacity: 0; }
-}
 
 .asistente-boton:active { transform: scale(0.97); }
 
@@ -115,13 +99,11 @@
   flex-direction: column;
   height: min(560px, calc(100dvh - 5.5rem));
   overflow: hidden;
-  border: 1px solid rgb(95 211 230 / 0.3);
-  border-radius: 1.5rem;
-  background: #0F1D2E;
+  border: 1px solid rgb(255 251 245 / 0.18);
+  border-radius: 1rem;
+  background: var(--color-abismo);
   color: var(--color-crema);
-  box-shadow:
-    0 30px 80px -20px rgb(0 0 0 / 0.8),
-    0 0 60px -20px rgb(95 211 230 / 0.35);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.8);
   /* Cerrado: chiquito, transparente y sin poder tocarse */
   transform-origin: bottom left;
   transform: scale(0.6) translateY(30px);
@@ -157,7 +139,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.875rem 1rem;
-  background: linear-gradient(120deg, var(--color-oceano-claro), var(--color-oceano));
+  background: var(--color-azul-cinta);
 }
 
 .asistente__cabeza img {
@@ -189,7 +171,6 @@
   height: 8px;
   border-radius: 50%;
   background: #25D366;
-  box-shadow: 0 0 8px #25D366;
 }
 
 .asistente__cerrar {
@@ -198,7 +179,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgb(246 238 223 / 0.08);
+  background: rgb(255 251 245 / 0.08);
   color: inherit;
   transition: background-color var(--duracion-hover) ease;
 }
@@ -215,7 +196,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .asistente__cerrar:hover { background: rgb(246 238 223 / 0.16); }
+  .asistente__cerrar:hover { background: rgb(255 251 245 / 0.16); }
 }
 
 /* ---------- Mensajes ---------- */
@@ -278,7 +259,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #5FD3E6;
+  background: var(--color-dorado);
   animation: asistente-puntos 1.1s ease-in-out infinite;
 }
 
@@ -318,14 +299,14 @@
   display: flex;
   gap: 0.5rem;
   padding: 0.75rem;
-  border-top: 1px solid rgb(246 238 223 / 0.08);
+  border-top: 1px solid rgb(255 251 245 / 0.08);
 }
 
 .asistente__caja {
   flex: 1;
   min-width: 0;
   padding: 0.75rem 1rem;
-  border: 1px solid rgb(246 238 223 / 0.18);
+  border: 1px solid rgb(255 251 245 / 0.18);
   border-radius: var(--radio-pildora);
   background: var(--color-abismo);
   color: var(--color-crema);
@@ -343,8 +324,8 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #5FD3E6;
-  color: var(--color-abismo);
+  background: var(--color-rojo);
+  color: #FFFFFF;
   transition: opacity var(--duracion-hover) ease, transform var(--duracion-presion) var(--ease-out);
 }
 

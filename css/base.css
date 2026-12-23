@@ -39,7 +39,9 @@ body {
   font-size: var(--texto-base);
   line-height: var(--interlineado-texto);
   color: var(--color-crema);
-  background-color: var(--color-abismo);
+  /* Las tablas de madera de la carta impresa: una imagen chiquita (7 KB)
+     que se repite. El color va primero por si la imagen tarda. */
+  background: var(--color-madera) url("../assets/img/madera.webp");
   -webkit-font-smoothing: antialiased;
 }
 
@@ -49,9 +51,8 @@ h1,
 h2,
 h3 {
   font-family: var(--fuente-titulos);
-  font-weight: 800;
+  font-weight: 700;
   line-height: var(--interlineado-titulo);
-  letter-spacing: -0.02em;
   text-wrap: balance;   /* reparte las palabras para que no quede una sola abajo */
 }
 
@@ -132,22 +133,20 @@ button {
   padding-inline: var(--margen-lateral);
 }
 
-/* Etiqueta pequeña en mayúsculas ("Favoritos de la casa") */
-.etiqueta {
-  font-size: var(--texto-etiqueta);
+/* Título en cinta azul, como "ENTRADA" o "PULPOS" en la carta impresa.
+   clip-path corta las puntas en diagonal (un paralelogramo). */
+.cinta-titulo {
+  display: inline-block;
+  padding: 0.4em 1.5em;
+  background: var(--color-azul-cinta);
+  color: #FFFFFF;
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-h2);
   font-weight: 700;
-  letter-spacing: var(--espaciado-etiqueta);
+  line-height: 1.2;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--color-dorado);
-}
-
-/* La palabra en letra de pincel dentro de un título ("saben a casa") */
-.acento {
-  font-family: var(--fuente-acento);
-  font-weight: 400;
-  font-size: 1.12em;
-  letter-spacing: 0;
-  color: var(--color-coral);
+  clip-path: polygon(0.7em 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%);
 }
 
 /* Texto que leen los lectores de pantalla pero no se ve */

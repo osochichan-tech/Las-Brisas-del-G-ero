@@ -47,13 +47,8 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   const titulo = await p.locator("h1").evaluate((h) => h.textContent.replace(/\s+/g, " ").trim());
   revisar(titulo === "Mariscos frescos que saben a casa", `   el título se sigue leyendo completo ("${titulo}")`);
   revisar(await p.locator("h1 .palabra").count() === 6, "   el título va palabra por palabra (6)");
-  revisar(await p.locator(".burbujas span").count() >= 10, "   burbujas en la portada");
-  revisar(await p.locator(".rayos span").count() === 4, "   cuatro rayos de luz");
-  revisar(await p.locator(".foco-portada").count() === 1, "   luz que sigue al mouse");
-  await p.mouse.move(400, 300);
-  await p.waitForTimeout(100);
-  const mx = await p.locator(".portada").evaluate((s) => s.style.getPropertyValue("--mx"));
-  revisar(mx.endsWith("px"), `   la luz se mueve con el mouse (--mx: ${mx})`);
+  // Rediseño "carta impresa": sin burbujas, rayos ni luz que sigue al mouse (ver diseno.js)
+  revisar(await p.locator(".burbujas, .rayos, .foco-portada").count() === 0, "   sin adornos de plantilla (burbujas, rayos, luz)");
   await p.waitForTimeout(1800);
   const numeros = await p.locator(".portada__confianza [data-contar]").allTextContents();
   revisar(numeros.join(" ") === "4.3 378", `   los números terminan en 4.3 y 378 (${numeros.join(" ")})`);
@@ -70,30 +65,10 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(foto.includes("translateY"), `   la foto de portada se mueve más lento (parallax: ${foto})`);
   revisar(await p.locator(".cinta[aria-hidden='true'] .cinta__pista span").count() >= 8, "   cinta de palabras (decorativa, oculta al lector)");
 
-  console.log("3. Buffet que se abre como portal");
-  const tituloBuffet = (await p.locator("#titulo-buffet").textContent()).replace(/\s+/g, " ").trim();
-  revisar(tituloBuffet === "Buffet de mariscos $295 por persona", `   precio del buffet: $295 por persona («${tituloBuffet}»)`);
-  await bajarA(p, 0);
-  await p.waitForTimeout(200);
-  const cerrado = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).getPropertyValue("--portal").trim());
-  await bajarHasta(p, ".buffet");
-  await p.waitForTimeout(300);
-  const abierto = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).getPropertyValue("--portal").trim());
-  revisar(parseFloat(cerrado) < 20 && parseFloat(abierto) > 90, `   se abre al llegar (${cerrado} → ${abierto})`);
-
-  console.log("3b. Corrientes de luz (inspiradas en el video)");
-  const corrientes = p.locator("svg.corrientes[aria-hidden='true']");
-  revisar(await corrientes.count() === 1 && await p.locator(".corrientes .corriente").count() >= 3, "   tres corrientes decorativas (ocultas al lector)");
-  await bajarA(p, 0);
-  await p.waitForTimeout(250);
-  const trazo = () => corrientes.evaluate((c) => parseFloat(getComputedStyle(c).getPropertyValue("--trazo")));
-  const trazoArriba = await trazo();
-  await bajarHasta(p, "#lo-mas-destacado");
-  await p.waitForTimeout(300);
-  const trazoAbajo = await trazo();
-  revisar(trazoArriba < 0.2 && trazoAbajo > 0.9, `   se dibujan al bajar (${trazoArriba.toFixed(2)} → ${trazoAbajo.toFixed(2)})`);
-  const chispa = await p.locator(".corrientes .corriente__chispa").first().evaluate((c) => getComputedStyle(c).animationName);
-  revisar(chispa !== "none", `   chispas de luz que las recorren (${chispa})`);
+  console.log("3. Buffet");
+  const buffetTexto = (await p.locator(".buffet").textContent()).replace(/\s+/g, " ").trim();
+  revisar(buffetTexto.includes("Buffet de mariscos") && buffetTexto.includes("$295 por persona"), `   precio del buffet: $295 por persona («${buffetTexto.slice(0, 60)}…»)`);
+  revisar(await p.locator(".buffet").evaluate((b) => getComputedStyle(b).clipPath === "none"), "   el buffet se ve completo (ya no se abre como portal)");
 
   console.log("4. Nada se queda escondido");
   for (let y = 0; y <= alto + 800; y += 500) { await bajarA(p, y); await p.waitForTimeout(60); }
@@ -201,19 +176,13 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
 
   console.log("7. Con «reducir movimiento»");
   ({ ctx, p, errores } = await abrirInicio(navegador, { reducedMotion: "reduce" }));
-  revisar(await p.locator(".burbujas").isHidden() && await p.locator(".rayos").isHidden(), "   sin burbujas ni rayos");
   const platoQuieto = p.locator('.servir__plato[data-plato="torre"]');
   revisar(await platoQuieto.evaluate((i) => i.classList.contains("servir__plato--activo") && getComputedStyle(i).transform === "none"), "   la torre ya está servida, sin viaje");
   await bajarA(p, 400);
   await p.waitForTimeout(200);
   revisar(!(await p.locator(".portada__foto").evaluate((f) => f.style.transform)).includes("translateY"), "   sin parallax");
   const pista = await p.locator(".cinta__pista").evaluate((c) => getComputedStyle(c).animationName);
-  const corrienteQuieta = await p.locator(".corrientes .corriente").first().evaluate((c) => getComputedStyle(c).strokeDashoffset);
-  const chispaQuieta = await p.locator(".corrientes .corriente__chispa").first().evaluate((c) => getComputedStyle(c).animationName);
-  revisar(parseFloat(corrienteQuieta) === 0 && chispaQuieta === "none", `   corrientes ya dibujadas y sin chispas (${corrienteQuieta}, ${chispaQuieta})`);
   revisar(pista === "none", `   la cinta no se mueve (${pista})`);
-  const recorte = await p.locator(".buffet").evaluate((b) => getComputedStyle(b).clipPath);
-  revisar(recorte === "none", `   el buffet se ve completo sin portal (${recorte})`);
   const anillo = await p.locator(".whatsapp-flotante").evaluate((a) => getComputedStyle(a, "::before").animationName);
   revisar(anillo === "none", `   el WhatsApp flotante no pulsa (${anillo})`);
   revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
