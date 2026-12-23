@@ -14,7 +14,7 @@ import { ComandaEditable } from "../components/ComandaEditable";
 import { FranjaLlamada } from "../components/FranjaLlamada";
 import { HojaMesa } from "../components/HojaMesa";
 import { PlacaMesa } from "../components/PlacaMesa";
-import { Restaurante } from "../components/Restaurante";
+import { EnSucursal } from "../components/Restaurante";
 import { pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
 import type { OrderStatus } from "../helpers/schema";
 import { haceCuanto, porAtender, resumirMesas, type Accion, type Comanda as Datos, type Mesa, type Pendiente } from "../helpers/tablero";
@@ -27,9 +27,9 @@ import styles from "./mesas.module.css";
 
 export default function MesasPage() {
   return (
-    <Restaurante>
+    <EnSucursal>
       {(sucursal, cambiarSucursal) => <Mesas sucursal={sucursal} cambiarSucursal={cambiarSucursal} />}
-    </Restaurante>
+    </EnSucursal>
   );
 }
 
@@ -77,7 +77,7 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
         );
       case "lista":
         return (
-          <Comanda comanda={de} hora={`Lista ${haceCuanto(de.lista ?? de.pedida, ahora)}`}>
+          <Comanda titulo={`Mesa ${de.mesa}`} comanda={de} hora={`Lista ${haceCuanto(de.lista ?? de.pedida, ahora)}`}>
             <Boton tono="azul" className={styles.principal} onClick={() => mover(de, "entregado", `Mesa ${de.mesa} ya tiene lo suyo`)}>Ya la entregué</Boton>
           </Comanda>
         );

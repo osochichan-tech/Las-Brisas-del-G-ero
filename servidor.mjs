@@ -24,6 +24,8 @@ http.createServer(async (req, res) => {
       const ruta = p.slice(6);
       if (ruta === "auth/session") r = await s.sesion(pet);
       else if (ruta === "auth/logout") r = await s.salir();
+      else if (ruta === "admin/menu") r = await s.menu();
+      else if (ruta === "auth/oauth_authorize") r = new Response(`<!doctype html><title>Google de mentiras</title><button id="si" onclick="opener.postMessage({type:'OAUTH_TOKEN_SUCCESS',token:'buena'},origin)">Entrar</button><button id="mala" onclick="opener.postMessage({type:'OAUTH_TOKEN_SUCCESS',token:'mala'},origin)">Token malo</button><button id="no" onclick="opener.postMessage({type:'OAUTH_ERROR',error:{code:'access_denied',message:'Denied'}},origin)">No</button>`, { headers: { "Content-Type": "text/html" } });
       else r = await (await cargar(`${ruta}_${req.method === "OPTIONS" ? "POST" : req.method}`)).handle(pet);
     } else {
       const f = p === "/principal.js" || p === "/principal.css" ? p : null;

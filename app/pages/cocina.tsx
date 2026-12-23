@@ -6,7 +6,7 @@ import { BarraAviso } from "../components/BarraAviso";
 import { BarraRestaurante } from "../components/BarraRestaurante";
 import { Boton } from "../components/Boton";
 import { Comanda } from "../components/Comanda";
-import { Restaurante } from "../components/Restaurante";
+import { EnSucursal } from "../components/Restaurante";
 import { SUCURSALES, type Sucursal } from "../helpers/comanda";
 import { enCocina, enPalabras, minutosDesde, type Comanda as Datos } from "../helpers/tablero";
 import { useAhora } from "../helpers/useAhora";
@@ -22,9 +22,9 @@ const VA_TARDE = 25;
 
 export default function CocinaPage() {
   return (
-    <Restaurante>
+    <EnSucursal>
       {(sucursal, cambiarSucursal) => <Cocina sucursal={sucursal} cambiarSucursal={cambiarSucursal} />}
-    </Restaurante>
+    </EnSucursal>
   );
 }
 
@@ -58,7 +58,7 @@ function Cocina({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucu
       <main className={styles.cocina}>
         {comandas ? (
           <>
-            <h2 className={styles.oculto}>Comandas, de la más vieja a la más nueva</h2>
+            <h2 className="oculto">Comandas, de la más vieja a la más nueva</h2>
             <ul className={styles.riel}>
               <AnimatePresence mode="popLayout" initial={false}>
                 {comandas.map((c) => (
@@ -73,7 +73,7 @@ function Cocina({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucu
                       // El resorte lo deja meciéndose un instante, como papel recién colgado
                       transition={{ type: "spring", duration: 0.7, bounce: 0.45, layout: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
                     >
-                      <Comanda comanda={c} hora={<Espera minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
+                      <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} hora={<Espera minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
                         <Boton tono="azul" className={styles.lista} onClick={() => yaEsta(c)}>Ya está</Boton>
                       </Comanda>
                     </motion.div>

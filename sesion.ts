@@ -13,7 +13,12 @@ export async function entrar() {
   const r = new Response("ok"); await setServerSession(r, { id, createdAt: +ahora, lastAccessed: +ahora }); return r;
 }
 export async function sesion(req: Request) {
-  try { const { user } = await getServerUserSession(req); return new Response(superjson.stringify({ user })); }
+  try { const { user, session } = await getServerUserSession(req); const r = new Response(superjson.stringify({ user })); await setServerSession(r, { ...session, lastAccessed: +session.lastAccessed }); return r; }
   catch { return new Response(superjson.stringify({ error: "Not authenticated" }), { status: 401 }); }
 }
 export async function salir() { const r = new Response("{}"); clearServerSession(r); return r; }
+
+export async function menu() {
+  const [cats, items] = await Promise.all([db.selectFrom("menuCategories").selectAll().orderBy("sortOrder").execute(), db.selectFrom("menuItems").selectAll().orderBy("sortOrder").execute()]);
+  return new Response(superjson.stringify({ categories: cats.map((c) => ({ ...c, items: items.filter((i) => i.categoryId === c.id) })) }));
+}

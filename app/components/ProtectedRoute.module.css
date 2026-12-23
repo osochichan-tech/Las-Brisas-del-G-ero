@@ -1,0 +1,3 @@
+/* Casi siempre dura un parpadeo: el letrero solo sale si se tarda */
+.entrando > * { animation: aparecer 200ms ease 400ms backwards; }
+@keyframes aparecer { from { opacity: 0; } }

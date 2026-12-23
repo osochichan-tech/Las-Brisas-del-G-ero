@@ -5,26 +5,27 @@ import { useSucursal } from "../helpers/useSucursal";
 import { EscogerSucursal } from "./EscogerSucursal";
 import { FlootRealtimeProvider } from "./FlootRealtimeProvider";
 import { AdminRoute } from "./ProtectedRoute";
-import styles from "./Restaurante.module.css";
 
-type Props = {
-  children: (sucursal: Sucursal, cambiarSucursal: () => void) => ReactNode;
-  className?: string;
-};
-
-/** Lo que comparten Mesas, Cocina y Códigos QR: pide sesión, conecta los avisos en vivo y pregunta la sucursal. */
-export function Restaurante({ children, className = "" }: Props) {
-  const [sucursal, escoger] = useSucursal();
+/** El marco de las pantallas del restaurante: pide sesión, conecta los avisos en vivo y pone la madera. */
+export function Restaurante({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <AdminRoute>
       <FlootRealtimeProvider>
         {/* reducedMotion="user": quien pidió menos movimiento solo ve fundidos */}
         <MotionConfig reducedMotion="user">
-          <div className={`restaurante ${styles.madera} ${className}`}>
-            {sucursal ? children(sucursal, () => escoger(null)) : <EscogerSucursal escoger={escoger} />}
-          </div>
+          <div className={`restaurante tablas ${className}`}>{children}</div>
         </MotionConfig>
       </FlootRealtimeProvider>
     </AdminRoute>
+  );
+}
+
+/** El mismo marco para lo que es de una sucursal (Mesas, Cocina, Códigos QR). Si el aparato no tiene, se la pregunta. */
+export function EnSucursal({ children }: { children: (sucursal: Sucursal, cambiarSucursal: () => void) => ReactNode }) {
+  const [sucursal, escoger] = useSucursal();
+  return (
+    <Restaurante>
+      {sucursal ? children(sucursal, () => escoger(null)) : <EscogerSucursal escoger={escoger} />}
+    </Restaurante>
   );
 }

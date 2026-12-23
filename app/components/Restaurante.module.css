@@ -1,6 +1,0 @@
-/* Las tablas de la carta impresa: la misma imagen de 7 KB que usa la página, repetida */
-.madera {
-  min-height: 100dvh;
-  background: var(--color-madera) url("/_cdn/static/f066deb5-9095-4349-8b81-7d2c4d9cb0b8-madera.webp");
-}
-@media print { .madera { min-height: 0; background: none; } }

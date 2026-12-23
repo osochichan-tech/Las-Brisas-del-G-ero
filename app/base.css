@@ -64,6 +64,16 @@ html, body { margin: 0; background: var(--color-madera); }
 :where(.restaurante) :where(img, svg) { display: block; }
 :where(.restaurante) :focus-visible { outline: 3px solid var(--color-dorado); outline-offset: 3px; }
 
+/* Las tablas de la carta impresa: la misma imagen de 7 KB que usa la página, repetida */
+.tablas {
+  min-height: 100dvh;
+  background: var(--color-madera) url("/_cdn/static/f066deb5-9095-4349-8b81-7d2c4d9cb0b8-madera.webp");
+}
+@media print { .tablas { min-height: 0; background: none; } }
+
+/* No se ve, pero el lector de pantalla sí lo lee */
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ---------- Las piezas que ya traía Floot (avisos, botón de Google...) ---------- */
 :root {
   --z-content-low: 10;

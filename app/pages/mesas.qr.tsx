@@ -6,7 +6,7 @@ import { useState } from "react";
 import { BarraAviso } from "../components/BarraAviso";
 import { BarraRestaurante } from "../components/BarraRestaurante";
 import { Boton } from "../components/Boton";
-import { Restaurante } from "../components/Restaurante";
+import { EnSucursal } from "../components/Restaurante";
 import { TarjetaQr } from "../components/TarjetaQr";
 import { MAX_MESAS, postCodigos } from "../endpoints/admin/codigos_POST.schema";
 import { SUCURSALES, type Sucursal } from "../helpers/comanda";
@@ -16,9 +16,9 @@ import styles from "./mesas.qr.module.css";
 
 export default function CodigosPage() {
   return (
-    <Restaurante>
+    <EnSucursal>
       {(sucursal, cambiarSucursal) => <Codigos sucursal={sucursal} cambiarSucursal={cambiarSucursal} />}
-    </Restaurante>
+    </EnSucursal>
   );
 }
 

@@ -1,12 +1,21 @@
 import type { ReactNode } from "react";
 import { enPartes, pesos, type LineaComanda } from "../helpers/comanda";
 import type { Comanda as Datos } from "../helpers/tablero";
+import { Papel } from "./Papel";
+import { Sello } from "./Sello";
 import styles from "./Comanda.module.css";
 
-const SELLOS = { nuevo: "Por confirmar", preparando: "En la cocina", listo: "Lista", entregado: "Entregada", cancelado: "Cancelada" };
+const SELLOS = {
+  nuevo: { tono: "pendiente", children: "Por confirmar" },
+  preparando: { tono: "azul", children: "En la cocina" },
+  listo: { tono: "lleno", children: "Lista" },
+  entregado: { tono: "gastado", children: "Entregada" },
+  cancelado: { tono: "gastado", children: "Cancelada" },
+} as const;
 
 type Props = {
-  comanda: Datos;
+  titulo: string; // "Mesa 4", o el nombre de quien pidió
+  comanda: Pick<Datos, "id" | "estado" | "lineas" | "total">;
   hora: ReactNode;
   precios?: boolean; // en la cocina no hacen falta
   sello?: boolean;
@@ -17,14 +26,14 @@ type Props = {
 };
 
 /** La comanda en papel, igual a la que ve el cliente en su teléfono. */
-export function Comanda({ comanda, hora, precios, sello, cantidades, alCambiar, className = "", children }: Props) {
-  const { id, mesa, estado, lineas, total } = comanda;
+export function Comanda({ titulo, comanda, hora, precios, sello, cantidades, alCambiar, className = "", children }: Props) {
+  const { id, estado, lineas, total } = comanda;
   return (
-    <article className={`${styles.papel} ${className}`} aria-label={`Mesa ${mesa}, comanda ${id}`}>
+    <Papel className={className} aria-label={`${titulo}, comanda ${id}`}>
       <header className={styles.cabeza}>
-        <h3 className={styles.mesa}>Mesa {mesa}</h3>
+        <h3 className={styles.titulo}>{titulo}</h3>
         <span className={styles.folio}>N.º {id}</span>
-        <p className={styles.hora}>{hora}</p>
+        <div className={styles.hora}>{hora}</div>
       </header>
 
       <ul className={styles.lineas}>
@@ -49,9 +58,9 @@ export function Comanda({ comanda, hora, precios, sello, cantidades, alCambiar, 
       )}
       <div className={styles.pie}>
         {children}
-        {sello && <p className={styles.sello} data-estado={estado}>{SELLOS[estado]}</p>}
+        {sello && <Sello {...SELLOS[estado]} />}
       </div>
-    </article>
+    </Papel>
   );
 }
 

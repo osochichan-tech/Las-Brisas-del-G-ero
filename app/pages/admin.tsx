@@ -1,326 +1,332 @@
-import { useEffect, useRef, useState } from "react";
+// =============================================================================
+// /admin — El panel del dueño: pedidos de la página, reservaciones, reseñas,
+// carta y números. Lo de las mesas tiene sus propias pantallas (/mesas y /cocina).
+// =============================================================================
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AdminRoute } from "../components/ProtectedRoute";
-import { FlootRealtimeProvider, useLiveQuery, useRealtimeConnectionStatus } from "../components/FlootRealtimeProvider";
-import { getAdminData } from "../endpoints/admin/data_GET.schema";
-import { postAdminUpdate } from "../endpoints/admin/update_POST.schema";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { BarraAviso } from "../components/BarraAviso";
+import { Barras } from "../components/Barras";
+import { BarraRestaurante } from "../components/BarraRestaurante";
+import { Boton, BotonEnlace } from "../components/Boton";
+import { Comanda } from "../components/Comanda";
+import { useLiveQuery } from "../components/FlootRealtimeProvider";
+import { Papel } from "../components/Papel";
+import { Restaurante } from "../components/Restaurante";
+import { Sello } from "../components/Sello";
+import { getAdminData, type AdminOrder, type AdminReservation, type AdminReview } from "../endpoints/admin/data_GET.schema";
 import { getAdminMenu } from "../endpoints/admin/menu_GET.schema";
-import { useAuth } from "../helpers/useAuth";
+import { postAdminUpdate } from "../endpoints/admin/update_POST.schema";
+import { pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
+import { useAviso } from "../helpers/useAviso";
+import { useTimbre } from "../helpers/useTimbre";
 import styles from "./admin.module.css";
 
-const LOGO = "/_cdn/static/3fe4e4aa-74ed-4bf9-b8cc-5fe3d3efda33-logo.png";
-type Tab = "pedidos" | "reservaciones" | "resenas" | "carta" | "numeros";
-const BRANCH: Record<string, string> = { cubitos: "Cubitos", plutarco: "Plutarco" };
-const money = (n: number) => `$${n.toLocaleString("es-MX")}`;
-const when = (d: Date) =>
-  new Date(d).toLocaleString("es-MX", { timeZone: "America/Mexico_City", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-const waLink = (phone: string) => `https://wa.me/52${phone.replace(/\D/g, "").slice(-10)}`;
+const PANEL_DE_LA_PAGINA = "https://las-brisas-del-g-ero.pages.dev/admin.html";
+
+type Cambio = Parameters<typeof postAdminUpdate>[0];
+type Guardar = (cambio: Cambio, texto: string, alReves?: Cambio) => void;
+type Guardando = (kind: Cambio["kind"], id: number) => boolean;
+type Seccion = "pedidos" | "reservaciones" | "resenas" | "carta" | "numeros";
+
+// Qué hay que volver a leer después de cambiar cada cosa
+const LECTURAS: Record<Cambio["kind"], string[]> = {
+  order: ["admin-orders"],
+  reservation: ["admin-reservations"],
+  review: ["admin-reviews", "reviews"],
+  menuItem: ["admin-menu", "menu"],
+};
+
+const cuando = (hora: Date) =>
+  hora.toLocaleString("es-MX", { timeZone: "America/Mexico_City", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+const sucursal = (clave: string) => SUCURSALES[clave as Sucursal] ?? clave;
+const whatsapp = (telefono: string) => `https://wa.me/52${telefono.replace(/\D/g, "").slice(-10)}`;
+const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export default function AdminPage() {
   return (
-    <AdminRoute>
-      <FlootRealtimeProvider>
-        <Dashboard />
-      </FlootRealtimeProvider>
-    </AdminRoute>
+    <Restaurante>
+      <Panel />
+    </Restaurante>
   );
 }
 
-function Dashboard() {
-  const [tab, setTab] = useState<Tab>("pedidos");
-  const { authState } = useAuth();
-  const status = useRealtimeConnectionStatus();
-  const orders = useLiveQuery({ queryKey: ["admin-orders"], queryFn: () => getAdminData("orders") });
-  const reservations = useLiveQuery({ queryKey: ["admin-reservations"], queryFn: () => getAdminData("reservations") });
-  const reviews = useLiveQuery({ queryKey: ["admin-reviews"], queryFn: () => getAdminData("reviews") });
+function Panel() {
+  const [seccion, setSeccion] = useState<Seccion>("pedidos");
+  const { aviso, avisar, quitar } = useAviso();
+  const { guardar, guardando } = useGuardar(avisar);
 
-  const newOrders = orders.data?.orders.filter((o) => o.status === "nuevo").length ?? 0;
-  const pendingRes = reservations.data?.reservations.filter((r) => r.status === "pendiente").length ?? 0;
-  const pendingRev = reviews.data?.reviews.filter((r) => r.status === "pendiente").length ?? 0;
+  const pedidos = useLiveQuery({ queryKey: ["admin-orders"], queryFn: () => getAdminData("orders") });
+  const reservaciones = useLiveQuery({ queryKey: ["admin-reservations"], queryFn: () => getAdminData("reservations") });
+  const resenas = useLiveQuery({ queryKey: ["admin-reviews"], queryFn: () => getAdminData("reviews") });
 
-  // Sonido + título parpadeante cuando entra un pedido nuevo
-  const prevNew = useRef<number | null>(null);
-  useEffect(() => {
-    if (prevNew.current !== null && newOrders > prevNew.current) {
-      try {
-        const ctx = new AudioContext();
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.frequency.value = 880;
-        g.gain.setValueAtTime(0.15, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-        o.connect(g).connect(ctx.destination);
-        o.start();
-        o.stop(ctx.currentTime + 0.6);
-      } catch {
-        /* sin sonido */
-      }
-    }
-    prevNew.current = newOrders;
-    document.title = newOrders > 0 ? `(${newOrders}) Pedidos nuevos · Panel` : "Panel · Las Brisas del Güero";
-  }, [newOrders]);
+  // Lo que espera respuesta del dueño
+  const nuevos = pedidos.data?.orders.filter((p) => p.status === "nuevo") ?? [];
+  const porConfirmar = reservaciones.data?.reservations.filter((r) => r.status === "pendiente") ?? [];
+  const porRevisar = resenas.data?.reviews.filter((r) => r.status === "pendiente") ?? [];
 
-  const logout = async () => {
-    await fetch("/_api/auth/logout", { method: "POST" }).catch(() => {});
-    window.location.href = "/";
-  };
+  const yaCargo = pedidos.data && reservaciones.data;
+  const timbre = useTimbre(yaCargo && [...nuevos.map((p) => `nueva-pedido-${p.id}`), ...porConfirmar.map((r) => `nueva-reservacion-${r.id}`)], { insistir: true });
 
-  const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "pedidos", label: "Pedidos", count: newOrders },
-    { id: "reservaciones", label: "Reservaciones", count: pendingRes },
-    { id: "resenas", label: "Reseñas", count: pendingRev },
-    { id: "carta", label: "Carta y precios" },
-    { id: "numeros", label: "Números" },
+  const secciones: [Seccion, string, number][] = [
+    ["pedidos", "Pedidos", nuevos.length],
+    ["reservaciones", "Reservaciones", porConfirmar.length],
+    ["resenas", "Reseñas", porRevisar.length],
+    ["carta", "Carta", 0],
+    ["numeros", "Números", 0],
   ];
+  const pendientes = nuevos.length + porConfirmar.length;
 
   return (
-    <div className={styles.page}>
-      <title>Panel · Las Brisas del Güero</title>
+    <>
+      <title>{`${pendientes ? `(${pendientes}) ` : ""}Panel del dueño`}</title>
       <meta name="robots" content="noindex" />
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Inter:wght@400;600;700&display=swap" />
-      <header className={styles.top}>
-        <a href="/" className={styles.brand}><img src={LOGO} alt="" /> <span>Panel</span></a>
-        <span className={styles.live} data-on={status === "connected"}>
-          <i /> {status === "connected" ? "En vivo" : "Conectando…"}
-        </span>
-        <span className={styles.user}>{authState.type === "authenticated" ? authState.user.email : ""}</span>
-        <button type="button" className={styles.ghost} onClick={logout}>Salir</button>
-      </header>
+      <BarraRestaurante pantalla="/admin" timbre={timbre} />
 
-      <nav className={styles.tabs} role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={styles.tab} onClick={() => setTab(t.id)}>
-            {t.label}
-            {!!t.count && <span className={styles.badge} key={t.count}>{t.count}</span>}
+      <nav className={styles.secciones} aria-label="Secciones del panel">
+        {secciones.map(([clave, nombre, porAtender]) => (
+          <button key={clave} type="button" aria-current={seccion === clave} onClick={() => setSeccion(clave)}>
+            {nombre}
+            {porAtender > 0 && <span className={styles.cuenta}>{porAtender}</span>}
           </button>
         ))}
       </nav>
 
-      <main className={styles.main}>
-        {tab === "pedidos" && <Orders data={orders.data?.orders} loading={orders.isPending} />}
-        {tab === "reservaciones" && <Reservations data={reservations.data?.reservations} loading={reservations.isPending} />}
-        {tab === "resenas" && <Reviews data={reviews.data?.reviews} loading={reviews.isPending} />}
-        {tab === "carta" && <MenuEditor />}
-        {tab === "numeros" && <Stats />}
-      </main>
-    </div>
-  );
-}
-
-function useUpdate(key: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: postAdminUpdate,
-    onSuccess: () => qc.invalidateQueries({ queryKey: [key] }),
-  });
-}
-
-function Empty({ text }: { text: string }) {
-  return <p className={styles.empty}>{text}</p>;
-}
-
-function Orders({ data, loading }: { data?: import("../endpoints/admin/data_GET.schema").AdminOrder[]; loading: boolean }) {
-  const upd = useUpdate("admin-orders");
-  if (loading) return <Empty text="Cargando pedidos…" />;
-  if (!data?.length) return <Empty text="Aún no hay pedidos. Cuando alguien pida desde la página, aparecerá aquí al instante 🔔" />;
-  const next: Record<string, { s: "preparando" | "listo" | "entregado"; label: string }> = {
-    nuevo: { s: "preparando", label: "Empezar a preparar" },
-    preparando: { s: "listo", label: "Marcar listo" },
-    listo: { s: "entregado", label: "Entregado" },
-  };
-  return (
-    <div className={styles.grid}>
-      {data.map((o) => (
-        <article key={o.id} className={styles.card} data-status={o.status}>
-          <header className={styles.cardHead}>
-            <strong>#{o.id} · {o.customerName}</strong>
-            <span className={styles.pill} data-status={o.status}>{o.status}</span>
-          </header>
-          <p className={styles.meta}>{when(o.createdAt)} · {BRANCH[o.branch] ?? o.branch} · {o.mode === "recoger" ? "Para llevar" : "Para comer ahí"}</p>
-          <ul className={styles.items}>
-            {o.items.map((it, i) => (
-              <li key={i}><span>{it.qty}×</span> {it.name}{it.size ? ` (${it.size})` : ""} <em>{money(it.price * it.qty)}</em></li>
-            ))}
-          </ul>
-          {o.notes && <p className={styles.notes}>📝 {o.notes}</p>}
-          <footer className={styles.cardFoot}>
-            <strong className={styles.total}>{money(o.total)}</strong>
-            <a href={waLink(o.phone)} target="_blank" rel="noopener noreferrer" className={styles.ghost}>WhatsApp</a>
-            {next[o.status] && (
-              <button type="button" className={styles.primary} disabled={upd.isPending} onClick={() => upd.mutate({ kind: "order", id: o.id, status: next[o.status].s })}>
-                {next[o.status].label}
-              </button>
-            )}
-            {o.status !== "cancelado" && o.status !== "entregado" && (
-              <button type="button" className={styles.danger} onClick={() => upd.mutate({ kind: "order", id: o.id, status: "cancelado" })}>Cancelar</button>
-            )}
-          </footer>
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function Reservations({ data, loading }: { data?: import("../endpoints/admin/data_GET.schema").AdminReservation[]; loading: boolean }) {
-  const upd = useUpdate("admin-reservations");
-  if (loading) return <Empty text="Cargando reservaciones…" />;
-  if (!data?.length) return <Empty text="No hay reservaciones próximas." />;
-  return (
-    <div className={styles.grid}>
-      {data.map((r) => (
-        <article key={r.id} className={styles.card} data-status={r.status}>
-          <header className={styles.cardHead}>
-            <strong>{r.name} · {r.people} {r.people === 1 ? "persona" : "personas"}</strong>
-            <span className={styles.pill} data-status={r.status}>{r.status}</span>
-          </header>
-          <p className={styles.big}>{when(r.reservedFor)}</p>
-          <p className={styles.meta}>Sucursal {BRANCH[r.branch] ?? r.branch} · Tel. {r.phone}</p>
-          {r.notes && <p className={styles.notes}>📝 {r.notes}</p>}
-          <footer className={styles.cardFoot}>
-            <a href={waLink(r.phone)} target="_blank" rel="noopener noreferrer" className={styles.ghost}>WhatsApp</a>
-            {r.status === "pendiente" && (
-              <button type="button" className={styles.primary} onClick={() => upd.mutate({ kind: "reservation", id: r.id, status: "confirmada" })}>Confirmar</button>
-            )}
-            {r.status !== "cancelada" && (
-              <button type="button" className={styles.danger} onClick={() => upd.mutate({ kind: "reservation", id: r.id, status: "cancelada" })}>Cancelar</button>
-            )}
-          </footer>
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function Reviews({ data, loading }: { data?: import("../endpoints/admin/data_GET.schema").AdminReview[]; loading: boolean }) {
-  const upd = useUpdate("admin-reviews");
-  const qc = useQueryClient();
-  if (loading) return <Empty text="Cargando reseñas…" />;
-  if (!data?.length) return <Empty text="Aún no hay reseñas." />;
-  const set = (id: number, status: "publicada" | "rechazada") =>
-    upd.mutate({ kind: "review", id, status }, { onSuccess: () => qc.invalidateQueries({ queryKey: ["reviews"] }) });
-  return (
-    <div className={styles.grid}>
-      {data.map((r) => (
-        <article key={r.id} className={styles.card} data-status={r.status}>
-          <header className={styles.cardHead}>
-            <strong>{r.name} · {"★".repeat(r.rating)}</strong>
-            <span className={styles.pill} data-status={r.status}>{r.status}</span>
-          </header>
-          <p className={styles.quote}>“{r.text}”</p>
-          {r.favoriteDish && <p className={styles.meta}>Favorito: {r.favoriteDish}</p>}
-          <p className={styles.ai}>🤖 IA: {r.aiNote}</p>
-          <footer className={styles.cardFoot}>
-            {r.status !== "publicada" && <button type="button" className={styles.primary} onClick={() => set(r.id, "publicada")}>Publicar</button>}
-            {r.status !== "rechazada" && <button type="button" className={styles.danger} onClick={() => set(r.id, "rechazada")}>Ocultar</button>}
-          </footer>
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function MenuEditor() {
-  const qc = useQueryClient();
-  const menu = useQuery({ queryKey: ["admin-menu"], queryFn: () => getAdminMenu() });
-  const [q, setQ] = useState("");
-  const [draft, setDraft] = useState<Record<number, string>>({});
-  const upd = useMutation({
-    mutationFn: postAdminUpdate,
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["admin-menu"] });
-      qc.invalidateQueries({ queryKey: ["menu"] });
-    },
-  });
-  if (menu.isPending) return <Empty text="Cargando la carta…" />;
-  if (menu.isError) return <Empty text="No se pudo cargar la carta." />;
-  const term = q.trim().toLowerCase();
-  return (
-    <div className={styles.menuWrap}>
-      <input className={styles.search} placeholder="Buscar platillo…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <p className={styles.meta}>Cambia precios (separa tamaños con /), marca agotados o elige los favoritos que salen en el Inicio. Se ve al instante en la página.</p>
-      {menu.data.categories.map((c) => {
-        const items = c.items.filter((i) => !term || `${c.name} ${i.name}`.toLowerCase().includes(term));
-        if (!items.length) return null;
-        return (
-          <section key={c.id} className={styles.menuCat}>
-            <h3>{c.name}{c.sizeLabels && c.sizeLabels.length > 1 ? <small> ({c.sizeLabels.join(" / ")})</small> : null}</h3>
-            {items.map((i) => {
-              const value = draft[i.id] ?? i.prices.join(" / ");
-              const parsed = value.split("/").map((s) => Number(s.trim().replace("$", "")));
-              const valid = parsed.length > 0 && parsed.every((n) => Number.isInteger(n) && n >= 0 && n <= 20000);
-              const changed = value !== i.prices.join(" / ");
-              return (
-                <div key={i.id} className={styles.menuRow} data-off={!i.isAvailable}>
-                  <span className={styles.menuName}>{i.name}</span>
-                  <input className={styles.price} value={value} aria-invalid={!valid} onChange={(e) => setDraft((d) => ({ ...d, [i.id]: e.target.value }))} aria-label={`Precio de ${i.name}`} />
-                  {changed && (
-                    <button type="button" className={styles.primary} disabled={!valid || upd.isPending}
-                      onClick={() => upd.mutate({ kind: "menuItem", id: i.id, prices: parsed }, { onSuccess: () => setDraft((d) => { const n = { ...d }; delete n[i.id]; return n; }) })}>
-                      Guardar
-                    </button>
-                  )}
-                  <label className={styles.toggle}><input type="checkbox" checked={i.isAvailable} onChange={(e) => upd.mutate({ kind: "menuItem", id: i.id, isAvailable: e.target.checked })} /> Disponible</label>
-                  <label className={styles.toggle}><input type="checkbox" checked={i.isFeatured} onChange={(e) => upd.mutate({ kind: "menuItem", id: i.id, isFeatured: e.target.checked })} /> Favorito</label>
-                </div>
-              );
-            })}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function Stats() {
-  const stats = useQuery({ queryKey: ["admin-stats"], queryFn: () => getAdminData("stats") });
-  if (stats.isPending) return <Empty text="Calculando…" />;
-  if (stats.isError) return <Empty text="No se pudieron calcular los números." />;
-  const s = stats.data.stats;
-  const kpis = [
-    { label: "Pedidos (14 días)", value: String(s.totals.pedidos) },
-    { label: "Ventas por la página", value: money(s.totals.ventas) },
-    { label: "Reservaciones próximas", value: String(s.totals.reservaciones) },
-    { label: "Reseñas por revisar", value: String(s.totals.resenasPendientes) },
-  ];
-  return (
-    <div className={styles.stats}>
-      <div className={styles.kpis}>
-        {kpis.map((k) => (
-          <div key={k.label} className={styles.kpi}><span>{k.label}</span><strong>{k.value}</strong></div>
-        ))}
-      </div>
-      <div className={styles.chartCard}>
-        <h3>Ventas por día</h3>
-        <div className={styles.chart}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={s.days} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid vertical={false} stroke="rgba(246,238,223,0.08)" />
-              <XAxis dataKey="day" tick={{ fill: "#b9b0a2", fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: "#b9b0a2", fontSize: 12 }} axisLine={false} tickLine={false} width={56} tickFormatter={(v) => `$${v}`} />
-              <Tooltip cursor={{ fill: "rgba(246,238,223,0.05)" }} contentStyle={{ background: "#13243a", border: "1px solid rgba(227,176,98,0.4)", borderRadius: 12, color: "#f6eedf" }} formatter={(v) => money(Number(v ?? 0))} />
-              <Bar dataKey="ventas" name="Ventas" fill="#f0714b" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-      <div className={styles.chartCard}>
-        <h3>Lo más pedido por la página</h3>
-        {s.topDishes.length === 0 ? (
-          <p className={styles.meta}>Todavía no hay pedidos suficientes.</p>
-        ) : (
-          <ol className={styles.top}>
-            {s.topDishes.map((d) => (
-              <li key={d.name}>
-                <span>{d.name}</span>
-                <i style={{ width: `${(d.qty / s.topDishes[0].qty) * 100}%` }} />
-                <strong>{d.qty}</strong>
-              </li>
-            ))}
-          </ol>
+      <main className={styles.panel}>
+        <h2 className="oculto">{secciones.find(([clave]) => clave === seccion)?.[1]}</h2>
+        {seccion === "pedidos" && (
+          <Lista de={pedidos.data?.orders} fallo={pedidos.isError} vacia="No hay pedidos de la página. Cuando llegue uno, suena el timbre y sale aquí. Los de las mesas están en Mesas.">
+            {(p) => <Pedido key={p.id} pedido={p} guardar={guardar} ocupado={guardando("order", p.id)} />}
+          </Lista>
         )}
+        {seccion === "reservaciones" && (
+          <Lista de={reservaciones.data?.reservations} fallo={reservaciones.isError} vacia="No hay reservaciones próximas.">
+            {(r) => <Reservacion key={r.id} reservacion={r} guardar={guardar} ocupado={guardando("reservation", r.id)} />}
+          </Lista>
+        )}
+        {seccion === "resenas" && (
+          <Lista de={resenas.data?.reviews} fallo={resenas.isError} vacia="Todavía no hay reseñas.">
+            {(r) => <Resena key={r.id} resena={r} guardar={guardar} ocupado={guardando("review", r.id)} />}
+          </Lista>
+        )}
+        {seccion === "carta" && <Carta guardar={guardar} guardando={guardando} />}
+        {seccion === "numeros" && <Numeros />}
+      </main>
+      <BarraAviso aviso={aviso} quitar={quitar} />
+    </>
+  );
+}
+
+/** Guarda un cambio, vuelve a leer la lista y avisa abajo. Con alReves, el aviso trae su "Deshacer". */
+function useGuardar(avisar: ReturnType<typeof useAviso>["avisar"]) {
+  const cache = useQueryClient();
+  const { mutate, isPending, variables } = useMutation({
+    mutationFn: (cambio: Cambio) => postAdminUpdate(cambio),
+    networkMode: "always", // sin internet falla y avisa; si no, el cambio se quedaría esperando sin decir nada
+    // Al regresar la promesa, el botón sigue ocupado hasta que la lista ya cambió
+    onSuccess: (_, { kind }) => Promise.all(LECTURAS[kind].map((clave) => cache.invalidateQueries({ queryKey: [clave] }))),
+    onError: () => avisar({ texto: "No se guardó. Revisa el internet." }),
+  });
+
+  const guardar: Guardar = (cambio, texto, alReves) =>
+    mutate(cambio, { onSuccess: () => avisar({ texto, ...(alReves && { boton: "Deshacer", alTocar: () => mutate(alReves) }) }) });
+  const guardando: Guardando = (kind, id) => isPending && variables.kind === kind && variables.id === id;
+  return { guardar, guardando };
+}
+
+function Lista<T>({ de, fallo, vacia, children }: { de: T[] | undefined; fallo: boolean; vacia: string; children: (cosa: T) => ReactNode }) {
+  if (!de) return <p className={styles.letrero}>{fallo ? "No se pudo leer. Revisa el internet." : "Cargando…"}</p>;
+  if (de.length === 0) return <p className={styles.letrero}>{vacia}</p>;
+  return <div className={styles.papeles}>{de.map(children)}</div>;
+}
+
+// ---------- Pedidos ----------
+
+const SIGUIENTE = {
+  nuevo: { estado: "preparando", boton: "Empezar a preparar", aviso: "ya se está preparando" },
+  preparando: { estado: "listo", boton: "Ya está listo", aviso: "ya está listo" },
+  listo: { estado: "entregado", boton: "Ya se entregó", aviso: "ya se entregó" },
+  entregado: null,
+  cancelado: null,
+} as const;
+
+function Pedido({ pedido, guardar, ocupado }: { pedido: AdminOrder; guardar: Guardar; ocupado: boolean }) {
+  const { id, customerName, phone, branch, mode, notes, items, total, status, createdAt } = pedido;
+  const siguiente = SIGUIENTE[status];
+  const pasar = (estado: AdminOrder["status"], texto: string) =>
+    !ocupado && guardar({ kind: "order", id, status: estado }, `El pedido de ${customerName} ${texto}`, { kind: "order", id, status });
+
+  return (
+    <Comanda
+      titulo={customerName}
+      comanda={{ id, estado: status, lineas: items.map((i) => ({ ...i, note: "" })), total }}
+      precios
+      sello
+      hora={
+        <>
+          <p>{cuando(createdAt)}</p>
+          <p>{sucursal(branch)}, {mode === "recoger" ? "para llevar" : "para comer ahí"}</p>
+          {notes && <p className={styles.nota}>{notes}</p>}
+        </>
+      }
+    >
+      {siguiente && <Boton aria-disabled={ocupado} onClick={() => pasar(siguiente.estado, siguiente.aviso)}>{siguiente.boton}</Boton>}
+      <BotonEnlace tono="contorno" href={whatsapp(phone)} target="_blank" rel="noopener">WhatsApp</BotonEnlace>
+      {siguiente && <Boton tono="texto" aria-disabled={ocupado} onClick={() => pasar("cancelado", "se canceló")}>Cancelar</Boton>}
+    </Comanda>
+  );
+}
+
+// ---------- Reservaciones ----------
+
+const SELLO_RESERVACION = {
+  pendiente: { tono: "pendiente", children: "Por confirmar" },
+  confirmada: { tono: "azul", children: "Confirmada" },
+  cancelada: { tono: "gastado", children: "Cancelada" },
+} as const;
+
+function Reservacion({ reservacion, guardar, ocupado }: { reservacion: AdminReservation; guardar: Guardar; ocupado: boolean }) {
+  const { id, name, phone, branch, reservedFor, people, notes, status } = reservacion;
+  const pasar = (estado: AdminReservation["status"], texto: string) =>
+    !ocupado && guardar({ kind: "reservation", id, status: estado }, `La reservación de ${name} ${texto}`, { kind: "reservation", id, status });
+
+  return (
+    <Papel>
+      <h3 className={styles.nombre}>{name}</h3>
+      <p>{cuantos(people, "persona", "personas")} en {sucursal(branch)}</p>
+      <p className={styles.dia}>{cuando(reservedFor)}</p>
+      {notes && <p className={styles.nota}>{notes}</p>}
+      <div className={styles.pie}>
+        {status === "pendiente" && <Boton aria-disabled={ocupado} onClick={() => pasar("confirmada", "quedó confirmada")}>Confirmar</Boton>}
+        <BotonEnlace tono="contorno" href={whatsapp(phone)} target="_blank" rel="noopener">WhatsApp</BotonEnlace>
+        {status !== "cancelada" && <Boton tono="texto" aria-disabled={ocupado} onClick={() => pasar("cancelada", "se canceló")}>Cancelar</Boton>}
+        <Sello {...SELLO_RESERVACION[status]} />
       </div>
+    </Papel>
+  );
+}
+
+// ---------- Reseñas ----------
+
+const SELLO_RESENA = {
+  pendiente: { tono: "pendiente", children: "Por revisar" },
+  publicada: { tono: "azul", children: "Publicada" },
+  rechazada: { tono: "gastado", children: "Oculta" },
+} as const;
+
+function Resena({ resena, guardar, ocupado }: { resena: AdminReview; guardar: Guardar; ocupado: boolean }) {
+  const { id, name, rating, text, favoriteDish, status, aiNote } = resena;
+  const pasar = (estado: AdminReview["status"], texto: string) =>
+    !ocupado && guardar({ kind: "review", id, status: estado }, `La reseña de ${name} ${texto}`, { kind: "review", id, status });
+
+  return (
+    <Papel>
+      <h3 className={styles.nombre}>{name}</h3>
+      <p>{cuantos(rating, "estrella", "estrellas")}{favoriteDish && `, su favorito: ${favoriteDish}`}</p>
+      <blockquote className={styles.texto}>{text}</blockquote>
+      {aiNote && <p className={styles.suave}>Lo que opina el asistente: {aiNote}</p>}
+      <div className={styles.pie}>
+        {status !== "publicada" && <Boton aria-disabled={ocupado} onClick={() => pasar("publicada", "ya se ve en la página")}>Publicar</Boton>}
+        {status !== "rechazada" && <Boton tono="contorno" aria-disabled={ocupado} onClick={() => pasar("rechazada", "ya no se ve")}>Ocultar</Boton>}
+        <Sello {...SELLO_RESENA[status]} />
+      </div>
+    </Papel>
+  );
+}
+
+// ---------- Carta ----------
+
+type Platillo = Awaited<ReturnType<typeof getAdminMenu>>["categories"][number]["items"][number];
+
+function Carta({ guardar, guardando }: { guardar: Guardar; guardando: Guardando }) {
+  const { data, isError } = useQuery({ queryKey: ["admin-menu"], queryFn: () => getAdminMenu() });
+  const [buscado, setBuscado] = useState("");
+  if (!data) return <p className={styles.letrero}>{isError ? "No se pudo leer la carta. Revisa el internet." : "Cargando la carta…"}</p>;
+
+  const palabra = buscado.trim().toLowerCase();
+  const encontradas = data.categories
+    .map((c) => ({ ...c, items: c.items.filter((p) => `${c.name} ${p.name}`.toLowerCase().includes(palabra)) }))
+    .filter((c) => c.items.length > 0);
+
+  return (
+    <div className={styles.carta}>
+      <p className={styles.ojo}>
+        Esta es la copia de la carta que vive en Floot. Los precios que ve la gente se cambian en <a href={PANEL_DE_LA_PAGINA}>el panel de la página</a>.
+      </p>
+      <label className={styles.buscador}>
+        Buscar un platillo
+        <input type="search" className={styles.campo} value={buscado} onChange={(e) => setBuscado(e.target.value)} />
+      </label>
+      {encontradas.length === 0 && <p className={styles.letrero}>No hay ningún platillo con ese nombre.</p>}
+      {encontradas.map((c) => (
+        <Papel key={c.id}>
+          <h3 className={styles.nombre}>{c.name}</h3>
+          {c.sizeLabels && c.sizeLabels.length > 1 && <p className={styles.suave}>Los precios van en este orden: {c.sizeLabels.join(" / ")}</p>}
+          <ul className={styles.platillos}>
+            {c.items.map((p) => <FilaPlatillo key={p.id} platillo={p} guardar={guardar} ocupado={guardando("menuItem", p.id)} />)}
+          </ul>
+        </Papel>
+      ))}
     </div>
   );
 }
 
+function FilaPlatillo({ platillo, guardar, ocupado }: { platillo: Platillo; guardar: Guardar; ocupado: boolean }) {
+  const { id, name, prices, isAvailable, isFeatured } = platillo;
+  const actual = prices.join(" / ");
+  const [escrito, setEscrito] = useState<string | null>(null); // null: no se ha tocado
+  const nuevos = (escrito ?? actual).split("/").map((n) => Number(n.replace("$", "").trim() || NaN));
+  const valido = nuevos.length === prices.length && nuevos.every((n) => Number.isInteger(n) && n >= 0 && n <= 20_000);
+
+  const cambiarPrecio = (evento: FormEvent) => {
+    evento.preventDefault();
+    if (!valido || ocupado) return;
+    guardar({ kind: "menuItem", id, prices: nuevos }, `${name}: ${nuevos.map(pesos).join(" / ")}`, { kind: "menuItem", id, prices });
+    setEscrito(null);
+  };
+
+  return (
+    <li className={styles.platillo} data-agotado={!isAvailable}>
+      <span className={styles.que}>{name}</span>
+      <form onSubmit={cambiarPrecio}>
+        <input className={styles.campo} aria-label={`Precio de ${name}`} aria-invalid={!valido} value={escrito ?? actual} onChange={(e) => setEscrito(e.target.value)} />
+        {escrito !== null && escrito !== actual && <Boton type="submit" aria-disabled={!valido || ocupado}>Guardar</Boton>}
+      </form>
+      <label>
+        <input type="checkbox" checked={isAvailable} onChange={() => guardar({ kind: "menuItem", id, isAvailable: !isAvailable }, `${name}: ${isAvailable ? "agotado" : "disponible"}`)} />
+        Disponible
+      </label>
+      <label>
+        <input type="checkbox" checked={isFeatured} onChange={() => guardar({ kind: "menuItem", id, isFeatured: !isFeatured }, `${name}: ${isFeatured ? "ya no es" : "ya es"} favorito`)} />
+        Favorito
+      </label>
+    </li>
+  );
+}
+
+// ---------- Números ----------
+
+function Numeros() {
+  const { data, isError } = useQuery({ queryKey: ["admin-stats"], queryFn: () => getAdminData("stats") });
+  if (!data) return <p className={styles.letrero}>{isError ? "No se pudieron sacar las cuentas. Revisa el internet." : "Sacando cuentas…"}</p>;
+
+  const { days, topDishes, totals } = data.stats;
+  return (
+    <>
+      <p className={styles.resumen}>
+        En los últimos 14 días hubo <strong>{cuantos(totals.pedidos, "pedido", "pedidos")}</strong> por <strong>{pesos(totals.ventas)}</strong>, contando los de las mesas.
+      </p>
+      <div className={styles.cuentas}>
+        <Papel>
+          <Barras titulo="Lo vendido cada día" columnas={["Día", "Ventas"]} ancho="4.5rem" filas={days.map((d) => ({ nombre: d.day, valor: d.ventas, texto: pesos(d.ventas) }))} />
+        </Papel>
+        <Papel>
+          {topDishes.length > 0 ? (
+            <Barras titulo="Lo que más piden" columnas={["Platillo", "Cuántos"]} ancho="9rem" filas={topDishes.map((d) => ({ nombre: d.name, valor: d.qty, texto: String(d.qty) }))} />
+          ) : (
+            <p>Aquí va a salir lo que más piden, cuando haya pedidos.</p>
+          )}
+        </Papel>
+      </div>
+    </>
+  );
+}

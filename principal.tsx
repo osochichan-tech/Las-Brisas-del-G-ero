@@ -7,10 +7,11 @@ import MesasPage from "./app/pages/mesas";
 import CocinaPage from "./app/pages/cocina";
 import CodigosPage from "./app/pages/mesas.qr";
 import LoginPage from "./app/pages/login";
+import AdminPage from "./app/pages/admin";
 const cliente = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } });
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={cliente}><AuthProvider><BrowserRouter><Routes>
     <Route path="/mesas" element={<MesasPage />} /><Route path="/cocina" element={<CocinaPage />} />
-    <Route path="/mesas/qr" element={<CodigosPage />} /><Route path="/login" element={<LoginPage />} />
+    <Route path="/mesas/qr" element={<CodigosPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/admin" element={<AdminPage />} />
   </Routes></BrowserRouter></AuthProvider></QueryClientProvider>,
 );

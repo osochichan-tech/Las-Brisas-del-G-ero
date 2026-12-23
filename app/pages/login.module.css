@@ -1,26 +1,2 @@
-.page {
-  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
-  background: radial-gradient(ellipse at 50% 0%, #1f3a5e, #0b1622 65%); color: #f6eedf; font-family: Inter, system-ui, sans-serif;
-  position: relative; overflow: hidden;
-}
-.glow {
-  position: absolute; width: 640px; height: 640px; border-radius: 50%; left: 50%; top: 50%; margin: -320px 0 0 -320px;
-  background: conic-gradient(from 0deg, rgba(240, 113, 75, 0.25), rgba(95, 211, 230, 0.2), rgba(227, 176, 98, 0.25), rgba(240, 113, 75, 0.25));
-  filter: blur(80px); animation: spin 18s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-.card {
-  position: relative; width: min(420px, 100%); padding: 40px 32px; border-radius: 28px; box-sizing: border-box; text-align: center;
-  background: rgba(19, 36, 58, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(227, 176, 98, 0.3);
-  display: flex; flex-direction: column; align-items: center; gap: 16px;
-  animation: rise 0.8s cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-@keyframes rise { from { opacity: 0; transform: translateY(30px) scale(0.97); filter: blur(6px); } }
-.logo { width: 120px; height: auto; }
-.card h1 { margin: 0; font-family: Fraunces, Georgia, serif; font-size: 30px; }
-.card p { margin: 0; color: #d9cfbe; line-height: 1.6; }
-.buttons { width: 100%; }
-.back { color: #e3b062; text-decoration: none; font-weight: 600; font-size: 14px; padding: 8px; }
-.back:hover { text-decoration: underline; }
-@media (prefers-reduced-motion: reduce) { .glow, .card { animation: none; } }
-
+.botones { width: min(20rem, 100%); margin-top: 1rem; }
+.pagina { display: inline-flex; align-items: center; min-height: 3rem; padding-inline: 0.75rem; text-underline-offset: 0.2em; }

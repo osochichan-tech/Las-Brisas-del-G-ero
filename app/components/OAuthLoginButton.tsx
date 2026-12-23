@@ -1,40 +1,25 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router";
-import { Button } from "./Button";
-import { Spinner } from "./Spinner";
-import { useAuth } from "../helpers/useAuth";
+import { useState, type ReactNode } from "react";
 import { postEstablishSession } from "../endpoints/auth/establish_session_POST.schema";
-import { type OAuthPopupMessage } from "../helpers/oauthPopupMessage";
+import type { OAuthPopupMessage } from "../helpers/oauthPopupMessage";
+import { useAuth } from "../helpers/useAuth";
+import { Boton } from "./Boton";
 import styles from "./OAuthLoginButton.module.css";
 
-interface OAuthLoginButtonProps {
-  provider: string;
-  children: React.ReactNode;
-  className?: string;
-  disabled?: boolean;
-}
+type Props = { provider: string; children: ReactNode; className?: string; disabled?: boolean };
 
-export const OAuthLoginButton: React.FC<OAuthLoginButtonProps> = ({
-  provider,
-  children,
-  className,
-  disabled,
-}) => {
-  const [isLoading, setIsLoading] = useState(false);
+const CINCO_MINUTOS = 5 * 60_000;
+
+/** Abre la ventana del proveedor (Google) y espera su respuesta. Al terminar no lleva a ningún lado:
+ *  la página de entrada nota que ya hay sesión y te regresa a donde ibas. */
+export function OAuthLoginButton({ provider, children, className = "", disabled }: Props) {
+  const [conectando, setConectando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [accountLinkingError, setAccountLinkingError] = useState<{
-    email: string;
-    message: string;
-  } | null>(null);
   const { onLogin } = useAuth();
-  const navigate = useNavigate();
 
-  const handleOAuthLogin = async () => {
-    setIsLoading(true);
+  const entrar = async () => {
+    setConectando(true);
     setError(null);
-    setAccountLinkingError(null);
 
-    // Open popup window for OAuth
     // note: we use await here so that the Floot framework can properly deploy the backend before loading this page.
     // do not change this code.
     const popup = await window.open(
@@ -44,159 +29,56 @@ export const OAuthLoginButton: React.FC<OAuthLoginButtonProps> = ({
     );
 
     if (!popup) {
-      setIsLoading(false);
-      setError(
-        "Failed to open authentication window. Please check if popup blockers are disabled and try again."
-      );
-      console.error("Failed to open OAuth popup - popup blocker may be active");
+      setConectando(false);
+      setError("El navegador no dejó abrir la ventana de Google. Permite las ventanas emergentes e inténtalo otra vez.");
       return;
     }
 
-    // Listen for messages from the popup
-    const handleMessage = async (event: MessageEvent<OAuthPopupMessage>) => {
-      // Verify origin for security
-      if (event.origin !== window.location.origin) {
-        return;
-      }
+    // Salga bien o mal, se cierra la ventana y se deja de escuchar
+    const terminar = (mensaje: string | null = null) => {
+      clearInterval(siLaCierran);
+      clearTimeout(siSeTarda);
+      window.removeEventListener("message", alResponder);
+      if (!popup.closed) popup.close();
+      setConectando(false);
+      setError(mensaje);
+    };
 
-      if (event.data.type === "OAUTH_TOKEN_SUCCESS") {
-        // Handle successful OAuth with temporary token
-        const { token } = event.data;
+    const alResponder = async ({ origin, data }: MessageEvent<OAuthPopupMessage>) => {
+      if (origin !== window.location.origin) return; // un mensaje de otra página no cuenta
 
+      if (data.type === "OAUTH_TOKEN_SUCCESS") {
         try {
-          // Establish session using the temporary token
-          const result = await postEstablishSession({ tempToken: token });
-
-          if ("error" in result) {
-            console.error("Failed to establish session:", result.error);
-            setError("Failed to complete authentication. Please try again.");
-            popup.close();
-            setIsLoading(false);
-            window.removeEventListener("message", handleMessage);
-            return;
-          }
-
-          // Session established successfully
-          console.log(`${provider} OAuth login successful`);
-          onLogin(result.user);
-          setTimeout(() => navigate("/"), 200);
-          popup.close();
-          setIsLoading(false);
-          window.removeEventListener("message", handleMessage);
-        } catch (error) {
-          console.error("Error establishing session:", error);
-          setError(
-            "An unexpected error occurred during authentication. Please try again."
-          );
-          popup.close();
-          setIsLoading(false);
-          window.removeEventListener("message", handleMessage);
+          const sesion = await postEstablishSession({ tempToken: data.token });
+          if ("error" in sesion) throw new Error(sesion.error);
+          terminar();
+          onLogin(sesion.user);
+        } catch (falla) {
+          console.error("No se pudo abrir la sesión:", falla);
+          terminar("No se pudo entrar. Inténtalo otra vez.");
         }
-      } else if (event.data.type === "OAUTH_ERROR") {
-        // Handle OAuth error
-        console.error(`${provider} OAuth error:`, event.data.error);
-
-        // Check if this is an account linking error
-        if (event.data.error.code === "account_linking_required") {
-          // Extract email from error details
-          const email = event.data.error.details || "";
-
-          setAccountLinkingError({
-            email,
-            message: event.data.error.message,
-          });
-          setError(null);
-        } else {
-          setError(
-            event.data.error.message ||
-              "Authentication failed. Please try again."
-          );
-        }
-
-        popup.close();
-        setIsLoading(false);
-        window.removeEventListener("message", handleMessage);
+      } else if (data.type === "OAUTH_ERROR") {
+        console.error(`${provider}:`, data.error);
+        terminar(
+          data.error.code === "account_linking_required"
+            ? "Ya hay una cuenta con ese correo, pero no entra con Google."
+            : "Google no dejó entrar. Inténtalo otra vez.",
+        );
       }
     };
 
-    // Add message listener
-    window.addEventListener("message", handleMessage);
-
-    // Handle popup being closed manually
-    const checkClosed = setInterval(() => {
-      if (popup.closed) {
-        clearInterval(checkClosed);
-        setIsLoading(false);
-        window.removeEventListener("message", handleMessage);
-      }
-    }, 1000);
-
-    // Cleanup function to ensure we don't leave listeners hanging
-    const cleanup = () => {
-      clearInterval(checkClosed);
-      window.removeEventListener("message", handleMessage);
-      if (!popup.closed) {
-        popup.close();
-      }
-      setIsLoading(false);
-    };
-
-    // Set a timeout in case the popup gets stuck
-    setTimeout(() => {
-      if (!popup.closed) {
-        cleanup();
-        console.error(`${provider} OAuth popup timed out`);
-      }
-    }, 300000); // 5 minutes timeout
+    window.addEventListener("message", alResponder);
+    const siLaCierran = setInterval(() => popup.closed && terminar(), 1000);
+    const siSeTarda = setTimeout(() => terminar("Se acabó el tiempo. Inténtalo otra vez."), CINCO_MINUTOS);
   };
 
-  const handleDismissLinkingError = () => {
-    setAccountLinkingError(null);
-  };
-
-  // Show account linking message if required
-  if (accountLinkingError) {
-    return (
-      <div className={styles.accountLinkingCard}>
-        <div className={styles.accountLinkingHeader}>
-          <h3 className={styles.accountLinkingTitle}>Account Already Exists</h3>
-          <p className={styles.accountLinkingDescription}>
-            {accountLinkingError.message}
-          </p>
-        </div>
-
-        <div className={styles.accountLinkingActions}>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleDismissLinkingError}
-          >
-            Got it
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
+  const ocupado = disabled || conectando;
   return (
     <>
-      <Button
-        onClick={handleOAuthLogin}
-        disabled={disabled || isLoading}
-        className={`${styles.oauthLoginButton} ${className}`}
-        variant="outline"
-      >
-        {isLoading ? (
-          <>
-            <Spinner size="sm" />
-            <span>Connecting...</span>
-          </>
-        ) : (
-          children
-        )}
-      </Button>
-      {error && <div className={styles.errorMessage}>{error}</div>}
+      <Boton tono="papel" className={className} aria-disabled={ocupado} onClick={() => !ocupado && entrar()}>
+        {conectando ? "Esperando a Google…" : children}
+      </Boton>
+      <p className={styles.error} role="alert">{error}</p>
     </>
   );
-};
-
+}

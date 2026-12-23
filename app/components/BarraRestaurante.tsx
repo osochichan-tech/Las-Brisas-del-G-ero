@@ -6,16 +6,15 @@ import { useAuth } from "../helpers/useAuth";
 import type { Timbre } from "../helpers/useTimbre";
 import { Campana } from "./Campana";
 import { useRealtimeConnectionStatus } from "./FlootRealtimeProvider";
+import { Logo } from "./Logo";
 import styles from "./BarraRestaurante.module.css";
 
-const LOGO = "/_cdn/static/3fe4e4aa-74ed-4bf9-b8cc-5fe3d3efda33-logo.png";
-
-const PANTALLAS = { "/mesas": "Mesas", "/cocina": "Cocina", "/mesas/qr": "Códigos QR" };
+const PANTALLAS = { "/mesas": "Mesas", "/cocina": "Cocina", "/mesas/qr": "Códigos QR", "/admin": "Panel del dueño" };
 
 type Props = {
   pantalla: keyof typeof PANTALLAS;
-  sucursal: Sucursal;
-  cambiarSucursal: () => void;
+  sucursal?: Sucursal; // el panel es de las dos
+  cambiarSucursal?: () => void;
   timbre?: Timbre;
   className?: string;
 };
@@ -38,8 +37,8 @@ export function BarraRestaurante({ pantalla, sucursal, cambiarSucursal, timbre, 
 
   return (
     <header className={`${styles.barra} ${className}`}>
-      <img src={LOGO} alt="Las Brisas del Güero" className={styles.logo} width={900} height={486} />
-      <h1 className={styles.titulo}>{PANTALLAS[pantalla]} <span>de {SUCURSALES[sucursal]}</span></h1>
+      <Logo className={styles.logo} />
+      <h1 className={styles.titulo}>{PANTALLAS[pantalla]} {sucursal && <span>de {SUCURSALES[sucursal]}</span>}</h1>
 
       {timbre && (
         <button type="button" className={styles.boton} onClick={timbre.cambiar}>
@@ -51,11 +50,11 @@ export function BarraRestaurante({ pantalla, sucursal, cambiarSucursal, timbre, 
       {/* popover: el navegador ya sabe abrir y cerrar menús (tocar afuera, tecla Esc) sin ninguna librería */}
       <button type="button" className={styles.boton} popoverTarget="menu-restaurante">Menú</button>
       <nav id="menu-restaurante" popover="auto" className={styles.menu} aria-label="Pantallas del restaurante">
-        {Object.entries({ ...PANTALLAS, "/admin": "Panel del dueño" }).map(([ruta, nombre]) => (
+        {Object.entries(PANTALLAS).map(([ruta, nombre]) => (
           <Link key={ruta} to={ruta} aria-current={ruta === pantalla ? "page" : undefined}>{nombre}</Link>
         ))}
         <hr />
-        <button type="button" onClick={cambiarSucursal}>Cambiar de sucursal</button>
+        {cambiarSucursal && <button type="button" onClick={cambiarSucursal}>Cambiar de sucursal</button>}
         <button type="button" onClick={logout}>Salir</button>
       </nav>
 

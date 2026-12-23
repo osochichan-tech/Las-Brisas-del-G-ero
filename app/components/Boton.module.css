@@ -22,6 +22,7 @@
 .rojo { background: var(--color-coral); color: #ffffff; }
 .azul { background: var(--color-azul-cinta); color: #ffffff; }
 .tinta { background: var(--color-abismo); color: var(--color-crema); }
+.papel { background: var(--color-papel); color: var(--color-tinta); }
 .contorno { border-color: currentColor; }
 .texto { padding-inline: 0.5rem; text-decoration: underline; text-underline-offset: 0.2em; }
 
@@ -29,6 +30,7 @@
   .rojo:hover { background: var(--color-coral-hover); }
   .azul:hover { background: var(--color-azul-hover); }
   .tinta:hover { background: var(--color-oceano); }
+  .papel:hover { background: var(--color-linea-clara); }
   .contorno:hover { background: rgb(128 100 70 / 0.16); }
 }
 

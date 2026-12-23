@@ -1,0 +1,11 @@
+.centro {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+.logo { width: min(17rem, 70vw); height: auto; }
+.titulo { margin-top: 1rem; font-size: 1.625rem; text-wrap: balance; }
+.centro p { max-width: 44ch; color: var(--color-arena); text-wrap: pretty; }

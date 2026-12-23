@@ -2,8 +2,8 @@ import type { ComponentProps } from "react";
 import styles from "./Boton.module.css";
 
 // rojo: mandar a la cocina, cobrar · azul: ya está listo · tinta: sobre la franja mostaza
-// contorno: lo secundario · texto: lo que casi nunca se usa
-type Tono = "rojo" | "azul" | "tinta" | "contorno" | "texto";
+// papel: entrar con Google · contorno: lo secundario · texto: lo que casi nunca se usa
+type Tono = "rojo" | "azul" | "tinta" | "papel" | "contorno" | "texto";
 
 export function Boton({ tono = "rojo", className = "", ...resto }: ComponentProps<"button"> & { tono?: Tono }) {
   return <button type="button" className={`${styles.boton} ${styles[tono]} ${className}`} {...resto} />;

@@ -1,0 +1,17 @@
+.papel {
+  position: relative;
+  display: grid;
+  gap: 0.5em;
+  padding: 1em 1em 0.75em;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+}
+
+/* La orilla: un diente de papel que se repite */
+.papel::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto; /* se encima 1px para que no se vea la unión */
+  height: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='7'%3E%3Cpath d='M0 0h14L7 7z' fill='%23FFFDF8'/%3E%3C/svg%3E") 0 0 / 14px 7px round;
+}

@@ -21,6 +21,7 @@ export function ComandaEditable({ comanda, ahora, sello, alCorregir, alCancelar,
 
   return (
     <Comanda
+      titulo={`Mesa ${comanda.mesa}`}
       comanda={comanda}
       hora={`Pidió ${haceCuanto(comanda.pedida, ahora)}`}
       precios={!cantidades}

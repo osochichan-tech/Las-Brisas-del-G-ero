@@ -1,6 +1,7 @@
 import superjson from "superjson";
 import { sql } from "kysely";
 import { db } from "../../helpers/db";
+import { HOY } from "../../helpers/mesas";
 import { requireAdmin } from "../../helpers/requireAdmin";
 import { schema, type AdminOrder, type OutputType } from "./data_GET.schema";
 
@@ -17,7 +18,8 @@ export async function handle(request: Request) {
   try {
     switch (parsed.data.kind) {
       case "orders": {
-        const orders = await db.selectFrom("orders").selectAll().orderBy("createdAt", "desc").limit(80).execute();
+        // Los de las mesas tienen su propia pantalla (/mesas)
+        const orders = await db.selectFrom("orders").selectAll().where("mesaId", "is", null).orderBy("createdAt", "desc").limit(80).execute();
         return json({ kind: "orders", orders: orders as unknown as AdminOrder[] } satisfies OutputType);
       }
       case "reservations": {
@@ -39,7 +41,7 @@ export async function handle(request: Request) {
         const orders = await db
           .selectFrom("orders")
           .select(["total", "items", "createdAt", "status"])
-          .where("createdAt", ">=", since)
+          .where("createdAt", ">=", sql<Date>`${HOY} - interval '13 days'`) // desde que abrió ese día, no desde esta hora
           .where("status", "!=", "cancelado")
           .limit(5000)
           .execute();
