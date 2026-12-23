@@ -11,6 +11,7 @@
      - avanceDeEscena(seccion, dibujar): convierte "cuánto has bajado" en
        un número de 0 a 1; lo usan las escenas pegadas (portada y torre)
      - prepararParallax(): [data-parallax] baja más lento que la página
+     - pausarLejos(seccion): pausa lo que se mueve solo cuando no se ve
    ============================================================= */
 
 // Si la persona pidió "reducir movimiento" en su sistema, nada se mueve solo
@@ -104,15 +105,25 @@ export function avanceDeEscena(seccion, dibujar, adelanto = 0) {
 
 
 /* ---------- Parallax ----------
-   La foto baja a 35% de la velocidad de la página: parece más lejana.
-   Solo mientras su sección se ve. */
+   data-parallax="0.45": esa capa se atrasa 45% de lo que bajas, así que parece
+   más lejana. Solo se mueve mientras su sección está a la vista. */
 export function prepararParallax() {
-  for (const foto of document.querySelectorAll("[data-parallax]")) {
-    const seccion = foto.closest("section");
+  for (const capa of document.querySelectorAll("[data-parallax]")) {
+    const seccion = capa.closest("section");
+    const atraso = Number(capa.dataset.parallax);
     alBajar((y) => {
       if (y < seccion.offsetTop + seccion.offsetHeight) {
-        foto.style.transform = `translateY(${y * 0.35}px) scale(1.04)`;
+        capa.style.transform = `translate3d(0, ${(y * atraso).toFixed(1)}px, 0)`;
       }
     });
   }
+}
+
+
+/** Le pone la clase "lejos" a una sección cuando sale de la pantalla: el CSS la
+ *  usa para pausar lo que se mueve solo (las olas) y no gastar batería. */
+export function pausarLejos(seccion) {
+  new IntersectionObserver(([entrada]) => {
+    seccion.classList.toggle("lejos", !entrada.isIntersecting);
+  }).observe(seccion);
 }

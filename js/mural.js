@@ -14,7 +14,7 @@
    ya pintadas, sin volver a calcular la página.
    ============================================================= */
 
-import { avanceDeEscena, tramo, quieto } from "./efectos.js";
+import { avanceDeEscena, pausarLejos, tramo, quieto } from "./efectos.js";
 
 export function prepararMural() {
   const portada = document.querySelector("[data-portada]");
@@ -53,8 +53,5 @@ export function prepararMural() {
 
   avanceDeEscena(portada, colocar);
 
-  // Las olas se mecen solo mientras la portada está a la vista
-  new IntersectionObserver(([entrada]) => {
-    portada.classList.toggle("portada--lejos", !entrada.isIntersecting);
-  }).observe(portada);
+  pausarLejos(portada);   // las olas se mecen solo mientras se ven
 }

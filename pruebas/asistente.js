@@ -106,6 +106,14 @@ const globos = (p) => p.$$eval(".asistente__globo:not(.asistente__escribiendo)",
     await pagina.close();
   }
 
+  console.log("\nCelular acostado");
+  {
+    const { pagina } = await abrir(navegador, "carta.html", () => ({ status: 200, datos: {} }), { width: 844, height: 390 });
+    const b = await pagina.locator(".asistente-boton").boundingBox();
+    revisar(b.width <= 60, `el botón es un círculo chico: no tapa el texto (${Math.round(b.width)}px de ancho)`);
+    await pagina.close();
+  }
+
   await navegador.close();
   console.log(fallas ? `\n${fallas} revisión(es) fallaron` : "\nTodo bien");
   process.exit(fallas ? 1 : 0);

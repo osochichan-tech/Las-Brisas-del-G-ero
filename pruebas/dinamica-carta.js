@@ -5,7 +5,7 @@
      python3 -m http.server 8765        (en otra terminal)
      node pruebas/dinamica-carta.js
 
-   Revisa la portada animada, las categorías que aparecen al bajar,
+   Revisa la portada pintada, que los platillos no hagan esperar,
    la sección "Antes de pedir" (inspirada en el video del platillo
    que cambia) y que con "reducir movimiento" todo se quede quieto.
    ============================================================= */
@@ -45,16 +45,27 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   console.log("1. Portada de la carta");
   const titulo = await p.locator("h1").evaluate((h) => h.textContent.replace(/\s+/g, " ").trim());
   revisar(titulo === "Todo se prepara al momento", `   el título se lee completo ("${titulo}")`);
-  revisar(await p.locator("h1 .palabra").count() === 5, "   el título va palabra por palabra (5)");
-  // Rediseño "carta impresa": sin burbujas, rayos ni luz que sigue al mouse (ver diseno.js)
-  revisar(await p.locator(".carta-portada .burbujas, .carta-portada .rayos, .foco-portada").count() === 0, "   sin adornos de plantilla (burbujas, rayos, luz)");
-  await p.waitForTimeout(2200);
-  const opFoto = await opacidad(p.locator(".carta-portada__foto"));
-  revisar(Math.abs(opFoto - 0.45) < 0.02, `   la foto termina tenue para que el texto se lea (${opFoto})`);
-  await bajarA(p, 200);
+  const fondos = (pagina, selector) => pagina.locator(selector).evaluateAll((es) => es.map((e) => getComputedStyle(e).backgroundColor));
+  const AZUL = "rgb(30, 44, 107)";   // --color-azul-cinta
+  const enCelular = await abrirCarta(navegador, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const cintas = await fondos(enCelular.p, "h1 span");
+  revisar(cintas.length === 2 && cintas.every((c) => c === AZUL) && (await fondos(p, "h1"))[0] === AZUL, "   en cintas azules, como en su carta impresa: dos en celular, una en computadora");
+  revisar(await p.locator(".carta-portada .mural").getAttribute("aria-hidden") === "true", "   la pintura es adorno: el lector de pantalla no la lee");
+  const primero = await enCelular.p.locator(".renglon").first().evaluate((r) => r.getBoundingClientRect().bottom);
+  await enCelular.ctx.close();
+  revisar(primero < 844, `   es corta: en la primera pantalla del celular ya hay platillos (${Math.round(primero)}px de 844)`);
+  // Lejos y cerca: al bajar 120px, el cielo se recorre menos que las olas, y las olas menos que la página
+  const lugares = () => p.evaluate(() => Object.fromEntries(["cielo", "ola-fondo", "ola-media"].map((c) => [c, document.querySelector(`.carta-portada [data-capa="${c}"]`).getBoundingClientRect().top])));
+  const arriba = await lugares();
+  await bajarA(p, 120);
   await p.waitForTimeout(250);
-  const foto = await p.locator(".carta-portada__foto").evaluate((f) => f.style.transform);
-  revisar(foto.includes("translateY"), `   parallax en la foto (${foto})`);
+  const abajo = await lugares();
+  const [cielo, fondo, media] = ["cielo", "ola-fondo", "ola-media"].map((c) => Math.round(arriba[c] - abajo[c]));
+  revisar(cielo < fondo && fondo < media && media < 120, `   la pintura tiene fondo: al bajar 120px el cielo se mueve ${cielo}, las olas de atrás ${fondo} y las de adelante ${media}`);
+  await bajarA(p, 2500);
+  await p.waitForTimeout(250);
+  const meciendose = await p.locator(".carta-portada .mural__ola img").first().evaluate((i) => getComputedStyle(i).animationPlayState);
+  revisar(meciendose === "paused", `   fuera de la pantalla las olas no gastan batería (${meciendose})`);
 
   console.log("2. Los platillos no hacen esperar");
   // La carta se consulta muchas veces seguidas: nada de "aparecer" al bajar
@@ -122,10 +133,10 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   console.log("5. Con «reducir movimiento»");
   ({ ctx, p, errores } = await abrirCarta(navegador, { reducedMotion: "reduce" }));
   await p.waitForTimeout(600);
-  revisar(Math.abs(await opacidad(p.locator(".carta-portada__foto")) - 0.45) < 0.02, "   la foto se ve tenue como siempre");
   await bajarA(p, 200);
   await p.waitForTimeout(200);
-  revisar(!(await p.locator(".carta-portada__foto").evaluate((f) => f.style.transform)).includes("translateY"), "   sin parallax");
+  const quietas = await p.locator(".carta-portada .mural__capa").evaluateAll((cs) => cs.every((c) => !c.style.transform && getComputedStyle(c.querySelector("img")).animationName === "none"));
+  revisar(quietas, "   la pintura se queda quieta: ni parallax ni olas meciéndose");
   revisar(await opacidad(p.locator(".categoria").last()) > 0.99, "   las categorías se ven desde el principio");
   const aro = await p.locator(".avisos__aro").evaluate((a) => getComputedStyle(a).animationName);
   revisar(aro === "none", `   el aro del plato no gira (${aro})`);

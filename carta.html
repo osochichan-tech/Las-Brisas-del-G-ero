@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/mural.css">
   <link rel="stylesheet" href="css/carta.css">
   <link rel="stylesheet" href="css/pedido.css">
   <link rel="stylesheet" href="css/dinamica.css">
@@ -89,26 +90,49 @@
   <main id="contenido">
 
     <!-- ===================== PORTADA DE LA CARTA ===================== -->
-    <section class="carta-portada" aria-labelledby="titulo-carta">
-      <!-- alt="" porque aquí la foto es solo ambiente detrás del título -->
-      <picture>
-        <source type="image/webp"
-                srcset="assets/img/local-cubitos-800.webp 800w, assets/img/local-cubitos-1400.webp 1400w"
-                sizes="100vw">
-        <img class="carta-portada__foto" data-parallax src="assets/img/local-cubitos.jpg" alt=""
-             width="1400" height="1050">
-      </picture>
-
+    <section class="carta-portada" aria-labelledby="titulo-carta" data-carta-portada>
+      <!-- La misma pintura del inicio, un rato después: allá el pez brinca frente
+           al sol; aquí ya va de clavado. Son los mismos archivos (el navegador ya
+           los tiene guardados si vienes del inicio). data-parallax: qué tanto se
+           atrasa cada recorte al bajar; entre más lejos, más se atrasa. -->
+      <div class="mural" aria-hidden="true">
+        <div class="mural__capa mural__cielo" data-capa="cielo" data-parallax="0.45">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/rayos-1000.webp">
+            <img src="assets/img/mural/rayos-1800.webp" alt="" width="1800" height="1800" fetchpriority="high">
+          </picture>
+        </div>
+        <div class="mural__capa mural__ola mural__ola--fondo" data-capa="ola-fondo" data-parallax="0.25">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/ola-fondo-960.webp">
+            <img src="assets/img/mural/ola-fondo-1408.webp" alt="" width="1408" height="167">
+          </picture>
+        </div>
+        <div class="mural__capa mural__pez" data-capa="pez" data-parallax="0.6">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/pez-420.webp">
+            <img src="assets/img/mural/pez-700.webp" alt="" width="702" height="929">
+          </picture>
+        </div>
+        <div class="mural__capa mural__ola mural__ola--media" data-capa="ola-media" data-parallax="0.1">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/ola-media-960.webp">
+            <img src="assets/img/mural/ola-media-1408.webp" alt="" width="1408" height="216">
+          </picture>
+        </div>
+        <!-- Esta va junto con la página (sin data-parallax): debajo de ella el agua
+             es azul liso, y ahí se lee el texto -->
+        <div class="mural__capa mural__ola mural__ola--frente" data-capa="ola-frente">
+          <picture>
+            <source media="(max-width: 47.99rem)" srcset="assets/img/mural/ola-frente-960.webp">
+            <img src="assets/img/mural/ola-frente-1408.webp" alt="" width="1408" height="181">
+          </picture>
+        </div>
+      </div>
 
       <div class="carta-portada__contenido contenedor">
-        <h1 id="titulo-carta" tabindex="-1">
-          <span class="palabra"><span style="--d: 120ms">Todo</span></span>
-          <span class="palabra"><span style="--d: 210ms">se</span></span>
-          <span class="palabra"><span style="--d: 300ms">prepara</span></span>
-          <span class="palabra"><span style="--d: 390ms">al</span></span>
-          <span class="palabra"><span style="--d: 480ms">momento</span></span>
-        </h1>
-        <p class="carta-portada__texto sube-intro" style="--d: 700ms">
+        <h1 class="portada__titulo" id="titulo-carta" tabindex="-1"><span>Todo se prepara</span> <span>al momento</span></h1>
+        <p class="carta-portada__texto">
           Cada platillo tarda de 10 a 25 minutos según lo que pidas.
           Si eres alérgico a algún ingrediente, avísale a tu mesero.
         </p>

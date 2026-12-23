@@ -1,5 +1,5 @@
 /* ==========================================================================
-   mural.css — La portada: una pintura por capas que se mueve al bajar
+   mural.css — La pintura por capas de la portada (y la de la carta, en carta.css)
    --------------------------------------------------------------------------
    Es un teatrito de papel: cada recorte está en su lugar y, al bajar, cada
    uno se mueve a su propia velocidad. Los de adelante se mueven más que los
@@ -238,8 +238,8 @@
   .mural__ola--fondo img  { animation-duration: 11s; animation-delay: -4s; }
   .mural__ola--frente img { animation-duration: 7.5s; animation-delay: -2s; }
 
-  /* Fuera de la pantalla no gastan batería (la clase la pone mural.js) */
-  .portada--lejos .mural__ola img { animation-play-state: paused; }
+  /* Fuera de la pantalla no gastan batería (la clase la pone efectos.js) */
+  .lejos .mural__ola img { animation-play-state: paused; }
 }
 
 @keyframes pez-salta {

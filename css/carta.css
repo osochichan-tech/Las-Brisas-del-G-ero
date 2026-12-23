@@ -6,6 +6,89 @@
    al filtro elegido, la hoja que sube desde abajo).
    ========================================================================== */
 
+/* ---------- Portada: el clavado ----------
+   Usa los recortes de mural.css con otras medidas. Es corta a propósito: quien
+   abre la carta viene a ver platillos, y en la primera pantalla ya hay algunos.
+
+   max(31rem, 112vw): en celular manda lo primero; en pantallas anchas, lo
+   segundo, para que el cielo y el mar siempre lleguen de orilla a orilla. */
+
+.carta-portada {
+  --sol: max(31rem, 112vw);                      /* ancho del cielo */
+  --sol-y: calc(var(--sol) * 0.145 + 0.75rem);   /* centro del sol: su radio (14.5% del cielo) y un respiro arriba */
+  --mar: max(48rem, 118vw);                      /* ancho de las olas */
+  --mar-y: 5.25rem;                              /* a qué altura empieza el mar */
+  --agua-lisa: 9.25rem;                          /* desde aquí hacia abajo no hay olas: ahí va el texto */
+  --pez: 10rem;                                  /* alto del pez */
+  --pez-x: 12vw;                                 /* qué tanto se recorre a la derecha del centro */
+
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;        /* sus z-index no se mezclan con los de afuera */
+  background: var(--color-noche);
+}
+
+.carta-portada .mural__ola--media { top: calc(var(--mar-y) + 0.75rem); }
+
+/* La ola del frente se acomoda por su valle (lo más hondo del borde, a 6% de su
+   ancho): así el agua lisa empieza a la misma altura en cualquier pantalla. El
+   max() evita que en pantallas muy anchas suba tanto que tape la espuma. */
+.carta-portada .mural__ola--frente {
+  top: max(var(--mar-y) + 1.5rem, var(--agua-lisa) - var(--mar) * 0.06);
+  z-index: auto;
+}
+
+/* En .mural__pez manda el scroll (parallax); la pose y el salto van en la imagen */
+.carta-portada .mural__pez {
+  top: -0.75rem;
+  left: calc(50% + var(--pez-x));
+  margin-left: 0;
+}
+
+.carta-portada .mural__pez img { transform: translate(0, 0) rotate(-118deg); }   /* de cabeza al agua */
+
+.carta-portada__contenido {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding-block: 7.75rem var(--espacio-5);
+  text-align: center;
+}
+
+.carta-portada__texto {
+  max-width: 34rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-crema);
+  text-wrap: balance;
+}
+
+@media (min-width: 48rem) {
+  .carta-portada { --mar-y: 7.5rem; --agua-lisa: 14.5rem; --pez: 14.5rem; --pez-x: min(16vw, 13rem); }
+  .carta-portada__contenido { padding-top: 11rem; }
+}
+
+@media (min-width: 90rem) {
+  .carta-portada { --mar-y: 8rem; --agua-lisa: 18rem; --pez: 17rem; }
+  .carta-portada__contenido { padding-top: 14rem; }
+}
+
+/* El pez termina su salto al abrir la carta. Es lo único que se mueve solo: el
+   título y el texto ya están ahí, nadie espera para leer. */
+.carta-portada .portada__titulo { animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .carta-portada .mural__pez img { animation: pez-clavado 900ms var(--ease-out) both; }
+}
+
+@keyframes pez-clavado {
+  from { transform: translate(52%, -14%) rotate(-62deg); }
+}
+
+
 /* ---------- La barra pegada ---------- */
 
 .filtros__marcador {

@@ -1,8 +1,8 @@
 /* =============================================================
    carta-efectos.js — Lo dinámico de la carta
 
-     1. Portada: la foto baja más lento que la página (parallax,
-        el mismo del inicio, desde efectos.js).
+     1. Portada: cada recorte de la pintura baja a su propia
+        velocidad (parallax, desde efectos.js).
      2. "Antes de pedir": el plato que sale girando y regresa con el
         dibujo del aviso elegido (idea del video del restaurante).
 
@@ -12,7 +12,7 @@
    Con "reducir movimiento", nada se mueve: solo cambia lo necesario.
    ============================================================= */
 
-import { quieto, prepararParallax } from "./efectos.js";
+import { pausarLejos, prepararParallax, quieto } from "./efectos.js";
 
 
 /* ---------- 2. "Antes de pedir" ----------
@@ -62,4 +62,5 @@ function prepararAvisos() {
 
 
 prepararParallax();
+pausarLejos(document.querySelector("[data-carta-portada]"));
 prepararAvisos();

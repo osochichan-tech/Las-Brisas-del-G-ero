@@ -72,7 +72,9 @@
   bottom: calc(var(--espacio-4) + 3.5rem + var(--espacio-3) + env(safe-area-inset-bottom));
 }
 
-@media (min-width: 45rem) {
+/* Con espacio se abre a "Pregúntale al Güero". En un celular acostado no: hay
+   ancho pero casi nada de alto, y taparía lo que se está leyendo. */
+@media (min-width: 45rem) and (min-height: 30rem) {
   .asistente-boton {
     left: var(--espacio-5);
     height: 60px;
