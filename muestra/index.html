@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pedir desde la mesa</title>
+<meta name="claude:search" content="Muestra interactiva de un sistema de pedidos por mesa para un restaurante de mariscos. A un lado está el teléfono del cliente con la carta; al otro, la pantalla del mesero y la de la cocina. Se pide en el teléfono, el mesero confirma, la cocina prepara y se cobra. Estilo de papel sobre madera con cintas azules. También: comandas, códigos QR por mesa, punto de venta, KDS.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Cinta; src: url(carta/assets/fonts/roboto-serif-cinta.woff2); font-weight: 700 900; }
+@font-face { font-family: Franklin; src: url(carta/assets/fonts/libre-franklin-variable.woff2); font-weight: 400 700; }
+* { box-sizing: border-box; margin: 0; }
+html { color-scheme: dark; }
+body { height: 100dvh; min-height: 34rem; display: grid; grid-template: "titulo" auto "nav" auto "pantalla" minmax(0, 1fr) / minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem; background: #1C0C06; color: #FFFBF5; font: 400 1rem/1.4 Franklin, system-ui, sans-serif; }
+header { grid-area: titulo; }
+h1 { font: 800 1.375rem/1.1 Cinta, Georgia, serif; }
+p { color: #DCCBB5; }
+nav { grid-area: nav; display: flex; gap: 0.25rem; }
+nav button { position: relative; flex: 1; min-height: 2.75rem; padding: 0 1rem; border: 0; background: none; color: #DCCBB5; font: 700 1rem Franklin, system-ui, sans-serif; cursor: pointer; clip-path: polygon(0.6rem 0, 100% 0, calc(100% - 0.6rem) 100%, 0 100%); transition: background-color 150ms ease, color 150ms ease; }
+nav button[aria-pressed="true"] { background: #1E2C6B; color: #FFFFFF; }
+nav button[data-nuevo]::after { content: ""; display: inline-block; width: 0.625rem; height: 0.625rem; margin-left: 0.5rem; border-radius: 50%; background: #E9A53A; }
+:focus-visible { outline: 3px solid #E9A53A; outline-offset: -3px; }
+.marco { grid-area: pantalla; overflow: hidden; border: 6px solid #000; border-radius: 18px; background: #2A130B; }
+.marco iframe { display: block; width: 100%; height: 100%; border: 0; }
+body:not([data-ver="cliente"]) .cliente, body:not([data-ver="mesero"]) .mesero, body:not([data-ver="cocina"]) .cocina { visibility: hidden; }
+/* En una tableta, el teléfono sigue midiendo lo que un teléfono */
+@media (min-width: 34rem) { .cliente { width: 26rem; justify-self: center; border-width: 10px; border-radius: 34px; } }
+@media (hover: hover) and (pointer: fine) { nav button:hover { color: #FFFFFF; } }
+@media (min-width: 68rem) {
+  body { grid-template: "titulo nav" auto "telefono pantalla" minmax(0, 1fr) / 24.5rem minmax(0, 1fr); gap: 1rem 1.25rem; padding: 1.25rem; }
+  h1 { font-size: 1.75rem; }
+  nav { align-self: end; justify-content: flex-start; } nav button { flex: none; } nav [value="cliente"] { display: none; }
+  body[data-ver] .cliente { grid-area: telefono; visibility: visible; width: auto; justify-self: stretch; }
+}
+@media (max-height: 40rem) and (max-width: 67.99rem) { header p { display: none; } }
+</style>
+</head>
+<body data-ver="cliente">
+<header>
+  <h1>Pedir desde la mesa</h1>
+  <p role="status">Pide algo en el teléfono y mira cómo le llega al mesero. Es una muestra: nada de esto llega al restaurante.</p>
+</header>
+<nav aria-label="Qué pantalla ver">
+  <button type="button" value="cliente">Cliente</button>
+  <button type="button" value="mesero">Mesero</button>
+  <button type="button" value="cocina">Cocina</button>
+</nav>
+<div class="marco cliente"><iframe id="cliente" title="El teléfono del cliente, con la carta" allow="autoplay"></iframe></div>
+<div class="marco mesero"><iframe id="mesero" title="La pantalla del mesero" allow="autoplay"></iframe></div>
+<div class="marco cocina"><iframe id="cocina" title="La pantalla de la cocina" allow="autoplay"></iframe></div>
+<script src="mundo.js"></script>
+</body>
+</html>

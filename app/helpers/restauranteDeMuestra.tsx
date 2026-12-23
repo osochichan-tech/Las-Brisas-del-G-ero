@@ -80,7 +80,10 @@ type Opciones = Partial<Pick<Tablero, "comandas" | "llamadas">> & {
   rol?: User["role"];
 };
 
-export function restauranteDeMuestra({ mesas = 12, comandas = [], llamadas = [], abierto = true, confirmaSola = false, rol = "admin" }: Opciones = {}) {
+/** Lo que necesita una pantalla de muestra. */
+export const restauranteDeMuestra = (opciones?: Opciones) => crearMundo(opciones).pantalla;
+
+export function crearMundo({ mesas = 12, comandas = [], llamadas = [], abierto = true, confirmaSola = false, rol = "admin" }: Opciones = {}) {
   const tableros: Record<Sucursal, Tablero> = {
     cubitos: { leido: "", mesas: numeradas(mesas), comandas, llamadas },
     plutarco: { leido: "", mesas: numeradas(8), comandas: [], llamadas: [] },
@@ -127,7 +130,7 @@ export function restauranteDeMuestra({ mesas = 12, comandas = [], llamadas = [],
 
   const cuerpo = async <T extends z.ZodType>(peticion: Request) => superjson.parse<z.infer<T>>(await peticion.text());
 
-  return {
+  const pantalla = {
     storage: { localStorage: { "brisas-sucursal": "cubitos" } },
     backend: {
       "auth/session_GET": { user: { id: 1, email: "muestra@ejemplo.com", displayName: "Muestra", avatarUrl: null, role: rol } satisfies User },
@@ -172,6 +175,7 @@ export function restauranteDeMuestra({ mesas = 12, comandas = [], llamadas = [],
       },
     },
   };
+  return { tableros, fuera, publicar, pantalla };
 }
 
 const codigo = () => Math.random().toString(36).slice(2, 8).padEnd(6, "x");
