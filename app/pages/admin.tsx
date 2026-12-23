@@ -17,7 +17,7 @@ import { Vacio } from "../components/Vacio";
 import { getAdminData, type AdminOrder, type AdminReservation, type AdminReview } from "../endpoints/admin/data_GET.schema";
 import { getAdminMenu } from "../endpoints/admin/menu_GET.schema";
 import { postAdminUpdate } from "../endpoints/admin/update_POST.schema";
-import { pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
+import { enPartes, pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
 import { useAviso } from "../helpers/useAviso";
 import { useTimbre } from "../helpers/useTimbre";
 import styles from "./admin.module.css";
@@ -330,7 +330,7 @@ function Numeros() {
         </Papel>
         <Papel>
           {topDishes.length > 0 ? (
-            <Barras titulo="Lo que más piden" columnas={["Platillo", "Cuántos"]} ancho="9rem" filas={topDishes.map((d) => ({ nombre: d.name, valor: d.qty, texto: String(d.qty) }))} />
+            <Barras titulo="Lo que más piden" columnas={["Platillo", "Cuántos"]} ancho="10rem" filas={topDishes.map((d) => ({ nombre: <NombreCompleto de={d.name} />, valor: d.qty, texto: String(d.qty) }))} />
           ) : (
             <p>Aquí va a salir lo que más piden, cuando haya pedidos.</p>
           )}
@@ -338,4 +338,10 @@ function Numeros() {
       </div>
     </>
   );
+}
+
+/** Como en la comanda: la sección y, en negritas, el platillo. */
+function NombreCompleto({ de }: { de: string }) {
+  const [categoria, platillo] = enPartes(de);
+  return <>{categoria} <strong>{platillo}</strong></>;
 }

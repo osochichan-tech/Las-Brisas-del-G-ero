@@ -1,19 +1,29 @@
-import { aplicar, corregir, elMasNuevo, haceCuanto, porAtender, resumirMesas, type Accion, type Comanda, type Tablero } from "./tablero";
+import type { LineaComanda } from "./comanda";
+import type { Estacion } from "./estaciones";
+import { aplicar, cambiar, corregir, elMasNuevo, haceCuanto, partesEn, porAtender, porPreparar, resumirMesas, type Accion, type Comanda, type Parte, type Tablero } from "./tablero";
 
 const AHORA = "2026-12-23T19:30:00.000Z";
 const aLas = (hora: string) => `2026-12-23T${hora}:00.000Z`;
+
+const renglon = (name: string, qty = 1): LineaComanda => ({ itemId: 1, name, size: null, price: 100, qty, note: "" });
+const COCTEL = renglon("Cócteles · Camarón");
+const MOJARRA = renglon("Mojarras · Frita");
+const parte = (estacion: Estacion, estado: Parte["estado"] = "preparando", lista: string | null = null): Parte => ({ estacion, estado, lista });
 
 const comanda = (cambios: Partial<Comanda> = {}): Comanda => ({
   id: 1,
   mesa: 4,
   estado: "nuevo",
-  lineas: [],
+  partes: [],
+  lineas: [MOJARRA],
   total: 100,
   pedida: aLas("19:00"),
   confirmada: null,
-  lista: null,
   ...cambios,
 });
+/** Ya confirmada, con lo de la cocina y lo de la barra en el paso que se diga. */
+const repartida = (cocina: Parte, barra: Parte, cambios: Partial<Comanda> = {}): Comanda =>
+  comanda({ estado: "preparando", lineas: [COCTEL, MOJARRA], partes: [cocina, barra], confirmada: aLas("19:10"), ...cambios });
 const tablero = (cambios: Partial<Tablero> = {}): Tablero => ({
   leido: AHORA,
   mesas: [
@@ -32,8 +42,8 @@ describe("porAtender", () => {
         comandas: [
           comanda({ id: 1, pedida: aLas("19:10") }),
           comanda({ id: 2, pedida: aLas("19:05") }),
-          comanda({ id: 3, estado: "listo", lista: aLas("19:25") }),
-          comanda({ id: 4, estado: "listo", lista: aLas("19:20") }),
+          comanda({ id: 3, estado: "listo", partes: [parte("cocina", "listo", aLas("19:25"))] }),
+          comanda({ id: 4, estado: "listo", partes: [parte("cocina", "listo", aLas("19:20"))] }),
         ],
         llamadas: [{ id: 9, mesa: 5, motivo: "mesero", desde: aLas("19:28") }],
       }),
@@ -41,33 +51,112 @@ describe("porAtender", () => {
     expect(pendientes.map((p) => `${p.tipo} ${p.de.id}`)).toEqual(["llamada 9", "lista 4", "lista 3", "nueva 2", "nueva 1"]);
   });
 
-  it("no pide nada por lo que está en la cocina o ya se sirvió", () => {
-    expect(porAtender(tablero({ comandas: [comanda({ estado: "preparando" }), comanda({ id: 2, estado: "entregado" })] }))).toEqual([]);
+  it("avisa de cada parte por su lado, con nada más lo que hay que recoger ahí", () => {
+    const [aviso, ...nadaMas] = porAtender(tablero({ comandas: [repartida(parte("cocina"), parte("barra", "listo", aLas("19:15")))] }));
+    expect(nadaMas).toEqual([]);
+    expect(aviso).toEqual(jasmine.objectContaining({ tipo: "lista", parte: parte("barra", "listo", aLas("19:15")) }));
+    expect((aviso.de as Comanda).lineas).toEqual([COCTEL]);
+  });
+
+  it("no pide nada por lo que se está preparando o ya se sirvió", () => {
+    expect(porAtender(tablero({ comandas: [repartida(parte("cocina"), parte("barra", "entregado", aLas("19:15")))] }))).toEqual([]);
+  });
+});
+
+describe("porPreparar", () => {
+  const LUNES = tablero({
+    comandas: [
+      repartida(parte("cocina"), parte("barra"), { id: 1, confirmada: aLas("19:12") }),
+      repartida(parte("cocina"), parte("barra", "listo", aLas("19:15")), { id: 2, confirmada: aLas("19:08") }),
+      comanda({ id: 3 }), // sin confirmar: nadie la prepara todavía
+    ],
+  });
+
+  it("cada quien ve lo suyo, en el orden en que se confirmó", () => {
+    expect(porPreparar(LUNES, "cocina").map((c) => c.id)).toEqual([2, 1]);
+    expect(porPreparar(LUNES, "barra").map((c) => c.id)).toEqual([1]);
+    expect(porPreparar(LUNES, "cocina")[1].lineas).toEqual([MOJARRA]);
+    expect(porPreparar(LUNES, "barra")[0].lineas).toEqual([COCTEL]);
+  });
+
+  it("un paquete de las dos le sale a las dos", () => {
+    const cubetazo = repartida(parte("cocina"), parte("barra"), { lineas: [renglon("Cubetazo · Cubetazo")] });
+    for (const estacion of ["cocina", "barra"] as const) expect(porPreparar(tablero({ comandas: [cubetazo] }), estacion)[0].lineas.length).withContext(estacion).toBe(1);
+  });
+});
+
+describe("partesEn", () => {
+  it("lo servido, en el orden en que salió: el cóctel que llegó primero no cambia de lugar", () => {
+    const servidas = partesEn([repartida(parte("cocina", "entregado", aLas("19:25")), parte("barra", "entregado", aLas("19:12")))], "entregado");
+    expect(servidas.map((s) => s.parte.estacion)).toEqual(["barra", "cocina"]);
+  });
+});
+
+describe("cambiar", () => {
+  const NUEVA = comanda({ lineas: [COCTEL, MOJARRA], total: 200 });
+  const EN_LAS_DOS = repartida(parte("cocina"), parte("barra"), { total: 200 });
+  const terminar = (estacion: Estacion) => ({ tipo: "parte", id: 1, estacion, estado: "listo", de: "preparando" }) as const;
+
+  it("al confirmarla se reparte: la cocina y la barra empiezan al mismo tiempo", () => {
+    expect(cambiar(NUEVA, { tipo: "confirmar", id: 1, confirmada: true }, AHORA)).toEqual({ ...EN_LAS_DOS, confirmada: AHORA });
+  });
+
+  it("si solo pidieron cócteles, la cocina ni se entera", () => {
+    const soloCoctel = cambiar(comanda({ lineas: [COCTEL] }), { tipo: "confirmar", id: 1, confirmada: true }, AHORA);
+    expect(soloCoctel.partes).toEqual([parte("barra")]);
+  });
+
+  it("va tan avanzada como su parte más atrasada", () => {
+    const conBarra = cambiar(EN_LAS_DOS, terminar("barra"), AHORA);
+    expect(conBarra.partes).toEqual([parte("cocina"), parte("barra", "listo", AHORA)]);
+    expect(conBarra.estado).toBe("preparando");
+    expect(cambiar(conBarra, terminar("cocina"), AHORA).estado).toBe("listo");
+  });
+
+  it("entregar lo de la barra no toca lo de la cocina", () => {
+    const lista = repartida(parte("cocina"), parte("barra", "listo", aLas("19:15")));
+    const entregada = cambiar(lista, { tipo: "parte", id: 1, estacion: "barra", estado: "entregado", de: "listo" }, AHORA);
+    expect(entregada.partes).toEqual([parte("cocina"), parte("barra", "entregado", aLas("19:15"))]);
+    expect(entregada.estado).toBe("preparando");
+  });
+
+  it("al deshacer «Ya está», sigue contando desde que se confirmó", () => {
+    const lista = repartida(parte("cocina"), parte("barra", "listo", aLas("19:29")));
+    const otraVez = cambiar(lista, { tipo: "parte", id: 1, estacion: "barra", estado: "preparando", de: "listo" }, AHORA);
+    expect(otraVez).toEqual(repartida(parte("cocina"), parte("barra")));
+  });
+
+  it("si otra persona ya la movió, no hace nada", () => {
+    const lista = repartida(parte("cocina"), parte("barra", "listo", aLas("19:15")));
+    expect(cambiar(lista, terminar("barra"), AHORA)).toBe(lista);
+    expect(cambiar(lista, { tipo: "confirmar", id: 1, confirmada: true }, AHORA)).toBe(lista);
+  });
+
+  it("la confirmación se deshace, pero no si alguien ya terminó lo suyo", () => {
+    const deshacer = { tipo: "confirmar", id: 1, confirmada: false } as const;
+    expect(cambiar(EN_LAS_DOS, deshacer, AHORA)).toEqual(NUEVA);
+    const avanzada = repartida(parte("cocina"), parte("barra", "listo", aLas("19:15")));
+    expect(cambiar(avanzada, deshacer, AHORA)).toBe(avanzada);
+  });
+
+  it("si al corregir ya no queda nada de la barra, no hay que esperarla", () => {
+    const servida = repartida(parte("cocina", "entregado", aLas("19:20")), parte("barra"), { total: 200 });
+    const corregida = cambiar(servida, { tipo: "corregir", id: 1, cantidades: [0, 2] }, AHORA);
+    expect(corregida).toEqual({ ...servida, lineas: [{ ...MOJARRA, qty: 2 }], total: 200, partes: [servida.partes[0]], estado: "entregado" });
+  });
+
+  it("al deshacer una cancelación regresa a donde iba", () => {
+    const iba = repartida(parte("cocina"), parte("barra", "entregado", aLas("19:15")));
+    const cancelada = cambiar(iba, { tipo: "cancelar", id: 1, cancelada: true }, AHORA);
+    expect(cancelada.estado).toBe("cancelado");
+    expect(cambiar(cancelada, terminar("cocina"), AHORA)).toBe(cancelada); // un toque que venía atrasado no la revive
+    expect(cambiar(cancelada, { tipo: "cancelar", id: 1, cancelada: false }, AHORA)).toEqual(iba);
   });
 });
 
 describe("aplicar", () => {
-  const cambiar = (antes: Comanda, estado: Comanda["estado"], de = antes.estado) =>
-    aplicar(tablero({ comandas: [antes] }), { tipo: "estado", id: 1, estado, de }, AHORA).comandas[0];
-
-  it("anota la hora de cada paso", () => {
-    expect(cambiar(comanda(), "preparando").confirmada).toBe(AHORA);
-    expect(cambiar(comanda({ estado: "preparando", confirmada: aLas("19:10") }), "listo").lista).toBe(AHORA);
-  });
-
-  it("al deshacer «lista», la cocina sigue contando desde que se confirmó", () => {
-    const otraVez = cambiar(comanda({ estado: "listo", confirmada: aLas("19:10"), lista: aLas("19:29") }), "preparando");
-    expect(otraVez.confirmada).toBe(aLas("19:10"));
-    expect(otraVez.lista).toBeNull();
-  });
-
-  it("si otra persona ya la movió, no hace nada", () => {
-    const yaEnCocina = comanda({ estado: "preparando", confirmada: aLas("19:10") });
-    expect(cambiar(yaEnCocina, "preparando", "nuevo")).toBe(yaEnCocina);
-  });
-
   it("una cancelada sale del tablero", () => {
-    expect(cambiar(comanda(), "cancelado")).toBeUndefined();
+    expect(aplicar(tablero({ comandas: [comanda()] }), { tipo: "cancelar", id: 1, cancelada: true }, AHORA).comandas).toEqual([]);
   });
 
   it("cobrar solo cierra las comandas que el mesero vio", () => {
@@ -91,14 +180,19 @@ describe("aplicar", () => {
   });
 
   it("aplicar dos veces da lo mismo: la pantalla la repite si ya llegó la respuesta del servidor", () => {
-    const inicio = tablero({ comandas: [comanda({ lineas: [{ itemId: 1, name: "Empanada", size: null, price: 50, qty: 2, note: "" }] })] });
-    const acciones: Accion[] = [
-      { tipo: "estado", id: 1, estado: "preparando", de: "nuevo" },
-      { tipo: "corregir", id: 1, cantidades: [3] },
-      { tipo: "cobrar", ids: [1], cobrada: true },
+    const inicio = tablero({ comandas: [comanda({ lineas: [COCTEL, MOJARRA] })] });
+    const enCurso = tablero({ comandas: [repartida(parte("cocina"), parte("barra"))] });
+    const casos: [Tablero, Accion][] = [
+      [inicio, { tipo: "confirmar", id: 1, confirmada: true }],
+      [inicio, { tipo: "corregir", id: 1, cantidades: [3, 0] }],
+      [inicio, { tipo: "cancelar", id: 1, cancelada: true }],
+      [inicio, { tipo: "cobrar", ids: [1], cobrada: true }],
+      [enCurso, { tipo: "confirmar", id: 1, confirmada: false }],
+      [enCurso, { tipo: "parte", id: 1, estacion: "barra", estado: "listo", de: "preparando" }],
     ];
-    for (const accion of acciones) {
-      const una = aplicar(inicio, accion, AHORA);
+    for (const [antes, accion] of casos) {
+      const una = aplicar(antes, accion, AHORA);
+      expect(una).withContext(accion.tipo).not.toEqual(antes);
       expect(aplicar(una, accion, AHORA)).withContext(accion.tipo).toEqual(una);
     }
   });
@@ -124,12 +218,25 @@ describe("resumirMesas", () => {
   it("suma la cuenta de cada mesa y dice qué le falta", () => {
     const [cuatro, cinco] = resumirMesas(
       tablero({
-        comandas: [comanda({ id: 1, estado: "entregado", total: 300 }), comanda({ id: 2, estado: "preparando", total: 120 })],
+        comandas: [
+          comanda({ id: 1, estado: "entregado", partes: [parte("cocina", "entregado", AHORA)], total: 300 }),
+          comanda({ id: 2, estado: "preparando", partes: [parte("cocina")], total: 120 }),
+        ],
         llamadas: [{ id: 9, mesa: 5, motivo: "cuenta", desde: AHORA }],
       }),
     );
-    expect(cuatro).toEqual(jasmine.objectContaining({ numero: 4, total: 420, aviso: "en la cocina" }));
+    expect(cuatro).toEqual(jasmine.objectContaining({ numero: 4, total: 420, aviso: "en cocina" }));
     expect(cinco).toEqual(jasmine.objectContaining({ numero: 5, total: 0, aviso: "pide la cuenta" }));
+  });
+
+  it("dice dónde está lo de cada mesa", () => {
+    const aviso = (cocina: Parte["estado"], barra: Parte["estado"]) => resumirMesas(tablero({ comandas: [repartida(parte("cocina", cocina), parte("barra", barra))] }))[0].aviso;
+    expect(aviso("preparando", "preparando")).toBe("en cocina y barra");
+    expect(aviso("preparando", "entregado")).toBe("en cocina");
+    expect(aviso("entregado", "preparando")).toBe("en barra");
+    expect(aviso("preparando", "listo")).toBe("listo en barra");
+    expect(aviso("listo", "listo")).toBe("listo en cocina y barra");
+    expect(aviso("entregado", "entregado")).toBeNull();
   });
 
   it("no pierde la comanda de una mesa que ya no está en la lista", () => {

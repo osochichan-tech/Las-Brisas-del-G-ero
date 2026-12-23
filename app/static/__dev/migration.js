@@ -1,4 +1,4 @@
-// Los cambios de la base de datos de "Mesas y cocina". Floot la corre al unir
+// Los cambios de la base de datos de las mesas, la cocina y la barra. Floot la corre al unir
 // esta copia con el proyecto principal. Cada paso dice IF NOT EXISTS, así que
 // correrla dos veces no rompe nada.
 const PASOS = [
@@ -29,7 +29,8 @@ const PASOS = [
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS mesa_id integer REFERENCES mesas(id) ON DELETE SET NULL`,
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS folio uuid`,
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS confirmed_at timestamptz`,
-  `ALTER TABLE orders ADD COLUMN IF NOT EXISTS ready_at timestamptz`,
+  // Lo que le toca a la cocina y lo que le toca a la barra: [{ estacion, estado, lista }]
+  `ALTER TABLE orders ADD COLUMN IF NOT EXISTS partes jsonb NOT NULL DEFAULT '[]'`,
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at timestamptz`,
   `CREATE UNIQUE INDEX IF NOT EXISTS orders_folio_key ON orders (folio)`,
   `CREATE INDEX IF NOT EXISTS orders_mesa_abierta ON orders (mesa_id) WHERE mesa_id IS NOT NULL AND paid_at IS NULL`,

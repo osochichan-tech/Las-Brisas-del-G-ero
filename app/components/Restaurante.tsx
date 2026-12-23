@@ -20,7 +20,7 @@ export function Restaurante({ children, className = "" }: { children: ReactNode;
   );
 }
 
-/** El mismo marco para lo que es de una sucursal (Mesas, Cocina, Códigos QR). Si el aparato no tiene, se la pregunta. */
+/** El mismo marco para lo que es de una sucursal (Mesas, Cocina, Barra, Códigos QR). Si el aparato no tiene, se la pregunta. */
 export function EnSucursal({ children }: { children: (sucursal: Sucursal, cambiarSucursal: () => void) => ReactNode }) {
   const [sucursal, escoger] = useSucursal();
   return (

@@ -6,7 +6,7 @@ import { schema, type OutputType } from "./tablero_POST.schema";
 const json = (data: unknown, status = 200) =>
   new Response(superjson.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 
-// Lo que tocan el mesero y la cocina: confirmar, "Lista", "Entregado", cobrar...
+// Lo que tocan el mesero, la cocina y la barra: confirmar, "Ya está", "Ya la entregué", cobrar...
 export async function handle(request: Request) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;

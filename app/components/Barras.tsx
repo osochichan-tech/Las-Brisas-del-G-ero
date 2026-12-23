@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import styles from "./Barras.module.css";
 
 type Props = {
   titulo: string;
   columnas: [nombre: string, valor: string]; // solo las oye el lector de pantalla
   ancho: string; // lo que ocupan los nombres
-  filas: { nombre: string; valor: number; texto: string }[];
+  filas: { nombre: ReactNode; valor: number; texto: string }[];
   className?: string;
 };
 
@@ -19,8 +20,8 @@ export function Barras({ titulo, columnas, ancho, filas, className = "" }: Props
         <tr>{columnas.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
       </thead>
       <tbody>
-        {filas.map(({ nombre, valor, texto }) => (
-          <tr key={nombre}>
+        {filas.map(({ nombre, valor, texto }, i) => (
+          <tr key={i}>
             <th scope="row">{nombre}</th>
             <td>
               <div className={styles.valor}>

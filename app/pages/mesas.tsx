@@ -17,8 +17,8 @@ import { MesaPintada } from "../components/MesaPintada";
 import { EnSucursal } from "../components/Restaurante";
 import { Vacio } from "../components/Vacio";
 import { pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
-import type { OrderStatus } from "../helpers/schema";
-import { haceCuanto, porAtender, resumirMesas, type Accion, type Comanda as Datos, type Mesa, type Pendiente } from "../helpers/tablero";
+import { lasDe, lugar } from "../helpers/estaciones";
+import { haceCuanto, porAtender, resumirMesas, type Accion, type Comanda as Datos, type Mesa, type Parte, type Pendiente } from "../helpers/tablero";
 import { useAhora } from "../helpers/useAhora";
 import { useAviso } from "../helpers/useAviso";
 import { useMesas } from "../helpers/useMesas";
@@ -54,38 +54,45 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
     hacer(accion);
     avisar({ texto, boton: "Deshacer", alTocar: () => hacer(alReves) });
   };
-  const mover = ({ id, estado: de }: Datos, estado: OrderStatus, texto: string) =>
-    tocar({ tipo: "estado", id, estado, de }, texto, { tipo: "estado", id, estado: de, de: estado });
+  const confirmar = ({ id, mesa, lineas }: Datos) =>
+    tocar({ tipo: "confirmar", id, confirmada: true }, `La comanda de la mesa ${mesa} ya está en ${lugar(lasDe(lineas))}`, { tipo: "confirmar", id, confirmada: false });
+  const entregar = ({ id, mesa }: Datos, { estacion }: Parte) =>
+    tocar(
+      { tipo: "parte", id, estacion, estado: "entregado", de: "listo" },
+      `La mesa ${mesa} ya tiene lo de la ${estacion}`,
+      { tipo: "parte", id, estacion, estado: "listo", de: "entregado" },
+    );
   const corregir = ({ id }: Datos, cantidades: number[]) => hacer({ tipo: "corregir", id, cantidades });
-  const cancelar = (c: Datos) => mover(c, "cancelado", `Se canceló la comanda de la mesa ${c.mesa}`);
+  const cancelar = ({ id, mesa }: Datos) =>
+    tocar({ tipo: "cancelar", id, cancelada: true }, `Se canceló la comanda de la mesa ${mesa}`, { tipo: "cancelar", id, cancelada: false });
   const cobrar = ({ numero, comandas, total }: Mesa) => {
     const ids = comandas.map((c) => c.id);
     setAbierta(null);
     tocar({ tipo: "cobrar", ids, cobrada: true }, `Mesa ${numero} pagó ${pesos(total)}`, { tipo: "cobrar", ids, cobrada: false });
   };
 
-  const dibujar = ({ tipo, de }: Pendiente) => {
-    switch (tipo) {
+  const dibujar = (p: Pendiente) => {
+    switch (p.tipo) {
       case "llamada":
         return (
           <FranjaLlamada
-            llamada={de}
-            total={mesas.find((m) => m.numero === de.mesa)?.total ?? 0}
+            llamada={p.de}
+            total={mesas.find((m) => m.numero === p.de.mesa)?.total ?? 0}
             ahora={ahora}
-            alAtender={() => hacer({ tipo: "atender", id: de.id })}
-            alVerCuenta={() => setAbierta(de.mesa)}
+            alAtender={() => hacer({ tipo: "atender", id: p.de.id })}
+            alVerCuenta={() => setAbierta(p.de.mesa)}
           />
         );
       case "lista":
         return (
-          <Comanda titulo={`Mesa ${de.mesa}`} comanda={de} hora={`Lista ${haceCuanto(de.lista ?? de.pedida, ahora)}`}>
-            <Boton tono="azul" className={styles.principal} onClick={() => mover(de, "entregado", `Mesa ${de.mesa} ya tiene lo suyo`)}>Ya la entregué</Boton>
+          <Comanda titulo={`Mesa ${p.de.mesa}`} comanda={p.de} hora={<Recoger parte={p.parte} hace={haceCuanto(p.parte.lista ?? p.de.pedida, ahora)} />}>
+            <Boton tono="azul" className={styles.principal} onClick={() => entregar(p.de, p.parte)}>Ya la entregué</Boton>
           </Comanda>
         );
       case "nueva":
         return (
-          <ComandaEditable comanda={de} ahora={ahora} alCorregir={(n) => corregir(de, n)} alCancelar={() => cancelar(de)}>
-            <Boton className={styles.principal} onClick={() => mover(de, "preparando", `La comanda de la mesa ${de.mesa} ya está en la cocina`)}>Mandar a la cocina</Boton>
+          <ComandaEditable comanda={p.de} ahora={ahora} alCorregir={(n) => corregir(p.de, n)} alCancelar={() => cancelar(p.de)}>
+            <Boton className={styles.principal} onClick={() => confirmar(p.de)}>Mandar a {lugar(lasDe(p.de.lineas))}</Boton>
           </ComandaEditable>
         );
     }
@@ -165,4 +172,9 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
   );
 }
 
-const clave = ({ tipo, de }: Pendiente) => `${tipo}-${de.id}`;
+/** A dónde ir por ella: la cocina y la barra terminan cada una a su tiempo. */
+const Recoger = ({ parte, hace }: { parte: Parte; hace: string }) => (
+  <span className={styles.recoger}><strong>Recógela en la {parte.estacion}</strong> <span>{hace}</span></span>
+);
+
+const clave = (p: Pendiente) => (p.tipo === "lista" ? `lista-${p.de.id}-${p.parte.estacion}` : `${p.tipo}-${p.de.id}`);

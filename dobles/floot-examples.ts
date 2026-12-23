@@ -1,4 +1,4 @@
-// Doble de @floot/examples: la forma sale de la guía; storage lo supongo hasta verlo en Floot
+// Doble de @floot/examples: la forma sale de la guía y de lo que hace Floot de verdad (visto en su código)
 export const pending = Symbol("pending");
 export const httpError = (status: number) => ({ httpError: status });
 export type EnVivo = { publish(canal: string, datos: unknown): void; disconnect(): void };

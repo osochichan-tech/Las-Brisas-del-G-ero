@@ -1,13 +1,13 @@
 // =============================================================================
-// pinturas — Qué pintura le toca a cada platillo en el plano de las mesas y en
-// la cocina. Son las mismas de la carta, con la misma regla: ver js/pinturas.js
-// en la página.
+// pinturas — Qué pintura le toca a cada platillo en el plano de las mesas, en la
+// cocina y en la barra. Son las mismas de la carta, con la misma regla: ver
+// js/pinturas.js en la página.
 //
 // Son adornos, no fotos: lo que dicen siempre va también escrito a un lado.
 // Son funciones puras (reciben datos, regresan datos): ver pinturas.spec.
 // =============================================================================
 import { enPartes } from "./comanda";
-import type { Comanda } from "./tablero";
+import { partesEn, type Comanda } from "./tablero";
 
 // En el orden en que están acomodadas en la imagen: seis por renglón (ver Pintura)
 export const PINTURAS = [
@@ -69,6 +69,6 @@ export function pinturaDe(nombre: string): NombrePintura {
 
 /** Lo que ya está sobre la mesa. En orden de llegada: si traen algo más, lo de antes no se mueve de lugar. */
 export function loServido(comandas: Comanda[]): NombrePintura[] {
-  const platillos = comandas.filter((c) => c.estado === "entregado").flatMap((c) => c.lineas);
+  const platillos = partesEn(comandas, "entregado").flatMap(({ de }) => de.lineas);
   return [...new Set(platillos.map((l) => pinturaDe(l.name)))].slice(0, 3);
 }

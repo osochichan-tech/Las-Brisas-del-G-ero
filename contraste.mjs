@@ -11,7 +11,7 @@ const medir = async (nombre, [w, h], ruta, antes = async () => {}) => {
     const textos = await p.evaluate(() => { const salida = []; const caminante = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = caminante.nextNode(); n; n = caminante.nextNode()) { if (!n.data.trim()) continue; const e = n.parentElement; const s = getComputedStyle(e); if (s.visibility === "hidden") continue; const r = document.createRange(); r.selectNodeContents(n);
         let o = 1; for (let a = e; a; a = a.parentElement) o *= +getComputedStyle(a).opacity;
-        for (const q of r.getClientRects()) { if (q.width < 3 || q.height < 6 || q.top < 0 || q.bottom > innerHeight || q.left < 0 || q.right > innerWidth) continue; const m = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); if (!m || !(e.contains(m) || m.contains(e))) continue; salida.push({ t: n.data.trim().slice(0, 30), color: s.color, o, px: parseFloat(s.fontSize), peso: +s.fontWeight, x: q.x, y: q.y, w: q.width, h: q.height, apagado: !!e.closest("[aria-disabled=true]") }); } }
+        for (const q of r.getClientRects()) { if (q.width < 3 || q.height < 6 || q.top < 0 || q.bottom > innerHeight || q.left < 0 || q.right > innerWidth) continue; if ([[.5, .5], [.02, .15], [.98, .15], [.02, .85], [.98, .85]].some(([i, j]) => { const m = document.elementFromPoint(q.x + q.width * i, q.y + q.height * j); return !m || !(e.contains(m) || m.contains(e)); })) continue; /* tapada a medias: no cuenta */ salida.push({ t: n.data.trim().slice(0, 30), color: s.color, o, px: parseFloat(s.fontSize), peso: +s.fontWeight, x: q.x, y: q.y, w: q.width, h: q.height, apagado: !!e.closest("[aria-disabled=true]") }); } }
       return salida; });
     const estilo = await p.addStyleTag({ content: "*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;transition:none!important}" });
     await p.waitForTimeout(120); const archivo = `${V}/${nombre}-${k++}.png`; await p.screenshot({ path: archivo }); await estilo.evaluate((e) => e.remove()); trabajos.push({ archivo, textos });
@@ -20,11 +20,11 @@ const medir = async (nombre, [w, h], ruta, antes = async () => {}) => {
 };
 const T = [1180, 820], C = [390, 844]; const tocar = (nombre) => async (p) => p.getByRole("button", { name: nombre }).first().tap();
 await Promise.all([
-  medir("mesas", T, "/mesas"), medir("mesas-tel", C, "/mesas"), medir("mesas-tel2", C, "/mesas", tocar(/^Mesas$/)), medir("cocina", T, "/cocina"), medir("cocina-tel", C, "/cocina"), medir("qr", T, "/mesas/qr"), medir("entrar", T, "/login"), medir("entrar-tel", C, "/login"),
-  medir("cuenta", T, "/mesas", (p) => p.locator("button[data-aviso]").first().tap()), medir("libre", T, "/mesas", (p) => p.locator("button[data-aviso]").nth(5).tap()), medir("menu", T, "/mesas", tocar("Menú")),
+  medir("mesas", T, "/mesas"), medir("mesas-tel", C, "/mesas"), medir("mesas-tel2", C, "/mesas", tocar(/^Mesas$/)), medir("cocina", T, "/cocina"), medir("cocina-tel", C, "/cocina"), medir("barra", T, "/barra"), medir("barra-tel", C, "/barra"), medir("qr", T, "/mesas/qr"), medir("entrar", T, "/login"), medir("entrar-tel", C, "/login"),
+  medir("cuenta", T, "/mesas", (p) => p.locator("button[data-aviso]").first().tap()), medir("libre", T, "/mesas", (p) => p.locator("button[data-aviso]").nth(5).tap()), medir("cuenta-tel", C, "/mesas", async (p) => { await tocar(/^Mesas$/)(p); await p.locator("button[data-aviso]").first().tap(); await p.waitForTimeout(500); await p.locator("[role=dialog] article").last().locator("button").last().scrollIntoViewIfNeeded(); }), medir("menu", T, "/mesas", tocar("Menú")),
   medir("corregir", T, "/mesas", tocar("Corregir")), medir("aviso", T, "/mesas", (p) => p.getByRole("button", { name: "Ya voy" }).first().waitFor()),
   ...["Pedidos", "Reservaciones", "Reseñas", "Carta", "Números"].map((s) => medir(`panel-${s}`, T, "/admin", tocar(new RegExp("^" + s)))),
 ]);
-const lista = [["mesas", 1], ["mesas", 2], ["mesas", 3], ["mesas", 4], ["mesas", 5], ["mesas", 6], ["cocina", 1]];
+const lista = [["mesas", 1], ["mesas", 2], ["mesas", 3], ["mesas", 4], ["mesas", 5], ["mesas", 6], ["cocina", 1], ["barra", 1]];
 await Promise.all(lista.map(([pagina, n]) => medir(`muestra-${pagina}-${n}`, T, `/__muestra?pagina=${pagina}&n=${n}`)));
 await b.close(); writeFileSync(`${V}/trabajos.json`, JSON.stringify(trabajos)); process.exit(0);

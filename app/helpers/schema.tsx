@@ -118,8 +118,8 @@ export interface Orders {
   mode: string;
   notes: Generated<string>;
   paidAt: Timestamp | null;
+  partes: Generated<Json>;
   phone: string;
-  readyAt: Timestamp | null;
   status: Generated<OrderStatus>;
   total: number;
 }

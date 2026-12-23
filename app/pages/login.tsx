@@ -14,7 +14,7 @@ export default function LoginPage() {
     <Centro titulo="Panel del restaurante">
       <title>Entrar | Las Brisas del Güero</title>
       <meta name="robots" content="noindex" />
-      <p>Solo para el dueño. Entra con tu cuenta de Google para ver las mesas, la cocina, los pedidos y las reservaciones.</p>
+      <p>Solo para el dueño. Entra con tu cuenta de Google para ver las mesas, la cocina, la barra, los pedidos y las reservaciones.</p>
       <OAuthButtonGroup className={styles.botones} disabled={authState.type === "loading"} />
       <a href="/" className={styles.pagina}>Volver a la página</a>
     </Centro>

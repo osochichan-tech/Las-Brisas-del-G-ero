@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { enPartes, pesos, type LineaComanda } from "../helpers/comanda";
-import type { Comanda as Datos } from "../helpers/tablero";
+import { donde, type Comanda as Datos, type Parte } from "../helpers/tablero";
 import { pinturaDe } from "../helpers/pinturas";
 import { Papel } from "./Papel";
 import { Pintura } from "./Pintura";
@@ -9,7 +9,7 @@ import styles from "./Comanda.module.css";
 
 const SELLOS = {
   nuevo: { tono: "pendiente", children: "Por confirmar" },
-  preparando: { tono: "azul", children: "En la cocina" },
+  preparando: { tono: "azul", children: "En preparación" },
   listo: { tono: "lleno", children: "Lista" },
   entregado: { tono: "gastado", children: "Entregada" },
   cancelado: { tono: "gastado", children: "Cancelada" },
@@ -17,10 +17,10 @@ const SELLOS = {
 
 type Props = {
   titulo: string; // "Mesa 4", o el nombre de quien pidió
-  comanda: Pick<Datos, "id" | "estado" | "lineas" | "total">;
+  comanda: Pick<Datos, "id" | "estado" | "lineas" | "total"> & { partes?: Parte[] }; // los de la página no se reparten
   hora: ReactNode;
-  precios?: boolean; // en la cocina no hacen falta
-  pinturas?: boolean; // en la cocina sí: de lejos se distingue un pulpo de un camarón
+  precios?: boolean; // a quien prepara no le hacen falta
+  pinturas?: boolean; // pero esto sí: de lejos se distingue un pulpo de un camarón
   sello?: boolean;
   cantidades?: number[] | null; // al corregir: las que lleva cada renglón
   alCambiar?: (renglon: number, cantidad: number) => void;
@@ -30,7 +30,7 @@ type Props = {
 
 /** La hoja del block: folio en rojo, rayas azules y su margen. */
 export function Comanda({ titulo, comanda, hora, precios, pinturas, sello, cantidades, alCambiar, className = "", children }: Props) {
-  const { id, estado, lineas, total } = comanda;
+  const { id, lineas, total } = comanda;
   return (
     <Papel className={`${styles.comanda} ${className}`} aria-label={`${titulo}, comanda ${id}`}>
       <header className={styles.cabeza}>
@@ -62,9 +62,22 @@ export function Comanda({ titulo, comanda, hora, precios, pinturas, sello, canti
       )}
       <div className={styles.pie}>
         {children}
-        {sello && <Sello {...SELLOS[estado]} />}
+        {sello && <Sellos {...comanda} />}
       </div>
     </Papel>
+  );
+}
+
+/** En qué va. Si la barra ya terminó y la cocina no, lleva dos sellos; lo que ya se entregó no se menciona. */
+function Sellos({ estado, partes = [] }: Props["comanda"]) {
+  const lista = donde(partes, "listo");
+  const falta = donde(partes, "preparando");
+  if (estado === "cancelado" || !(lista || falta)) return <Sello {...SELLOS[estado]} />;
+  return (
+    <>
+      {lista && <Sello tono="lleno">Lista en {lista}</Sello>}
+      {falta && <Sello tono="azul">En {falta}</Sello>}
+    </>
   );
 }
 

@@ -9,7 +9,7 @@ import { useRealtimeConnectionStatus } from "./FlootRealtimeProvider";
 import { Logo } from "./Logo";
 import styles from "./BarraRestaurante.module.css";
 
-const PANTALLAS = { "/mesas": "Mesas", "/cocina": "Cocina", "/mesas/qr": "Códigos QR", "/admin": "Panel del dueño" };
+const PANTALLAS = { "/mesas": "Mesas", "/cocina": "Cocina", "/barra": "Barra", "/mesas/qr": "Códigos QR", "/admin": "Panel del dueño" };
 
 type Props = {
   pantalla: keyof typeof PANTALLAS;

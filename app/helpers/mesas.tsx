@@ -2,12 +2,13 @@
 // mesas — Las mesas y sus comandas en la base de datos. Solo servidor.
 // =============================================================================
 import { publishQuery } from "@floot/realtime";
-import { sql } from "kysely";
+import { sql, type Kysely } from "kysely";
 import { customAlphabet } from "nanoid";
 import type { z } from "zod";
 import { db } from "./db";
-import { paraElTelefono, totalDe, type LineaComanda, type mesaSchema, type Sucursal } from "./comanda";
-import { corregir, horasDe, type Accion, type Llamada, type Tablero } from "./tablero";
+import { paraElTelefono, type LineaComanda, type mesaSchema, type Sucursal } from "./comanda";
+import type { DB } from "./schema";
+import { cambiar, type Accion, type Comanda, type Llamada, type Parte, type Tablero } from "./tablero";
 
 /** Cuándo empezó hoy en Pachuca. Lo de ayer que nadie marcó como cobrado ya no estorba. */
 export const HOY = sql<Date>`date_trunc('day', now() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City'`;
@@ -29,18 +30,35 @@ export async function comandaConFolio(folio: string) {
   return fila && { pedido: fila.id, hora: fila.createdAt, total: fila.total, lineas: paraElTelefono(fila.items as LineaComanda[]) };
 }
 
+/** Lo que hay por cobrar en una sucursal, listo para ponerle más condiciones. */
+const comandasDe = (conexion: Kysely<DB>, sucursal: Sucursal) =>
+  conexion
+    .selectFrom("orders")
+    .innerJoin("mesas", "mesas.id", "orders.mesaId")
+    .select(["orders.id", "mesas.numero", "orders.status", "orders.partes", "orders.items", "orders.total", "orders.createdAt", "orders.confirmedAt"])
+    .where("mesas.sucursal", "=", sucursal)
+    .where("orders.paidAt", "is", null);
+
+type Fila = Awaited<ReturnType<ReturnType<typeof comandasDe>["execute"]>>[number];
+
+const aComanda = (fila: Fila): Comanda => ({
+  id: fila.id,
+  mesa: fila.numero,
+  estado: fila.status,
+  partes: fila.partes as Parte[],
+  lineas: fila.items as LineaComanda[],
+  total: fila.total,
+  pedida: fila.createdAt.toISOString(),
+  confirmada: fila.confirmedAt?.toISOString() ?? null,
+});
+
 export async function leerTablero(sucursal: Sucursal): Promise<Tablero> {
   // La hora se toma ANTES de leer: así el tablero con la hora más nueva siempre es el más completo
   const { rows } = await sql<{ leido: Date }>`SELECT clock_timestamp() AS leido`.execute(db);
 
   const [mesas, comandas, llamadas] = await Promise.all([
     db.selectFrom("mesas").select(["numero", "codigo"]).where("sucursal", "=", sucursal).where("activa", "=", true).orderBy("numero").execute(),
-    db
-      .selectFrom("orders")
-      .innerJoin("mesas", "mesas.id", "orders.mesaId")
-      .select(["orders.id", "mesas.numero", "orders.status", "orders.items", "orders.total", "orders.createdAt", "orders.confirmedAt", "orders.readyAt"])
-      .where("mesas.sucursal", "=", sucursal)
-      .where("orders.paidAt", "is", null)
+    comandasDe(db, sucursal)
       .where("orders.status", "!=", "cancelado")
       .where("orders.createdAt", ">=", HOY)
       .orderBy("orders.createdAt")
@@ -59,16 +77,7 @@ export async function leerTablero(sucursal: Sucursal): Promise<Tablero> {
   return {
     leido: rows[0].leido.toISOString(),
     mesas,
-    comandas: comandas.map((c) => ({
-      id: c.id,
-      mesa: c.numero,
-      estado: c.status,
-      lineas: c.items as LineaComanda[],
-      total: c.total,
-      pedida: c.createdAt.toISOString(),
-      confirmada: c.confirmedAt?.toISOString() ?? null,
-      lista: c.readyAt?.toISOString() ?? null,
-    })),
+    comandas: comandas.map(aComanda),
     llamadas: llamadas.map((l) => ({ id: l.id, mesa: l.numero, motivo: l.motivo as Llamada["motivo"], desde: l.createdAt.toISOString() })),
   };
 }
@@ -78,41 +87,6 @@ export async function guardarAccion(sucursal: Sucursal, accion: Accion) {
   const mesasDeAqui = db.selectFrom("mesas").select("id").where("sucursal", "=", sucursal);
 
   switch (accion.tipo) {
-    // En estos dos primero se lee la comanda y luego se cambia. forUpdate() la aparta
-    // mientras tanto: si dos personas tocan a la vez, pasa una y luego la otra.
-    case "estado":
-      return db.transaction().execute(async (trx) => {
-        const antes = await trx
-          .selectFrom("orders")
-          .select(["confirmedAt", "readyAt"])
-          .where("id", "=", accion.id)
-          .where("status", "=", accion.de)
-          .where("mesaId", "in", mesasDeAqui)
-          .forUpdate()
-          .executeTakeFirst();
-        if (!antes) return; // ya la movió otra persona
-        const { confirmada, lista } = horasDe(accion.estado, { confirmada: antes.confirmedAt, lista: antes.readyAt }, new Date());
-        await trx
-          .updateTable("orders")
-          .set({ status: accion.estado, confirmedAt: confirmada, readyAt: lista })
-          .where("id", "=", accion.id)
-          .execute();
-      });
-
-    case "corregir":
-      return db.transaction().execute(async (trx) => {
-        const antes = await trx
-          .selectFrom("orders")
-          .select("items")
-          .where("id", "=", accion.id)
-          .where("paidAt", "is", null)
-          .where("mesaId", "in", mesasDeAqui)
-          .forUpdate()
-          .executeTakeFirst();
-        const lineas = antes && corregir(antes.items as LineaComanda[], accion.cantidades);
-        if (lineas) await trx.updateTable("orders").set({ items: lineas, total: totalDe(lineas) }).where("id", "=", accion.id).execute();
-      });
-
     case "atender":
       await db.updateTable("llamadas").set({ atendidaAt: new Date() }).where("id", "=", accion.id).where("mesaId", "in", mesasDeAqui).execute();
       return;
@@ -133,7 +107,22 @@ export async function guardarAccion(sucursal: Sucursal, accion: Accion) {
         .where("atendidaAt", "is", null)
         .where("mesaId", "in", cobradas.map((c) => c.mesaId!))
         .execute();
+      return;
     }
+
+    // Lo demás le pasa a una comanda: se lee, se cambia con la misma función que usa la pantalla y se guarda.
+    // forUpdate() la aparta mientras tanto: si la cocina y la barra terminan a la vez, pasa una y luego la otra.
+    default:
+      return db.transaction().execute(async (trx) => {
+        const fila = await comandasDe(trx, sucursal).where("orders.id", "=", accion.id).forUpdate("orders").executeTakeFirst();
+        if (!fila) return;
+        const { estado, partes, lineas, total, confirmada } = cambiar(aComanda(fila), accion, new Date().toISOString());
+        await trx
+          .updateTable("orders")
+          .set({ status: estado, partes, items: lineas, total, confirmedAt: confirmada && new Date(confirmada) })
+          .where("id", "=", accion.id)
+          .execute();
+      });
   }
 }
 

@@ -1,5 +1,6 @@
 // =============================================================================
-// tablero — Lo que ven el mesero y la cocina, y qué pasa al tocar cada botón.
+// tablero — Lo que ven el mesero, la cocina y la barra, y qué pasa al tocar
+// cada botón.
 //
 // Son funciones puras: reciben un tablero y regresan otro, sin tocar la base ni
 // la pantalla. El navegador las usa para responder al instante, sin esperar al
@@ -7,19 +8,25 @@
 // =============================================================================
 import { z } from "zod";
 import { totalDe, type LineaComanda } from "./comanda";
-import { OrderStatusArrayValues, type OrderStatus } from "./schema";
+import { ESTACIONES, estacionesDe, lasDe, type Estacion } from "./estaciones";
+import type { OrderStatus } from "./schema";
+
+const AVANCE = ["preparando", "listo", "entregado"] as const satisfies OrderStatus[];
+
+/** Lo que le toca a la cocina, o a la barra. Cada una termina a su tiempo y el mesero la lleva aparte. */
+export type Parte = { estacion: Estacion; estado: (typeof AVANCE)[number]; lista: string | null };
 
 // Las horas van como texto ISO ("2026-12-23T19:00:00.000Z"): viajan igual por la
 // API que por los avisos en vivo, y en orden alfabético quedan en orden de hora.
 export type Comanda = {
   id: number;
   mesa: number;
-  estado: OrderStatus;
+  estado: OrderStatus; // no se escribe a mano: sale de sus partes (ver estadoDe)
+  partes: Parte[]; // vacío hasta que el mesero la confirma
   lineas: LineaComanda[];
   total: number;
   pedida: string;
   confirmada: string | null;
-  lista: string | null;
 };
 export type Llamada = { id: number; mesa: number; motivo: "mesero" | "cuenta"; desde: string };
 
@@ -37,36 +44,25 @@ export const elMasNuevo = (antes: Tablero | undefined, ahora: Tablero): Tablero 
 // ---------- Lo que se puede hacer ----------
 
 const id = z.number().int();
-const estado = z.enum(OrderStatusArrayValues);
+const paso = z.enum(AVANCE);
 
+// En confirmar, cancelar y cobrar, false es "Deshacer"
 export const accionSchema = z.discriminatedUnion("tipo", [
-  // "de" es el estado que veía quien tocó: si otra persona ya la movió, no se repite
-  z.object({ tipo: z.literal("estado"), id, estado, de: estado }),
+  z.object({ tipo: z.literal("confirmar"), id, confirmada: z.boolean() }),
+  // "de" es el paso que veía quien tocó: si otra persona ya la movió, no se repite
+  z.object({ tipo: z.literal("parte"), id, estacion: z.enum(ESTACIONES), estado: paso, de: paso }),
   z.object({ tipo: z.literal("corregir"), id, cantidades: z.array(z.number().int().min(0).max(50)).min(1).max(40) }),
+  z.object({ tipo: z.literal("cancelar"), id, cancelada: z.boolean() }),
   z.object({ tipo: z.literal("atender"), id }),
-  // cobrada: false es "Deshacer"
   z.object({ tipo: z.literal("cobrar"), ids: z.array(id).min(1).max(100), cobrada: z.boolean() }),
 ]);
 export type Accion = z.infer<typeof accionSchema>;
+type AccionDeComanda = Exclude<Accion, { tipo: "atender" | "cobrar" }>;
 
 /** El tablero como queda después de la acción. */
 export function aplicar(tablero: Tablero, accion: Accion, ahora: string): Tablero {
   const { comandas, llamadas } = tablero;
   switch (accion.tipo) {
-    case "estado": {
-      const movidas = comandas.map((c) =>
-        c.id === accion.id && c.estado === accion.de ? { ...c, estado: accion.estado, ...horasDe(accion.estado, c, ahora) } : c,
-      );
-      return { ...tablero, comandas: movidas.filter((c) => c.estado !== "cancelado") };
-    }
-    case "corregir":
-      return {
-        ...tablero,
-        comandas: comandas.map((c) => {
-          const lineas = c.id === accion.id && corregir(c.lineas, accion.cantidades);
-          return lineas ? { ...c, lineas, total: totalDe(lineas) } : c;
-        }),
-      };
     case "atender":
       return { ...tablero, llamadas: llamadas.filter((l) => l.id !== accion.id) };
     case "cobrar": {
@@ -79,23 +75,52 @@ export function aplicar(tablero: Tablero, accion: Accion, ahora: string): Tabler
         llamadas: llamadas.filter((l) => !(l.motivo === "cuenta" && pagaron(l.mesa))),
       };
     }
+    default: {
+      const cambiadas = comandas.map((c) => (c.id === accion.id ? cambiar(c, accion, ahora) : c));
+      return { ...tablero, comandas: cambiadas.filter((c) => c.estado !== "cancelado") };
+    }
   }
 }
 
-/** Las horas de cada paso. Deshacer borra la hora del paso que se deshizo, no las de antes.
- *  (T: en la pantalla las horas son texto y en la base de datos son Date) */
-export function horasDe<T>(estado: OrderStatus, { confirmada, lista }: { confirmada: T | null; lista: T | null }, ahora: T) {
-  switch (estado) {
-    case "nuevo":
-      return { confirmada: null, lista: null };
-    case "preparando":
-      return { confirmada: confirmada ?? ahora, lista: null };
-    case "listo":
-      return { confirmada: confirmada ?? ahora, lista: lista ?? ahora };
-    default:
-      return { confirmada, lista };
+/** Una comanda después de la acción. Si ya no viene al caso (otra persona se adelantó), regresa la misma. */
+export function cambiar(comanda: Comanda, accion: AccionDeComanda, ahora: string): Comanda {
+  const { estado, partes } = comanda;
+  const con = (partes: Parte[], cambios?: Partial<Comanda>): Comanda => ({ ...comanda, ...cambios, partes, estado: estadoDe(partes) });
+
+  if (accion.tipo === "cancelar") {
+    if (accion.cancelada === (estado === "cancelado")) return comanda;
+    return accion.cancelada ? { ...comanda, estado: "cancelado" } : con(partes);
+  }
+  if (estado === "cancelado") return comanda;
+
+  switch (accion.tipo) {
+    case "confirmar":
+      if (accion.confirmada && estado === "nuevo") {
+        return con(lasDe(comanda.lineas).map((estacion) => ({ estacion, estado: "preparando", lista: null })), { confirmada: ahora });
+      }
+      // Se deshace mientras nadie haya terminado lo suyo
+      if (!accion.confirmada && partes.every((p) => p.estado === "preparando")) return con([], { confirmada: null });
+      return comanda;
+
+    case "parte": {
+      const suya = partes.find((p) => p.estacion === accion.estacion && p.estado === accion.de);
+      if (!suya) return comanda;
+      const lista = accion.estado === "preparando" ? null : (suya.lista ?? ahora);
+      return con(partes.map((p) => (p === suya ? { ...p, estado: accion.estado, lista } : p)));
+    }
+
+    case "corregir": {
+      const lineas = corregir(comanda.lineas, accion.cantidades);
+      if (!lineas) return comanda;
+      // Si ya no queda nada de la barra, tampoco hay que esperarla
+      const siguen = lasDe(lineas);
+      return con(partes.filter((p) => siguen.includes(p.estacion)), { lineas, total: totalDe(lineas) });
+    }
   }
 }
+
+/** Una comanda va tan avanzada como su parte más atrasada. Sin partes, falta que el mesero la confirme. */
+const estadoDe = (partes: Parte[]): OrderStatus => AVANCE.find((paso) => partes.some((p) => p.estado === paso)) ?? "nuevo";
 
 /** Los renglones con otras cantidades (con 0 se quita), o null si no queda ninguno. */
 export function corregir(lineas: LineaComanda[], cantidades: number[]): LineaComanda[] | null {
@@ -106,21 +131,28 @@ export function corregir(lineas: LineaComanda[], cantidades: number[]): LineaCom
 
 // ---------- Cómo se acomoda ----------
 
-export type Pendiente = { tipo: "llamada"; de: Llamada } | { tipo: "lista" | "nueva"; de: Comanda };
-
-/** Lo que el mesero tiene que hacer: quien llama, lo que se enfría y lo nuevo, de lo más viejo a lo más reciente. */
-export function porAtender({ llamadas, comandas }: Tablero): Pendiente[] {
-  const en = (estado: OrderStatus) => comandas.filter((c) => c.estado === estado);
-  return [
-    ...porHora(llamadas, (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de })),
-    ...porHora(en("listo"), (c) => c.lista ?? c.pedida).map((de) => ({ tipo: "lista" as const, de })),
-    ...porHora(en("nuevo"), (c) => c.pedida).map((de) => ({ tipo: "nueva" as const, de })),
-  ];
+/** Lo que va en ese paso, de lo más viejo a lo más nuevo. Cada comanda, con nada más los renglones de esa parte. */
+export function partesEn(comandas: Comanda[], estado: Parte["estado"]): { parte: Parte; de: Comanda }[] {
+  const todas = comandas.flatMap((c) =>
+    c.partes
+      .filter((p) => p.estado === estado)
+      .map((parte) => ({ parte, de: { ...c, lineas: c.lineas.filter((l) => estacionesDe(l.name).includes(parte.estacion)) } })),
+  );
+  return porHora(todas, ({ parte, de }) => parte.lista ?? de.confirmada ?? de.pedida);
 }
 
-/** Lo que la cocina tiene enfrente, en el orden en que se confirmó. */
-export const enCocina = ({ comandas }: Tablero) =>
-  porHora(comandas.filter((c) => c.estado === "preparando"), (c) => c.confirmada ?? c.pedida);
+/** Lo que la cocina, o la barra, tienen enfrente. */
+export const porPreparar = ({ comandas }: Tablero, estacion: Estacion): Comanda[] =>
+  partesEn(comandas, "preparando").filter(({ parte }) => parte.estacion === estacion).map(({ de }) => de);
+
+export type Pendiente = { tipo: "llamada"; de: Llamada } | { tipo: "lista"; de: Comanda; parte: Parte } | { tipo: "nueva"; de: Comanda };
+
+/** Lo que el mesero tiene que hacer: quien llama, lo que se enfría y lo nuevo, de lo más viejo a lo más reciente. */
+export const porAtender = ({ llamadas, comandas }: Tablero): Pendiente[] => [
+  ...porHora(llamadas, (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de })),
+  ...partesEn(comandas, "listo").map((lista) => ({ tipo: "lista" as const, ...lista })),
+  ...porHora(comandas.filter((c) => c.estado === "nuevo"), (c) => c.pedida).map((de) => ({ tipo: "nueva" as const, de })),
+];
 
 const porHora = <T,>(lista: T[], hora: (de: T) => string): T[] =>
   [...lista].sort((a, b) => hora(a).localeCompare(hora(b)));
@@ -144,16 +176,20 @@ export function resumirMesas({ mesas, comandas, llamadas }: Tablero): Mesa[] {
     });
 }
 
-// Lo más urgente de la mesa, en dos palabras
+// Lo más urgente de la mesa, en pocas palabras
 function avisoDe(comandas: Comanda[], llamadas: Llamada[]): string | null {
-  const hay = (estado: OrderStatus) => comandas.some((c) => c.estado === estado);
+  const partes = comandas.flatMap((c) => c.partes);
   if (llamadas.some((l) => l.motivo === "cuenta")) return "pide la cuenta";
   if (llamadas.length) return "te llama";
-  if (hay("listo")) return "listo para llevar";
-  if (hay("nuevo")) return "por confirmar";
-  if (hay("preparando")) return "en la cocina";
+  if (donde(partes, "listo")) return `listo en ${donde(partes, "listo")}`;
+  if (comandas.some((c) => c.estado === "nuevo")) return "por confirmar";
+  if (donde(partes, "preparando")) return `en ${donde(partes, "preparando")}`;
   return null;
 }
+
+/** "cocina", "barra", "cocina y barra", o "" si ninguna va en ese paso. */
+export const donde = (partes: Parte[], estado: Parte["estado"]) =>
+  ESTACIONES.filter((e) => partes.some((p) => p.estacion === e && p.estado === estado)).join(" y ");
 
 // ---------- El tiempo ----------
 

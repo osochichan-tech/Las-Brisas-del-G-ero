@@ -13,11 +13,18 @@ import type { schema as tableroSchema } from "../endpoints/admin/tablero_POST.sc
 import type { schema as cambioSchema } from "../endpoints/admin/update_POST.schema";
 import type { z } from "zod";
 import { totalDe, type LineaComanda, type Sucursal } from "./comanda";
+import { ESTACIONES, type Estacion } from "./estaciones";
 import { channels } from "./realtimeChannels";
-import { aplicar, horasDe, type Accion, type Comanda, type Llamada, type Tablero } from "./tablero";
+import { aplicar, cambiar, type Accion, type Comanda, type Llamada, type Tablero } from "./tablero";
 import type { User } from "./User";
 
 type EnVivo = { publish: (canal: string, datos: unknown) => void };
+/** Lo que Floot le pasa a cada respuesta de muestra. No es un Request: la dirección viene sin dominio y el cuerpo ya es texto. */
+type Peticion = { url: string; method: string; body?: string };
+type Contexto = { realtime: EnVivo };
+
+const parametro = ({ url }: Peticion, nombre: string) => new URLSearchParams(url.split("?")[1]).get(nombre);
+const cuerpo = <T extends z.ZodType>({ body }: Peticion) => superjson.parse<z.infer<T>>(body ?? "");
 
 const hace = (minutos: number) => new Date(Date.now() - minutos * 60_000);
 
@@ -39,26 +46,31 @@ const CARTA = {
 
 const pide = (platillo: keyof typeof CARTA, qty = 1, note = ""): LineaComanda => ({ ...CARTA[platillo], qty, note });
 
-/** pedida: hace cuántos minutos la mandó la mesa. paso: hace cuántos la movieron por última vez. */
-export const comanda = (id: number, mesa: number, estado: Comanda["estado"], pedida: number, paso: number, ...lineas: LineaComanda[]): Comanda => ({
-  id,
-  mesa,
-  estado,
-  lineas,
-  total: totalDe(lineas),
-  pedida: hace(pedida).toISOString(),
-  ...horasDe(estado, { confirmada: null, lista: null }, hace(paso).toISOString()),
-});
+/** Hace cuántos minutos pasó cada cosa. Lo que no se dice, todavía no pasa. */
+type Horas = { pedida: number; confirmada?: number; entregada?: boolean } & Partial<Record<Estacion, number>>; // cocina, barra: cuándo terminó
+
+/** Una comanda que pasa por los mismos botones que las de verdad. */
+export function comanda(id: number, mesa: number, { pedida, confirmada, entregada, ...listas }: Horas, ...lineas: LineaComanda[]): Comanda {
+  let c: Comanda = { id, mesa, estado: "nuevo", partes: [], lineas, total: totalDe(lineas), pedida: hace(pedida).toISOString(), confirmada: null };
+  if (confirmada !== undefined) c = cambiar(c, { tipo: "confirmar", id, confirmada: true }, hace(confirmada).toISOString());
+  for (const estacion of ESTACIONES) {
+    const lista = listas[estacion];
+    if (lista !== undefined) c = cambiar(c, { tipo: "parte", id, estacion, estado: "listo", de: "preparando" }, hace(lista).toISOString());
+    if (entregada) c = cambiar(c, { tipo: "parte", id, estacion, estado: "entregado", de: "listo" }, "");
+  }
+  return c;
+}
 
 export const SABADO: { comandas: Comanda[]; llamadas: Llamada[] } = {
   comandas: [
-    comanda(101, 1, "entregado", 62, 45, pide("torre"), pide("cerveza", 4)),
-    comanda(102, 2, "entregado", 48, 30, pide("cazuela"), pide("mojarra"), pide("horchata")),
-    comanda(103, 3, "preparando", 31, 29, pide("mixto"), pide("mojarra", 2, "Una sin arroz"), pide("pescaditos")),
-    comanda(104, 5, "preparando", 20, 18, pide("aguachile", 1, "Bien picoso"), pide("cerveza", 2)),
-    comanda(105, 1, "preparando", 9, 7, pide("coctel", 2), pide("horchata")),
-    comanda(106, 7, "listo", 24, 2, pide("empanada", 3), pide("tostada", 2)),
-    comanda(107, 4, "nuevo", 2, 2, pide("coctel", 2), pide("torre", 1, "Con la salsa aparte"), pide("cerveza", 3)),
+    comanda(101, 1, { pedida: 62, confirmada: 60, barra: 45, entregada: true }, pide("torre"), pide("cerveza", 4)),
+    comanda(102, 2, { pedida: 48, confirmada: 46, cocina: 30, barra: 40, entregada: true }, pide("cazuela"), pide("mojarra"), pide("horchata")),
+    comanda(103, 3, { pedida: 31, confirmada: 29 }, pide("mixto"), pide("mojarra", 2, "Una sin arroz"), pide("pescaditos")),
+    comanda(104, 5, { pedida: 20, confirmada: 18 }, pide("aguachile", 1, "Bien picoso"), pide("torre")),
+    comanda(105, 1, { pedida: 9, confirmada: 7, barra: 1 }, pide("coctel", 2), pide("horchata"), pide("mojarra")),
+    comanda(106, 7, { pedida: 24, confirmada: 22, cocina: 2 }, pide("empanada", 3), pide("tostada", 2)),
+    comanda(107, 3, { pedida: 5, confirmada: 4 }, pide("coctel", 1, "Sin cebolla"), pide("cerveza", 2)),
+    comanda(108, 4, { pedida: 2 }, pide("coctel", 2), pide("torre", 1, "Con la salsa aparte"), pide("mixto")),
   ],
   llamadas: [{ id: 1, mesa: 2, motivo: "cuenta", desde: hace(1).toISOString() }],
 };
@@ -76,7 +88,7 @@ const PEDIDOS = [
 type Opciones = Partial<Pick<Tablero, "comandas" | "llamadas">> & {
   mesas?: number;
   abierto?: boolean; // si llega más gente mientras lo pruebas
-  confirmaSola?: boolean; // para probar la cocina sin que nadie haga de mesero
+  confirmaSola?: boolean; // para probar la cocina y la barra sin que nadie haga de mesero
   apartada?: number; // una mesa donde no se sienta nadie más
   rol?: User["role"];
 };
@@ -102,12 +114,12 @@ export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = 
   }
 
   function hacer(sucursal: Sucursal, accion: Accion) {
-    const regresan = accion.tipo === "cobrar" && !accion.cobrada ? accion.ids : accion.tipo === "estado" && accion.de === "cancelado" ? [accion.id] : [];
+    const regresan = accion.tipo === "cobrar" && !accion.cobrada ? accion.ids : accion.tipo === "cancelar" && !accion.cancelada ? [accion.id] : [];
     const antes = { ...tableros[sucursal], comandas: [...tableros[sucursal].comandas, ...regresan.flatMap((id) => fuera.get(id) ?? [])] };
     const despues = aplicar(antes, accion, new Date().toISOString());
 
     for (const c of antes.comandas) {
-      if (!despues.comandas.some(({ id }) => id === c.id)) fuera.set(c.id, accion.tipo === "estado" ? { ...c, estado: accion.estado } : c);
+      if (!despues.comandas.some(({ id }) => id === c.id)) fuera.set(c.id, accion.tipo === "cancelar" ? { ...c, estado: "cancelado" } : c);
     }
     tableros[sucursal] = despues;
   }
@@ -127,37 +139,35 @@ export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = 
     const esperando = (c: Comanda) => c.estado !== "entregado";
     const libre = otras.find((m) => !comandas.some((c) => c.mesa === m.numero)) ?? otras.find((m) => !comandas.some((c) => c.mesa === m.numero && esperando(c)));
     if (!libre) return; // todas están esperando algo
-    const nueva = comanda(folio, libre.numero, confirmaSola ? "preparando" : "nuevo", 0, 0, ...PEDIDOS[folio % PEDIDOS.length]);
+    const nueva = comanda(folio, libre.numero, { pedida: 0, confirmada: confirmaSola ? 0 : undefined }, ...PEDIDOS[folio % PEDIDOS.length]);
     tableros.cubitos = { ...tableros.cubitos, comandas: [...comandas, nueva] };
   }
-
-  const cuerpo = async <T extends z.ZodType>(peticion: Request) => superjson.parse<z.infer<T>>(await peticion.text());
 
   const pantalla = {
     storage: { "brisas-sucursal": "cubitos" },
     backend: {
       "auth/session_GET": { user: { id: 1, email: "muestra@ejemplo.com", displayName: "Muestra", avatarUrl: null, role: rol } satisfies User },
       "auth/logout_POST": { success: true, message: "" },
-      "admin/tablero_GET": (peticion: Request) => leer(new URL(peticion.url).searchParams.get("sucursal") as Sucursal),
-      "admin/tablero_POST": async (peticion: Request, enVivo: EnVivo) => {
-        const { sucursal, accion } = await cuerpo<typeof tableroSchema>(peticion);
+      "admin/tablero_GET": (peticion: Peticion) => leer(parametro(peticion, "sucursal") as Sucursal),
+      "admin/tablero_POST": (peticion: Peticion, { realtime }: Contexto) => {
+        const { sucursal, accion } = cuerpo<typeof tableroSchema>(peticion);
         hacer(sucursal, accion);
-        return publicar(enVivo, sucursal);
+        return publicar(realtime, sucursal);
       },
-      "admin/codigos_POST": async (peticion: Request, enVivo: EnVivo) => {
-        const pedido = await cuerpo<typeof codigosSchema>(peticion);
+      "admin/codigos_POST": (peticion: Peticion, { realtime }: Contexto) => {
+        const pedido = cuerpo<typeof codigosSchema>(peticion);
         const { mesas } = tableros[pedido.sucursal];
         const quedan =
           "cuantas" in pedido
             ? numeradas(pedido.cuantas).map((m) => mesas.find((ya) => ya.numero === m.numero) ?? m)
             : mesas.map((m) => (m.numero === pedido.numero ? { ...m, codigo: codigo() } : m));
         tableros[pedido.sucursal] = { ...tableros[pedido.sucursal], mesas: quedan };
-        return publicar(enVivo, pedido.sucursal);
+        return publicar(realtime, pedido.sucursal);
       },
-      "admin/data_GET": (peticion: Request) => panel.leer(new URL(peticion.url).searchParams.get("kind") as DatosDelPanel["kind"]),
+      "admin/data_GET": (peticion: Peticion) => panel.leer(parametro(peticion, "kind") as DatosDelPanel["kind"]),
       "admin/menu_GET": () => ({ categories: panel.carta }),
-      "admin/update_POST": async (peticion: Request) => {
-        panel.guardar(await cuerpo<typeof cambioSchema>(peticion));
+      "admin/update_POST": (peticion: Peticion) => {
+        panel.guardar(cuerpo<typeof cambioSchema>(peticion));
         return { ok: true };
       },
     },

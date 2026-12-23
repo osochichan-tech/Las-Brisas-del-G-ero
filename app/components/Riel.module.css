@@ -1,5 +1,13 @@
 /* La pared de la cocina. overflow-x: clip corta el riel en la orilla de la pantalla sin crear una barra de desplazamiento */
-.cocina { min-height: calc(100dvh - 3.75rem); padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
+.pared { min-height: calc(100dvh - 3.75rem); padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
+
+/* La barra se ve de frente: arriba la pared, y de la cubierta para abajo, tablas. multiply las oscurece para que resalte el papel */
+.pared[data-estacion="barra"] {
+  padding-top: 0;
+  border-top: 1.5rem solid var(--color-pared);
+  background: #b98d63 url("/_cdn/static/tablas.webp") 0 0 / 23.75rem auto;
+  background-blend-mode: multiply;
+}
 
 .riel {
   position: relative;
@@ -26,6 +34,13 @@
 }
 .riel > li { position: relative; }
 
+/* En la barra cuelgan de la cubierta */
+.pared[data-estacion="barra"] .riel::before, .pared[data-estacion="barra"] .riel > li::before {
+  height: 1.875rem;
+  background: url("/_cdn/static/barra.webp") 0 0 / 18rem auto;
+  box-shadow: 0 5px 6px rgb(0 0 0 / 0.35);
+}
+
 /* El papel se detiene en el riel: de ahí gira. Colgados a mano, ninguno queda derecho */
 .papel { transform-origin: 50% 0; padding-top: 0.75rem; }
 .papel article { padding-top: 1.5rem; font-size: 1.375rem; } /* se lee de pie y a un metro */
@@ -33,7 +48,7 @@
 .riel > li:nth-child(3n + 2) article { rotate: 0.4deg; }
 .riel > li:nth-child(4n) article { rotate: 0.7deg; }
 
-/* Cuánto lleva: una franja de orilla a orilla, para verla desde la estufa */
+/* Cuánto lleva: una franja de orilla a orilla, para verla de lejos */
 .espera { display: block; --orilla: calc(1em / 0.9375 / 1.25); margin: 0.25rem calc(-1 * var(--orilla)) -0.32em; padding: 0.25rem var(--orilla); font-size: 1.25em; line-height: 1.3; color: var(--color-tinta); }
 .espera[data-nivel="apurarse"] { background: var(--color-dorado); }
 .espera[data-nivel="tarde"] { background: var(--color-coral); color: #ffffff; }
@@ -42,7 +57,7 @@
 .vacio { display: grid; justify-items: start; gap: 1rem; max-width: 34ch; font-size: 1.5rem; }
 
 /* Sin comandas se ve el local. Espera a que termine de irse la última, para no encimarse con ella */
-.cocina[data-vacia="true"] { display: grid; grid-template-rows: auto 1fr; padding-bottom: 0; }
+.pared[data-vacia="true"] { display: grid; grid-template-rows: auto 1fr; padding-bottom: 0; }
 .descanso { margin: 0 -1.25rem; animation: aparecer 200ms var(--ease-out) 150ms backwards; }
 .descanso .vacio { justify-self: center; text-align: center; }
 @keyframes aparecer { from { opacity: 0; } }

@@ -10,18 +10,24 @@ const tel = async (ruta, cuerpo) => { const r = await fetch(`${API}/mesa/${ruta}
 const CALMA = process.argv[2] === "calma";
 const l = (id, cantidad = 1, { tamano = null, opcion = null, nota = "" } = {}) => ({ id, cantidad, tamano, opcion, nota });
 const pide = async (mesa, minutos, ...lineas) => { const { pedido } = await tel("pedido", { sucursal: "cubitos", mesa, codigo: mesas[mesa], folio: crypto.randomUUID(), lineas }); await sql`update orders set created_at = now() - ${minutos + " minutes"}::interval where id = ${pedido}`; return pedido; };
-const mover = async (id, de, estado, hace) => { await admin("tablero", { sucursal: "cubitos", accion: { tipo: "estado", id, de, estado } }); if (estado === "preparando") await sql`update orders set confirmed_at = now() - ${hace + " minutes"}::interval where id = ${id}`; if (estado === "listo") await sql`update orders set ready_at = now() - ${hace + " minutes"}::interval where id = ${id}`; };
+const toca = (accion) => admin("tablero", { sucursal: "cubitos", accion });
+const confirma = async (id, hace) => { await toca({ tipo: "confirmar", id, confirmada: true }); await sql`update orders set confirmed_at = now() - ${hace + " minutes"}::interval where id = ${id}`; };
+const termina = async (id, estacion, hace) => { await toca({ tipo: "parte", id, estacion, de: "preparando", estado: "listo" }); const lista = new Date(Date.now() - hace * 60000).toISOString(); await sql`update orders set partes = (select jsonb_agg(case when p->>'estacion' = ${estacion} then p || jsonb_build_object('lista', ${lista}::text) else p end) from jsonb_array_elements(partes) p) where id = ${id}`; };
+const entrega = (id, estacion) => toca({ tipo: "parte", id, estacion, de: "listo", estado: "entregado" });
 // servidas
-let id = await pide(1, 62, l(13), l(142, 4)); await mover(id, "nuevo", "preparando", 60); await mover(id, "preparando", "listo", 45); await mover(id, "listo", "entregado");
-id = await pide(2, 48, l(97), l(41), l(137, 1, { tamano: "Jarra" })); await mover(id, "nuevo", "preparando", 46); await mover(id, "preparando", "listo", 30); await mover(id, "listo", "entregado");
-// en la cocina
-id = await pide(3, CALMA ? 13 : 31, l(40), l(35, 2, { nota: "Uno sin arroz" }), l(116)); await mover(id, "nuevo", "preparando", CALMA ? 11 : 29);
-id = await pide(5, CALMA ? 9 : 20, l(18, 1, { nota: "Bien picoso" }), l(19), l(145, 2)); await mover(id, "nuevo", "preparando", CALMA ? 7 : 18);
-if (!CALMA) { id = await pide(1, 9, l(112), l(32, 2, { tamano: "Grande" }), l(132, 1, { tamano: "Jarra" })); await mover(id, "nuevo", "preparando", 7);
+let id = await pide(1, 62, l(13), l(142, 4)); await confirma(id, 60); await termina(id, "barra", 45); await entrega(id, "barra");
+id = await pide(2, 48, l(97), l(41), l(137, 1, { tamano: "Jarra" })); await confirma(id, 46); for (const [e, h] of [["barra", 40], ["cocina", 30]]) { await termina(id, e, h); await entrega(id, e); }
+// preparándose
+id = await pide(3, CALMA ? 13 : 31, l(40), l(35, 2, { nota: "Uno sin arroz" }), l(116)); await confirma(id, CALMA ? 11 : 29);
+id = await pide(5, CALMA ? 9 : 20, l(18, 1, { nota: "Bien picoso" }), l(19), l(13)); await confirma(id, CALMA ? 7 : 18);
+if (!CALMA) {
+// la barra ya terminó y la cocina no
+id = await pide(1, 9, l(112), l(32, 2, { tamano: "Grande" }), l(132, 1, { tamano: "Jarra" })); await confirma(id, 7); await termina(id, "barra", 1);
 // lista para llevar
-id = await pide(7, 24, l(1, 3), l(8, 2)); await mover(id, "nuevo", "preparando", 22); await mover(id, "preparando", "listo", 2);
+id = await pide(7, 24, l(1, 3), l(8, 2)); await confirma(id, 22); await termina(id, "cocina", 2);
+id = await pide(3, 5, l(30, 1, { tamano: "Mediano", nota: "Sin cebolla" }), l(142, 2)); await confirma(id, 4);
 // nueva
-await pide(4, 2, l(30, 2, { tamano: "Mediano" }), l(13, 1, { nota: "Con la salsa aparte" }), l(142, 3));
+await pide(4, 2, l(30, 2, { tamano: "Mediano" }), l(13, 1, { nota: "Con la salsa aparte" }), l(40));
 await tel("llamada", { sucursal: "cubitos", mesa: 2, codigo: mesas[2], motivo: "cuenta" });
 await tel("llamada", { sucursal: "cubitos", mesa: 1, codigo: mesas[1], motivo: "mesero" }); await sql`update llamadas set created_at = now() - interval '1 minute' where motivo='cuenta'`;
 }

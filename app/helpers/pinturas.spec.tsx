@@ -1,11 +1,13 @@
 import { loServido, pinturaDe } from "./pinturas";
 import { totalDe, type LineaComanda } from "./comanda";
-import type { Comanda } from "./tablero";
+import { lasDe } from "./estaciones";
+import type { Comanda, Parte } from "./tablero";
 
 const renglon = (name: string): LineaComanda => ({ itemId: 1, name, size: null, price: 100, qty: 1, note: "" });
-const comanda = (estado: Comanda["estado"], ...nombres: string[]): Comanda => {
+const comanda = (estado: Parte["estado"], ...nombres: string[]): Comanda => {
   const lineas = nombres.map(renglon);
-  return { id: 1, mesa: 4, estado, lineas, total: totalDe(lineas), pedida: "", confirmada: null, lista: null };
+  const partes = lasDe(lineas).map((estacion) => ({ estacion, estado, lista: null }));
+  return { id: 1, mesa: 4, estado, partes, lineas, total: totalDe(lineas), pedida: "", confirmada: null };
 };
 
 describe("pinturaDe", () => {
@@ -57,11 +59,16 @@ describe("pinturaDe", () => {
 describe("loServido", () => {
   it("solo cuenta lo que ya se entregó", () => {
     expect(loServido([comanda("preparando", "Pulpos · Al ajillo"), comanda("entregado", "Aguas · Horchata")])).toEqual(["horchata"]);
-    expect(loServido([comanda("nuevo", "Pulpos · Al ajillo")])).toEqual([]);
+  });
+
+  it("si la barra ya entregó y la cocina no, en la mesa solo está lo de la barra", () => {
+    const mitad = comanda("entregado", "Mojarras · Frita", "Cócteles · Camarón");
+    mitad.partes[0].estado = "preparando";
+    expect(loServido([mitad])).toEqual(["cocteles"]);
   });
 
   it("una pintura por tipo y no más de tres: en la mesa no cabe más", () => {
-    const todo = comanda("entregado", "Pulpos · Al ajillo", "Pulpos · Naturales", "Tacos · Camarón", "Cerveza · Cerveza", "Caldos · Combinado");
-    expect(loServido([todo])).toEqual(["pulpos", "tacos", "cerveza"]);
+    const todo = comanda("entregado", "Pulpos · Al ajillo", "Pulpos · Naturales", "Tacos · Camarón", "Caldos · Combinado", "Cerveza · Cerveza");
+    expect(loServido([todo])).toEqual(["pulpos", "tacos", "caldos"]);
   });
 });

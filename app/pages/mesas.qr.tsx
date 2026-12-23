@@ -42,6 +42,7 @@ function Codigos({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSuc
       <BarraRestaurante pantalla="/mesas/qr" sucursal={sucursal} cambiarSucursal={cambiarSucursal} />
 
       <main className={styles.pagina}>
+        {!tablero && !fallo && <p>Cargando las mesas…</p>}
         {fallo && (
           <div className={styles.controles}>
             <p>No se pudieron leer las mesas. Revisa el internet.</p>

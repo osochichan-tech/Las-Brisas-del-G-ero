@@ -9,9 +9,9 @@ await Promise.all([
   pagina("carta-celular", 390, 844, 2, WEB + "carta.html", async (p) => { await p.locator("[data-filtros], .filtros").first().getByRole("button", { name: /^Cócteles/ }).first().tap(); await p.waitForTimeout(900); }),
 ]);
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }); ctx.setDefaultTimeout(6000); await conectarTelefono(ctx);
-const [mesero, cocina] = await Promise.all([aparato(b, 1180, 820, "/mesas"), aparato(b, 1180, 820, "/cocina")]); await mesero.locator("li[data-tipo]").first().waitFor(); await mesero.locator("h1").tap(); await cocina.locator("h1").tap();
+const [mesero, cocina, barra] = await Promise.all(["/mesas", "/cocina", "/barra"].map((ruta) => aparato(b, 1180, 820, ruta))); await mesero.locator("li[data-tipo]").first().waitFor(); await mesero.locator("h1").tap(); await cocina.locator("h1").tap(); await barra.locator("h1").tap();
 const tel = await ctx.newPage(); await tel.goto(await qr(6)); await tel.waitForSelector("[data-carta][data-origen]");
 const agregar = (n) => tel.locator(".renglon").filter({ has: tel.getByText(n, { exact: true }) }).locator("[data-agregar-platillo]").first().tap();
 await agregar("Torre de mariscos"); await agregar("Empanada de camarón"); await agregar("Empanada de camarón"); await tel.locator("[data-barra-pedido]").tap(); await tel.waitForTimeout(500);
 const v = tel.locator("[data-dialogo-pedido]"); await v.locator("[data-nota]").first().fill("Sin pepino"); await v.getByRole("button", { name: "Enviar a mi mesero" }).tap(); await v.locator(".comanda [data-sello]").first().waitFor(); await tel.waitForTimeout(700); await tel.screenshot({ path: V + "mesa-celular.png" });
-await mesero.waitForTimeout(500); await mesero.screenshot({ path: V + "restaurante-mesas.png" }); await cocina.screenshot({ path: V + "restaurante-cocina.png" }); await b.close(); await (await import("./aparatos.mjs")).sql.end();
+await mesero.waitForTimeout(500); await mesero.screenshot({ path: V + "restaurante-mesas.png" }); await cocina.screenshot({ path: V + "restaurante-cocina.png" }); await barra.screenshot({ path: V + "restaurante-barra.png" }); await b.close(); await (await import("./aparatos.mjs")).sql.end();

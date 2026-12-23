@@ -18,7 +18,7 @@ await Promise.all(casos.map(async ([nombre, w, h]) => {
   await p.getByRole("button", { name: "Menú" }).tap(); await revisar(p, `/mesas con el menú en ${nombre}`); await p.keyboard.press("Escape");
   if (w < 768) { await p.locator("nav[aria-label='Qué ver'] button").nth(1).tap(); await revisar(p, `/mesas, plano en ${nombre}`); }
   await p.locator('button[data-aviso="por confirmar"]').first().tap(); await p.waitForTimeout(500); await revisar(p, `/mesas, hoja de una mesa en ${nombre}`);
-  await p.goto(`${LAB}/cocina`); await p.locator("ul li").first().waitFor(); await revisar(p, `/cocina en ${nombre}`); await p.screenshot({ path: `../vistas/f-cocina-${w}.png` });
+  for (const estacion of ["cocina", "barra"]) { await p.goto(`${LAB}/${estacion}`); await p.locator("ul li").first().waitFor(); await revisar(p, `/${estacion} en ${nombre}`); await p.screenshot({ path: `../vistas/f-${estacion}-${w}.png` }); }
   await p.goto(`${LAB}/admin`); for (const s of ["Pedidos", "Reservaciones", "Reseñas", "Carta", "Números"]) { await p.locator("nav[aria-label='Secciones del panel']").getByRole("button", { name: s }).tap(); await p.waitForTimeout(500); await revisar(p, `/admin ${s} en ${nombre}`); await p.screenshot({ path: `../vistas/f-admin-${s.slice(0, 3)}-${w}.png` }); }
   await p.goto(`${LAB}/mesas/qr`); await p.locator("svg").first().waitFor(); await revisar(p, `/mesas/qr en ${nombre}`); await p.screenshot({ path: `../vistas/f-qr-${w}.png` });
 }));
