@@ -185,7 +185,8 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
     y la página lo avisa. Para que la IA no "redibujara" la comida, la foto
     original se volvió a pegar encima, alineada con puntos SIFT de OpenCV
     (homografía), y el fondo se quitó por color, como pantalla verde.
-  - Las tostadas van sin nombre ni precio hasta confirmar cómo se llaman.
+  - Platillos: Torre de mariscos ($260, Entradas) y Tostadas de atún
+    rasurado ($215, Atún); los dos con "+ Agregar".
 - Corrientes de luz: tres líneas brillantes que se dibujan al bajar hacia
   "Lo más destacado" y luego las recorren chispas. Usan `pathLength="1"` en el
   SVG para dibujarse con `stroke-dashoffset` sin medir el largo de cada línea.

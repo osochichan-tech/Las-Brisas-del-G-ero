@@ -233,30 +233,24 @@
 }
 
 
-/* ---------- Enlace con flecha ("Ver en la carta →") ---------- */
+/* ---------- Enlace "Ver en la carta" ---------- */
 
-.enlace-flecha {
+.enlace-carta {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-1);
   align-self: flex-start;
-  min-height: 2.75rem;
+  min-height: 2.75rem;        /* área cómoda para el dedo (44px) */
   font-size: var(--texto-chico);
   font-weight: 600;
   color: var(--color-dorado);
-}
-
-.flecha {
-  display: inline-block;
-  transition: transform var(--duracion-tarjeta) var(--ease-out);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--duracion-hover) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .enlace-flecha:hover .flecha { transform: translateX(4px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .enlace-flecha:hover .flecha { transform: none; }
+  .enlace-carta:hover { text-decoration-color: currentColor; }
 }
 
 

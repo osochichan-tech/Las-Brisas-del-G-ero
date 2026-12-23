@@ -117,8 +117,10 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   revisar(await platos.evaluateAll((imgs) => imgs.every((i) => i.alt.trim().length > 10 && i.srcset && i.sizes)), "   cada plato tiene texto alternativo y varios tamaños (srcset)");
   revisar(/IA/.test(await seccion.locator(".servir__nota").textContent()), "   avisa que las manos se hicieron con IA");
   const opciones = seccion.locator("[data-elegir]");
-  revisar((await seccion.locator(".servir__nombre").allTextContents()).join("|") === "Torre de mariscos|Tostadas", "   lista: Torre de mariscos y Tostadas");
-  revisar(await seccion.locator(".precio").allTextContents().then((t) => t.join("|")) === "$260", "   solo la torre lleva precio: $260");
+  revisar((await seccion.locator(".servir__nombre").allTextContents()).join("|") === "Torre de mariscos|Tostadas de atún rasurado", "   lista: Torre de mariscos y Tostadas de atún rasurado");
+  revisar(await seccion.locator(".precio").allTextContents().then((t) => t.join("|")) === "$260|$215", "   precios como en la carta: $260 y $215");
+  const conFlecha = await p.evaluate(() => [...document.querySelectorAll("a, button")].filter((e) => e.textContent.includes("→")).length);
+  revisar(conFlecha === 0, `   ningún botón ni enlace lleva flechita (${conFlecha})`);
   const torrePlato = seccion.locator('.servir__plato[data-plato="torre"]');
   const tostadasPlato = seccion.locator('.servir__plato[data-plato="tostadas"]');
   const activo = (l) => l.evaluate((e) => e.classList.contains("servir__plato--activo"));
@@ -142,6 +144,10 @@ const bajarHasta = (p, selector) => p.locator(selector).first().evaluate((e) => 
   await p.mouse.move(caja.x + caja.width * 0.9, caja.y + caja.height * 0.2, { steps: 4 });
   await p.waitForTimeout(400);
   revisar(parseFloat(await mesa.evaluate((t) => t.style.getPropertyValue("--ry"))) > 2, "   la mesa se inclina hacia el mouse (3D)");
+  await p.getByRole("button", { name: "Agregar Tostadas de atún rasurado" }).click();
+  await p.locator('[data-agregar-favorito][data-platillo="Tostadas de atún rasurado"].boton--agregado').waitFor({ timeout: 8000 }).catch(() => {});
+  const lineaTostadas = await p.evaluate(() => JSON.parse(localStorage.getItem("brisas-pedido"))?.lineas[0]);
+  revisar(lineaTostadas?.nombre === "Atún · Tostadas de atún rasurado" && lineaTostadas?.precio === 215, `   las tostadas entran al pedido («${lineaTostadas?.nombre}» $${lineaTostadas?.precio})`);
   revisar(errores.length === 0, `   sin errores de JavaScript ${errores.join(" | ")}`);
   await ctx.close();
 

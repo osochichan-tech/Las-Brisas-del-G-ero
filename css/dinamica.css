@@ -251,14 +251,8 @@
   100%    { transform: translateX(350%) skewX(-20deg); }
 }
 
-.boton .flecha {
-  display: inline-block;
-  transition: transform 200ms var(--ease-out);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .boton--destello:hover { box-shadow: 0 10px 30px rgb(240 113 75 / 0.45); }
-  .boton--destello:hover .flecha { transform: translateX(4px); }
 }
 
 
