@@ -26,6 +26,9 @@ html {
   /* Evita que el celular agrande el texto solo al girar la pantalla */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* En Windows la barra de desplazamiento siempre se ve, y sale blanca. Aquí va de
+     madera (la que se jala, el carril). Las ventanas y la plática heredan estos colores. */
+  scrollbar-color: #A07A63 var(--color-abismo);
 }
 
 /* Nota: NO usamos "scroll-behavior: smooth" en todo el sitio. Esa regla también
@@ -90,8 +93,9 @@ input {
 
 button {
   cursor: pointer;
-  /* El navegador les pone fondo gris a los <button>. Lo quitamos: cada
-     botón (.boton, .filtro...) define su propio fondo. */
+  /* El navegador les pone fondo gris y borde a los <button>. Los quitamos: cada
+     botón (.boton, .filtro...) define los suyos. */
+  border: 0;
   background-color: transparent;
 }
 

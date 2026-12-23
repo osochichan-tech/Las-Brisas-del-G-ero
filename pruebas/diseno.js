@@ -128,10 +128,16 @@ function medir() {
   const enCinta = titulosSeccion.filter((h) => h.classList.contains("cinta-titulo")).length;
   const fondoBody = estilo(document.body).backgroundImage;
 
+  // Lo que el navegador pone solo si nadie lo cambia. Se revisan todos los botones, no
+  // solo los visibles: los de una ventana cerrada también cuentan.
+  const bordesDeFabrica = [...document.querySelectorAll("button")]
+    .filter((e) => estilo(e).borderTopStyle === "outset").map(nombre);
+  const barra = estilo(document.documentElement).scrollbarColor;
+
   return {
     degradados, neon, crema, palabraAcento, tamH1, botonesPortada,
     rotulos, etiquetas, letrasPlantilla, letras: [...letras], anidadas,
-    titulosSeccion: titulosSeccion.length, enCinta, fondoBody,
+    titulosSeccion: titulosSeccion.length, enCinta, fondoBody, bordesDeFabrica, barra,
   };
 }
 
@@ -189,6 +195,8 @@ const lista = (arr) => (arr.length ? arr.slice(0, 6).join(", ") + (arr.length > 
         revisar(m.titulosSeccion > 0 && m.enCinta === m.titulosSeccion, `   los títulos de sección van en cinta azul, como en la carta (${m.enCinta} de ${m.titulosSeccion})`);
       }
       revisar(/madera\.webp/.test(m.fondoBody), "   el fondo son las tablas de madera");
+      revisar(m.bordesDeFabrica.length === 0, `   ningún botón trae el borde gris del navegador (${lista(m.bordesDeFabrica)})`);
+      revisar(m.barra !== "auto", `   la barra de desplazamiento combina: en Windows siempre se ve (${m.barra})`);
       await ctx.close();
     }
   }
