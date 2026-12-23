@@ -63,14 +63,15 @@ export function comanda(id: number, mesa: number, { pedida, confirmada, entregad
 
 export const SABADO: { comandas: Comanda[]; llamadas: Llamada[] } = {
   comandas: [
-    comanda(101, 1, { pedida: 62, confirmada: 60, barra: 45, entregada: true }, pide("torre"), pide("cerveza", 4)),
-    comanda(102, 2, { pedida: 48, confirmada: 46, cocina: 30, barra: 40, entregada: true }, pide("cazuela"), pide("mojarra"), pide("horchata")),
+    comanda(101, 1, { pedida: 62, confirmada: 60, barra: 56, entregada: true }, pide("torre"), pide("cerveza", 4)),
+    comanda(102, 2, { pedida: 48, confirmada: 46, cocina: 30, barra: 43, entregada: true }, pide("cazuela"), pide("mojarra"), pide("horchata")),
     comanda(103, 3, { pedida: 31, confirmada: 29 }, pide("mixto"), pide("mojarra", 2, "Una sin arroz"), pide("pescaditos")),
-    comanda(104, 5, { pedida: 20, confirmada: 18 }, pide("aguachile", 1, "Bien picoso"), pide("torre")),
-    comanda(105, 1, { pedida: 9, confirmada: 7, barra: 1 }, pide("coctel", 2), pide("horchata"), pide("mojarra")),
-    comanda(106, 7, { pedida: 24, confirmada: 22, cocina: 2 }, pide("empanada", 3), pide("tostada", 2)),
-    comanda(107, 3, { pedida: 5, confirmada: 4 }, pide("coctel", 1, "Sin cebolla"), pide("cerveza", 2)),
-    comanda(108, 4, { pedida: 2 }, pide("coctel", 2), pide("torre", 1, "Con la salsa aparte"), pide("mixto")),
+    comanda(104, 7, { pedida: 24, confirmada: 22, cocina: 2 }, pide("empanada", 3), pide("tostada", 2)),
+    comanda(105, 5, { pedida: 20, confirmada: 18 }, pide("aguachile", 1, "Bien picoso"), pide("tostada", 2)),
+    comanda(106, 5, { pedida: 7, confirmada: 6 }, pide("torre")),
+    comanda(107, 1, { pedida: 6, confirmada: 5, barra: 1 }, pide("coctel", 2), pide("horchata"), pide("mojarra")),
+    comanda(108, 3, { pedida: 4, confirmada: 3 }, pide("coctel", 1, "Sin cebolla"), pide("cerveza", 2)),
+    comanda(109, 4, { pedida: 2 }, pide("coctel", 2), pide("torre", 1, "Con la salsa aparte"), pide("mixto")),
   ],
   llamadas: [{ id: 1, mesa: 2, motivo: "cuenta", desde: hace(1).toISOString() }],
 };
@@ -99,7 +100,7 @@ export const restauranteDeMuestra = (opciones?: Opciones) => crearMundo(opciones
 export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = true, confirmaSola = false, apartada, rol = "admin" }: Opciones = {}) {
   const tableros: Record<Sucursal, Tablero> = {
     cubitos: { leido: "", mesas: numeradas(mesas), comandas, llamadas },
-    plutarco: { leido: "", mesas: numeradas(8), comandas: [], llamadas: [] },
+    plutarco: { leido: "", mesas: numeradas(16), comandas: [], llamadas: [] },
   };
   const fuera = new Map<number, Comanda>(); // lo cobrado y lo cancelado, por si tocan "Deshacer"
   const panel = panelDeMuestra();

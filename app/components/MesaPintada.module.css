@@ -71,7 +71,7 @@
 
 /* ---------- El letrero ---------- */
 .letrero { display: grid; justify-items: center; align-content: start; gap: 0.125rem; min-height: 3.25rem; line-height: 1.25; }
-.estado { padding: 0.125em 0.5em; border-radius: 4px; }
+.estado { padding: 0.125em min(0.5em, 5cqw); border-radius: 4px; }
 .estado::first-letter { text-transform: uppercase; }
 .total { font-weight: 700; }
 

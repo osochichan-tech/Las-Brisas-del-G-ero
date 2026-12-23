@@ -1,8 +1,10 @@
 // =============================================================================
-// estaciones — Quién prepara cada platillo: la cocina, la barra o las dos.
+// estaciones — Quién prepara cada platillo (la cocina, la barra o las dos) y
+// cuánto se puede tardar.
 //
-// En los dos locales, los cócteles y la Torre de mariscos salen de la barra. Así
-// cada quien ve en su pantalla nada más lo suyo, y el mesero sabe a dónde ir.
+// En los dos locales, los cócteles, la Torre de mariscos y las bebidas salen de
+// la barra. Así cada quien ve en su pantalla nada más lo suyo, y el mesero sabe
+// a dónde ir.
 // Son funciones puras (reciben datos, regresan datos): ver estaciones.spec.
 // =============================================================================
 
@@ -12,7 +14,6 @@ export type Estacion = (typeof ESTACIONES)[number];
 // Por sección de la carta. Lo que no está anotado aquí es de la cocina.
 const SECCIONES: Record<string, readonly Estacion[]> = {
   Cócteles: ["barra"],
-  // Las bebidas: falta que lo confirmen en el restaurante
   Aguas: ["barra"],
   Refrescos: ["barra"],
   Cerveza: ["barra"],
@@ -39,3 +40,16 @@ export const lasDe = (lineas: { name: string }[]): Estacion[] =>
 
 /** Para leerse después de "en" o de "a": "la barra", "cocina y barra". */
 export const lugar = (estaciones: Estacion[]) => (estaciones.length > 1 ? "cocina y barra" : `la ${estaciones[0]}`);
+
+// A los cuántos minutos hay que apurarse y a los cuántos ya va tarde. En la
+// cocina un platillo tarda de 15 a 25; en la barra un cóctel sale en 5 o menos.
+const MARCAS: Record<Estacion, { apurarse: number; tarde: number }> = {
+  cocina: { apurarse: 15, tarde: 25 },
+  barra: { apurarse: 3, tarde: 5 },
+};
+
+/** Cómo va una comanda, según los minutos que lleva esperando ahí. */
+export function prisaDe(estacion: Estacion, minutos: number) {
+  const { apurarse, tarde } = MARCAS[estacion];
+  return minutos >= tarde ? "tarde" : minutos >= apurarse ? "apurarse" : "bien";
+}

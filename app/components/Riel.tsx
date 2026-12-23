@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import { SUCURSALES, type Sucursal } from "../helpers/comanda";
-import type { Estacion } from "../helpers/estaciones";
+import { prisaDe, type Estacion } from "../helpers/estaciones";
 import { enPalabras, minutosDesde, porPreparar, type Comanda as Datos } from "../helpers/tablero";
 import { useAhora } from "../helpers/useAhora";
 import { useAviso } from "../helpers/useAviso";
@@ -14,11 +14,6 @@ import { Boton } from "./Boton";
 import { Comanda } from "./Comanda";
 import { Local } from "./Local";
 import styles from "./Riel.module.css";
-
-// A los cuántos minutos se marca una comanda. En la cocina tardan de 15 a 25;
-// la barra usa los mismos mientras no nos digan cuánto tarda un cóctel.
-const APURARSE = 15;
-const VA_TARDE = 25;
 
 const NOMBRES = { cocina: "Cocina", barra: "Barra" };
 
@@ -76,7 +71,7 @@ export function Riel({ estacion, sucursal, cambiarSucursal, titulo, className = 
                       // El resorte lo deja meciéndose un instante, como papel recién colgado
                       transition={{ type: "spring", duration: 0.7, bounce: 0.45, layout: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
                     >
-                      <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} pinturas hora={<Espera minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
+                      <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} pinturas hora={<Espera estacion={estacion} minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
                         <Boton tono="azul" className={styles.lista} onClick={() => yaEsta(c)}>Ya está</Boton>
                       </Comanda>
                     </motion.div>
@@ -105,8 +100,8 @@ export function Riel({ estacion, sucursal, cambiarSucursal, titulo, className = 
 }
 
 /** Cuánto lleva. No solo cambia de color: también lo dice, para quien no distingue los colores. */
-function Espera({ minutos }: { minutos: number }) {
-  const nivel = minutos >= VA_TARDE ? "tarde" : minutos >= APURARSE ? "apurarse" : "bien";
+function Espera({ estacion, minutos }: { estacion: Estacion; minutos: number }) {
+  const nivel = prisaDe(estacion, minutos);
   return (
     <strong className={styles.espera} data-nivel={nivel}>
       {minutos < 1 ? "Acaba de llegar" : enPalabras(minutos)}{nivel === "tarde" && ", va tarde"}

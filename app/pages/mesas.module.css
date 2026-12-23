@@ -18,11 +18,14 @@
 
 /* ---------- El salón ----------
    Se queda a la vista aunque la fila de comandas sea larga. Con flex, las mesas que sobran
-   en el último renglón quedan al centro: siete se acomodan cuatro y tres. */
+   en el último renglón quedan al centro: siete se acomodan cuatro y tres.
+   :has(> :nth-child(9)) quiere decir "si hay más de ocho": entonces las mesas se achican para
+   que quepan todas sin recorrer la pantalla. Dieciséis se acomodan seis, seis y cuatro. */
 .mesas { position: sticky; top: 5rem; container-type: inline-size; }
 .plano { --columnas: 4; --hueco: 0.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem var(--hueco); }
 .plano > * { flex: none; width: calc((100% - (var(--columnas) - 1) * var(--hueco)) / var(--columnas)); max-width: 15rem; }
-@container (max-width: 35rem) { .plano { --columnas: 3; } }
+.plano:has(> :nth-child(9)) { --columnas: 6; row-gap: 0.5rem; font-size: 0.9375rem; }
+@container (max-width: 35rem) { .plano { --columnas: 3; } .plano:has(> :nth-child(9)) { --columnas: 4; } }
 @container (max-width: 27rem) { .plano { --columnas: 2; } }
 
 .pestanas { display: none; }
@@ -33,7 +36,8 @@
   .pantalla[data-vista="atender"] .mesas, .pantalla[data-vista="mesas"] .atender { display: none; }
   .mesas { position: static; }
   .plano { gap: 0.75rem 1rem; }
-  .plano > * { width: 9rem; } /* así se ven las siete casi sin recorrer la pantalla */
+  .plano:not(:has(> :nth-child(9))) > * { width: 9rem; } /* así se ven las siete casi sin recorrer la pantalla */
+  .plano:has(> :nth-child(9)) { --columnas: 3; column-gap: var(--hueco); }
   /* La pestaña de abajo ya dice qué se está viendo: la cinta queda solo para el lector de pantalla */
   .cinta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 

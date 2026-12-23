@@ -1,11 +1,12 @@
-import { estacionesDe, lasDe, lugar } from "./estaciones";
+import { estacionesDe, lasDe, lugar, prisaDe } from "./estaciones";
 
 const renglones = (...nombres: string[]) => nombres.map((name) => ({ name }));
 
 describe("estacionesDe", () => {
-  it("los cócteles y la Torre salen de la barra", () => {
-    expect(estacionesDe("Cócteles · A las brisas")).toEqual(["barra"]);
-    expect(estacionesDe("Entradas · Torre de mariscos")).toEqual(["barra"]);
+  it("los cócteles, la Torre y las bebidas salen de la barra", () => {
+    for (const nombre of ["Cócteles · A las brisas", "Entradas · Torre de mariscos", "Aguas · Horchata", "Cerveza · Cerveza", "Café · Americano"]) {
+      expect(estacionesDe(nombre)).withContext(nombre).toEqual(["barra"]);
+    }
   });
 
   it("las demás entradas y los platillos, de la cocina", () => {
@@ -37,5 +38,17 @@ describe("lugar", () => {
   it("se puede leer después de «en» y de «a»", () => {
     expect(lugar(["barra"])).toBe("la barra");
     expect(lugar(["cocina", "barra"])).toBe("cocina y barra");
+  });
+});
+
+describe("prisaDe", () => {
+  const casos = (estacion: "cocina" | "barra", minutos: number[]) => minutos.map((m) => prisaDe(estacion, m));
+
+  it("la cocina tarda de 15 a 25 minutos", () => {
+    expect(casos("cocina", [0, 14, 15, 24, 25, 60])).toEqual(["bien", "bien", "apurarse", "apurarse", "tarde", "tarde"]);
+  });
+
+  it("la barra, máximo 5: a los 10 minutos un cóctel ya va tardísimo", () => {
+    expect(casos("barra", [0, 2, 3, 4, 5, 10])).toEqual(["bien", "bien", "apurarse", "apurarse", "tarde", "tarde"]);
   });
 });

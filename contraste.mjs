@@ -2,8 +2,8 @@
 import { chromium, LAB } from "./aparatos.mjs"; import { mkdirSync, writeFileSync } from "node:fs";
 const V = "../contraste-lab"; mkdirSync(V, { recursive: true }); const b = await chromium.launch(); const c0 = await b.newContext(); await c0.request.get(`${LAB}/__entrar`); const estado = await c0.storageState();
 const trabajos = [];
-const medir = async (nombre, [w, h], ruta, antes = async () => {}) => {
-  const c = await b.newContext({ viewport: { width: w, height: h }, storageState: ruta === "/login" ? undefined : estado, reducedMotion: "reduce", hasTouch: true }); await c.addInitScript(() => localStorage.setItem("brisas-sucursal", "cubitos"));
+const medir = async (nombre, [w, h], ruta, antes = async () => {}, sucursal = "cubitos") => {
+  const c = await b.newContext({ viewport: { width: w, height: h }, storageState: ruta === "/login" ? undefined : estado, reducedMotion: "reduce", hasTouch: true }); await c.addInitScript((s) => localStorage.setItem("brisas-sucursal", s), sucursal);
   const p = await c.newPage(); p.setDefaultTimeout(5000); await p.goto(LAB + ruta); await p.waitForTimeout(1200); await antes(p); await p.waitForTimeout(500);
   const alto = await p.evaluate(() => document.documentElement.scrollHeight); let k = 0;
   for (let y = 0; y < Math.min(alto, h * 3); y += h * 0.8) {
@@ -22,6 +22,7 @@ const T = [1180, 820], C = [390, 844]; const tocar = (nombre) => async (p) => p.
 await Promise.all([
   medir("mesas", T, "/mesas"), medir("mesas-tel", C, "/mesas"), medir("mesas-tel2", C, "/mesas", tocar(/^Mesas$/)), medir("cocina", T, "/cocina"), medir("cocina-tel", C, "/cocina"), medir("barra", T, "/barra"), medir("barra-tel", C, "/barra"), medir("qr", T, "/mesas/qr"), medir("entrar", T, "/login"), medir("entrar-tel", C, "/login"),
   medir("cuenta", T, "/mesas", (p) => p.locator("button[data-aviso]").first().tap()), medir("libre", T, "/mesas", (p) => p.locator("button[data-aviso]").nth(5).tap()), medir("cuenta-tel", C, "/mesas", async (p) => { await tocar(/^Mesas$/)(p); await p.locator("button[data-aviso]").first().tap(); await p.waitForTimeout(500); await p.locator("[role=dialog] article").last().locator("button").last().scrollIntoViewIfNeeded(); }), medir("menu", T, "/mesas", tocar("Menú")),
+  medir("dieciseis", T, "/mesas", undefined, "plutarco"), medir("dieciseis-tel", C, "/mesas", tocar(/^Mesas$/), "plutarco"),
   medir("corregir", T, "/mesas", tocar("Corregir")), medir("aviso", T, "/mesas", (p) => p.getByRole("button", { name: "Ya voy" }).first().waitFor()),
   ...["Pedidos", "Reservaciones", "Reseñas", "Carta", "Números"].map((s) => medir(`panel-${s}`, T, "/admin", tocar(new RegExp("^" + s)))),
 ]);
