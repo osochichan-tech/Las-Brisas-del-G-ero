@@ -31,12 +31,12 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
   &nbsp;
   <img src="docs/capturas/carta-celular.webp" alt="Carta en celular con el filtro Cócteles y aguachiles" width="240">
   &nbsp;
-  <img src="docs/capturas/mesa-celular.webp" alt="Pedido desde la mesa 12: la comanda con su total y el sello Por confirmar" width="240">
+  <img src="docs/capturas/mesa-celular.webp" alt="Pedido desde la mesa 6: la comanda con su folio, el total y el sello Por confirmar" width="240">
 </p>
 
 | Pantalla del mesero | Pantalla de la cocina |
 |---|---|
-| ![Pedidos por atender y las 12 mesas con cómo va cada una](docs/capturas/restaurante-mesas.webp) | ![Comandas colgadas de un riel, con los minutos que lleva cada una](docs/capturas/restaurante-cocina.webp) |
+| ![Pedidos por atender y las 7 mesas de Cubitos vistas desde arriba, con lo que tiene cada una encima](docs/capturas/restaurante-mesas.webp) | ![Comandas colgadas de un riel, con los minutos que lleva cada una y la pintura de cada platillo](docs/capturas/restaurante-cocina.webp) |
 
 ## Accesibilidad
 
@@ -93,7 +93,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── buscar.js           Reglas del buscador: acentos, plurales y varias palabras
 │   ├── opciones.js         Platillos que dan a escoger ("a la diabla o a las brisas")
 │   ├── fotos.js            Qué platillos tienen foto
-│   ├── pinturas.js         La pintura de cada sección de la carta
+│   ├── pinturas.js         La pintura de cada sección y la que le toca a cada platillo
 │   ├── hoja.js             Cerrar una ventana jalándola hacia abajo (celular)
 │   ├── crear.js            Crea un elemento de la página en un renglón
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
@@ -277,10 +277,11 @@ restaurante**, que es su identidad real:
 - **La carta copia a la impresa** (`renglones.css`): la cinta azul con su cola delgada, la llave `}` que
   junta varias preparaciones con un solo precio, los tamaños en columnas y el logo enorme, casi
   transparente, detrás de las letras.
-- **Cada sección lleva su pintura** (`pinturas.js`): 26 óleos hechos con IA, del mismo estilo que la
-  portada, en `assets/img/pinturas/` (de 6 a 26 KB cada uno; se bajan hasta que están por verse). Son
-  adornos, no fotos: en la hoja de un platillo solo salen si son de lo mismo. Unos ostiones arriba de
-  "Empanada de camarón" confundirían, así que ahí va una pila de platos.
+- **Cada sección lleva su pintura** (`pinturas.js`): óleos hechos con IA, del mismo estilo que la
+  portada, en `assets/img/pinturas/` (de 6 a 27 KB cada uno; se bajan hasta que están por verse). Son
+  adornos, no fotos, pero no deben engañar: arriba de "Empanada de camarón" sale un camarón y no los
+  ostiones que adornan Entradas, y la horchata no sale roja. Si nada le queda a un platillo, va una
+  pila de platos.
 - Las reseñas: una grande y dos chicas, sin cajas.
 - "Lo más destacado": el plato se sirve sobre una mesa de madera (`assets/img/mesa.webp`).
 - `pruebas/diseno.js` revisa las 10 señales en las dos páginas, en computadora y en celular.
@@ -449,6 +450,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/buscar-logica.mjs` | Las reglas del buscador: acentos, plurales y varias palabras (sin navegador) |
 | `node pruebas/carta-buscar.js` | El buscador y los filtros, como los ve y los toca la gente |
 | `node pruebas/opciones-logica.mjs` | Los platillos que dan a escoger (sin navegador) |
+| `node pruebas/pinturas-logica.mjs` | Que la pintura de cada platillo sea de lo que lleva (sin navegador) |
 | `node pruebas/carta-secciones.js` | Las secciones: que ninguna pintura tape letras, la llave, los precios bajo su tamaño y que nada brinque al cargar |
 | `node pruebas/carta-platillo.js` | La hoja del platillo: verlo, escoger, agregar y cerrarla jalándola |
 | `node pruebas/mesa-logica.mjs` | Las decisiones del modo mesa: leer el QR, folios y errores (sin navegador) |

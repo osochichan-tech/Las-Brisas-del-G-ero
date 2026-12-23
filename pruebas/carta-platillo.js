@@ -104,13 +104,13 @@ async function arrastrar(p, cdp, selector, distancia, ms, pasos = 10) {
   await p.waitForTimeout(350);
   await empanada.tap();
   await p.waitForTimeout(350);
-  revisar(/pinturas\/platos\.webp$/.test(await hoja(p).locator(".hoja__foto img").getAttribute("src")), "   la empanada no tiene foto: salen unos platos, no los ostiones que adornan Entradas");
+  revisar(/pinturas\/camarones\.webp$/.test(await hoja(p).locator(".hoja__foto img").getAttribute("src")), "   la empanada no tiene foto: sale un camarón, que es lo que lleva, y no los ostiones que adornan Entradas");
   revisar(await hoja(p).locator(".hoja__credito").count() === 0 && await hoja(p).locator(".hoja__foto img").getAttribute("alt") === "", "   de adorno: sin el letrero de «comida real»");
   await p.keyboard.press("Escape");
   await p.waitForTimeout(350);
   // La pintura solo sale si es de lo mismo que pides: el T-bone de Carnes no va con una pechuga
   const salen = [];
-  for (const [categoria, platillo] of [["entradas", "Ostiones en su concha"], ["carnes", "Arrachera"], ["carnes", "Pechuga a la plancha"], ["postres", "Flan napolitano"], ["postres", "Banana split"], ["cerveza", "Cerveza"], ["cocteles", "Ostión"]]) {
+  for (const [categoria, platillo] of [["entradas", "Ostiones en su concha"], ["carnes", "Arrachera"], ["carnes", "Pechuga a la plancha"], ["postres", "Flan napolitano"], ["postres", "Banana split"], ["cerveza", "Cerveza"], ["cocteles", "Ostión"], ["aguas", "Horchata"]]) {
     await ver(p, categoria, platillo).tap();
     await p.waitForTimeout(350);
     const imagen = hoja(p).locator(".hoja__foto img");
@@ -125,7 +125,7 @@ async function arrastrar(p, cdp, selector, distancia, ms, pasos = 10) {
     await p.keyboard.press("Escape");
     await p.waitForTimeout(350);
   }
-  revisar(salen.map((s) => s[1]).join() === "entradas.webp,carnes.webp,platos.webp,postres.webp,platos.webp,cerveza.webp,cocteles.webp", `   y las demás, solo si son de lo mismo (${salen.map((s) => `${s[0]}: ${s[1]}`).join(", ")})`);
+  revisar(salen.map((s) => s[1]).join() === "entradas.webp,carnes.webp,platos.webp,postres.webp,platos.webp,cerveza.webp,entradas.webp,horchata.webp", `   y las demás, siempre de lo que dice su nombre (${salen.map((s) => `${s[0]}: ${s[1]}`).join(", ")})`);
   revisar(salen.every((s) => s[2] > 0.7), `   sin cortarlas de más: se ve del ${Math.round(Math.min(...salen.map((s) => s[2])) * 100)}% para arriba, siempre desde la punta`);
   const conFoto = await p.locator(".renglon__foto img").evaluateAll((is) => is.map((i) => i.closest(".renglon").querySelector(".renglon__nombre").textContent));
   revisar(conFoto.sort().join() === "Torre de mariscos,Tostadas de atún rasurado", `   en la lista salen en grande solo los que tienen foto (${conFoto.join(", ")})`);

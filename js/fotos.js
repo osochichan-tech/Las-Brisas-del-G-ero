@@ -5,7 +5,7 @@
      1. recorta el plato (fondo transparente) y guárdalo en assets/img,
      2. agrégalo aquí.
    En la carta sale en grande, sobre el sol del logo. Los platillos sin foto se
-   ven bien igual: su hoja lleva la pintura de la sección (pinturas.js).
+   ven bien igual: su hoja lleva una pintura de lo que son (pinturas.js).
    ============================================================= */
 
 const MANOS = "Comida real de nuestra cocina, manos hechas con IA";

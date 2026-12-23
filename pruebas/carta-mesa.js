@@ -154,6 +154,7 @@ const asentar = (p) => p.waitForTimeout(500);   // que terminen de subir o bajar
   const comanda = ventana(p).locator(".comanda").first();
   const papel = await texto(comanda);
   revisar(/Empanada de camarón/.test(papel) && /\$251/.test(papel) && /sin cebolla/.test(papel), "   queda escrito en una comanda");
+  revisar(/N\.º 0031/.test(papel), "   con el mismo folio que ve el mesero en la suya");
   revisar(/confirm/i.test(await texto(comanda.locator("[data-sello]"))), `   el sello dice cómo va («${await texto(comanda.locator("[data-sello]"))}»)`);
   revisar(!(await enviar(p).isVisible()) && !/\$/.test(await texto(tuPedido(p))), "   el pedido queda en blanco, listo para pedir otra cosa");
   revisar(await p.evaluate(() => document.querySelector("[data-comandas]").getBoundingClientRect().top < document.querySelector("[data-pedido-vacio]").getBoundingClientRect().top), "   primero la comanda y después «¿Se te antoja algo más?»");

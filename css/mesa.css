@@ -245,10 +245,11 @@
 /* ---------- La comanda ---------- */
 
 .comanda__papel {
+  --margen: 2.5rem;                  /* el espacio de la cantidad, como en un cuaderno */
   position: relative;
   display: grid;
   gap: var(--espacio-2);
-  padding: var(--espacio-4) var(--espacio-4) var(--espacio-3);
+  padding-block: var(--espacio-4) var(--espacio-3);
   background: var(--color-papel);
   color: var(--color-tinta);
   font-variant-numeric: tabular-nums;
@@ -268,6 +269,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--espacio-3);
+  padding-inline: var(--espacio-4);
 }
 
 .comanda__mesa {
@@ -277,47 +279,66 @@
   line-height: 1.1;
 }
 
-/* El folio en rojo, como el que traen impreso los blocs de comandas */
+/* El folio en rojo, como lo pone el foliador en los blocs de comandas */
 .comanda__folio {
   font-weight: 700;
+  letter-spacing: 0.06em;
   color: var(--color-coral-hover);
 }
 
 .comanda__hora {
+  margin-top: calc(-1 * var(--espacio-1));
+  padding-inline: var(--espacio-4);
   font-size: var(--texto-chico);
   line-height: 1.3;
   color: var(--color-tinta-suave);
 }
 
+/* Las rayas azules llegan hasta la orilla del papel y el margen rojo las cruza */
 .comanda__lineas {
-  display: grid;
-  gap: var(--espacio-2);
-  padding: var(--espacio-3) 0;
-  border-block: 1.5px dashed rgb(34 23 15 / 0.3);
+  position: relative;
+  padding: 0;
+  border-block: 2px solid var(--color-azul-cinta);
   list-style: none;
+}
+.comanda__lineas::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: var(--margen);
+  border-left: 1.5px solid rgb(200 48 44 / 0.45);
 }
 
 .comanda__linea {
   display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-  gap: var(--espacio-2);
-  line-height: 1.35;
+  grid-template-columns: var(--margen) minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-right: var(--espacio-4);
+  line-height: 1.3;
 }
+.comanda__linea + .comanda__linea { border-top: 1px solid rgb(30 44 107 / 0.26); }
 
 .comanda__cantidad,
 .comanda__precio { font-weight: 700; }
+.comanda__cantidad { text-align: center; }
 
-.comanda__que { overflow-wrap: anywhere; }
+.comanda__que {
+  padding: 0.4rem 0.75rem;
+  color: var(--color-tinta-suave);
+  overflow-wrap: anywhere;
+}
+.comanda__que strong { color: var(--color-tinta); }
 
 .comanda__nota {
   display: block;
-  font-size: var(--texto-chico);
   color: var(--color-coral-hover);
 }
 
 .comanda__total {
   display: flex;
   justify-content: space-between;
+  padding-inline: calc(var(--margen) + 0.75rem) var(--espacio-4);   /* cae bajo los nombres */
   font-family: var(--fuente-titulos);
   font-size: 1.1875rem;
   font-weight: 700;
@@ -326,7 +347,7 @@
 /* El sello: tinta azul, un poco chueco */
 .comanda__sello {
   justify-self: end;
-  margin: var(--espacio-1) var(--espacio-1) var(--espacio-2);
+  margin: var(--espacio-1) var(--espacio-4) var(--espacio-2);
   padding: 0.2em 0.7em;
   border: 2.5px solid currentColor;
   border-radius: 4px;

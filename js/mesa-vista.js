@@ -184,12 +184,15 @@ function crearComanda({ pedido, hora, estado, lineas, total }, clase = "") {
   const papel = crear("div", "comanda__papel");
 
   const cabeza = crear("div", "comanda__cabeza");
-  cabeza.append(crear("span", "comanda__mesa", `Mesa ${mesa.numero}`), crear("span", "comanda__folio", `N.º ${pedido}`));
+  cabeza.append(crear("span", "comanda__mesa", `Mesa ${mesa.numero}`), crear("span", "comanda__folio", `N.º ${String(pedido).padStart(4, "0")}`));
 
   const platillos = crear("ul", "comanda__lineas");
   for (const { cantidad, nombre, tamano, precio, nota } of lineas) {
     const li = crear("li", "comanda__linea");
-    const que = crear("span", "comanda__que", tamano ? `${nombre} (${tamano})` : nombre);
+    const [seccion, platillo] = nombre.split(" · ");
+    const que = crear("span", "comanda__que");
+    que.append(...(platillo ? [`${seccion} `, crear("strong", "", platillo)] : [crear("strong", "", nombre)]));
+    if (tamano) que.append(` ${tamano}`);
     if (nota) que.append(crear("span", "comanda__nota", nota));
     li.append(crear("span", "comanda__cantidad", String(cantidad)), que, crear("span", "comanda__precio", pesos(precio * cantidad)));
     platillos.append(li);
