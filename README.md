@@ -1,6 +1,6 @@
 # Las Brisas del Güero 🦐
 
-Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos destacados (con fotos reales), el buffet de fin de semana, las sucursales y reseñas de clientes. Desde la carta el cliente arma su pedido y lo manda por WhatsApp. Los dueños cambian precios y platillos desde un panel con su propia cuenta.
+Sitio web de **Las Brisas del Güero**, marisquería con dos sucursales (Cubitos y Plutarco). Muestra la carta completa, los platillos destacados (con fotos reales), el buffet de fin de semana, las sucursales y reseñas de clientes. Desde la carta el cliente arma su pedido y lo manda por WhatsApp o, si está en el restaurante, escanea el código QR de su mesa y se lo manda al mesero. Los dueños cambian precios y platillos desde un panel con su propia cuenta.
 
 Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
@@ -13,27 +13,36 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 > - [x] Paso 3: carta con filtros (datos en `data/carta.json`)
 > - [x] Paso 4: movimiento e interacciones
 > - [x] Paso 5: revisión de accesibilidad y celular
-> - [x] Publicación en GitHub Pages
+> - [x] Publicación en Cloudflare Pages
 > - [x] Etapa 3: base de datos (Supabase) y panel del dueño
 > - [x] Pedidos desde la carta por WhatsApp
+> - [x] Rediseño a partir de la carta impresa del restaurante
+> - [x] Carta para usarse en la mesa: buscador, hoja de cada platillo y pedido con código QR
+> - [ ] Pantallas del restaurante (mesas, cocina y códigos QR), en pruebas
 
 ## Capturas
 
 | Inicio | Carta |
 |---|---|
-| ![Página de inicio en computadora](docs/capturas/inicio-escritorio.webp) | ![Carta en computadora con filtros](docs/capturas/carta-escritorio.webp) |
+| ![Inicio en computadora: el pez vela del logo pintado al óleo, con el sol y las olas](docs/capturas/inicio-escritorio.webp) | ![Carta en computadora, con el buscador y los filtros](docs/capturas/carta-escritorio.webp) |
 
 <p>
-  <img src="docs/capturas/inicio-celular.webp" alt="Inicio en celular" width="260">
+  <img src="docs/capturas/inicio-celular.webp" alt="Inicio en celular" width="240">
   &nbsp;
-  <img src="docs/capturas/carta-celular.webp" alt="Carta en celular con el filtro Cócteles y aguachiles" width="260">
+  <img src="docs/capturas/carta-celular.webp" alt="Carta en celular con el filtro Cócteles y aguachiles" width="240">
+  &nbsp;
+  <img src="docs/capturas/mesa-celular.webp" alt="Pedido desde la mesa 12: la comanda con su total y el sello Por confirmar" width="240">
 </p>
+
+| Pantalla del mesero | Pantalla de la cocina |
+|---|---|
+| ![Pedidos por atender y las 12 mesas con cómo va cada una](docs/capturas/restaurante-mesas.webp) | ![Comandas colgadas de un riel, con los minutos que lleva cada una](docs/capturas/restaurante-cocina.webp) |
 
 ## Accesibilidad
 
 Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
-- **0 errores** con [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.2 AA) en las dos páginas.
+- **0 errores** con [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.2 AA) en el inicio, la carta y el modo mesa, también con sus ventanas abiertas.
 - **Contraste medido sobre la foto y la madera**, que axe no puede revisar: todo el texto pasa 4.5:1 (o 3:1 en títulos grandes), y los botones "+" de la carta pasan 3:1 (por eso son dorados y no rojos).
 - **Navegable solo con teclado**: enlace "Saltar al contenido", anillo de foco dorado de 3 px y orden lógico.
 - Botones y enlaces de al menos **44 px** de alto para tocar con el dedo.
@@ -45,10 +54,11 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
 - **HTML5** semántico (`header`, `nav`, `main`, `section`, `footer`).
 - **CSS** con variables (tokens de diseño), `clamp()` para tipografía fluida y diseño *mobile-first*.
-- **JavaScript** puro (módulos ES) para los filtros de la carta, el pedido, las animaciones y el panel.
+- **JavaScript** puro (módulos ES) para la carta, el pedido, las animaciones y el panel de precios.
 - **Supabase** (PostgreSQL) para la carta y el inicio de sesión, con reglas de acceso (RLS).
+- **[Floot](https://floot.com)** (React y TypeScript) para el asistente con IA y las pantallas del restaurante.
 - **Playwright** y **axe-core** para las pruebas automáticas y de accesibilidad.
-- **Git y GitHub Pages** para control de versiones y hospedaje gratuito.
+- **Git y GitHub** para el control de versiones y **Cloudflare Pages** para publicarlo gratis.
 
 ## Estructura
 
@@ -63,6 +73,8 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── pages.css       Secciones propias de cada página
 │   ├── mural.css       Portada: la pintura por capas
 │   ├── torre.css       La torre de mariscos que se arma al bajar
+│   ├── carta.css       Portada de la carta, buscador, filtros y hoja del platillo
+│   ├── mesa.css        Pedir desde la mesa: letrero, comanda y sello
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
 │   ├── dinamica.css    Efectos: entradas, cinta de palabras, WhatsApp flotante
 │   ├── servir.css      "Lo más destacado": el plato llega servido
@@ -77,9 +89,17 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── carta-efectos.js    Efectos de la carta y la sección "Antes de pedir"
 │   ├── carta.js            Dibuja la carta y maneja los filtros
 │   ├── datos-carta.js      Trae la carta de Supabase (o del respaldo)
+│   ├── buscar.js           Reglas del buscador: acentos, plurales y varias palabras
+│   ├── opciones.js         Platillos que dan a escoger ("a la diabla o a las brisas")
+│   ├── fotos.js            Qué platillos tienen foto
+│   ├── hoja.js             Cerrar una ventana jalándola hacia abajo (celular)
+│   ├── crear.js            Crea un elemento de la página en un renglón
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
 │   ├── pedido-vista.js     Pedido: botón "+", barra y ventanas
+│   ├── mesa.js             Pedir desde la mesa: leer el QR y hablar con el restaurante
+│   ├── mesa-vista.js       Pedir desde la mesa: letrero, comandas y llamar al mesero
 │   ├── asistente.js        "Pregúntale al Güero": la plática con la IA (vía Floot)
+│   ├── floot-config.js     Dirección de la app de Floot
 │   ├── supabase-config.js  URL y clave PÚBLICA de Supabase
 │   ├── supabase-cliente.js Conexión con sesión (login y "Recordarme")
 │   ├── admin.js            Panel: iniciar y cerrar sesión
@@ -119,8 +139,8 @@ El cliente arma su pedido en la carta y lo manda por WhatsApp al
 **no** se guardan en la base de datos: los dueños trabajan igual que siempre,
 desde WhatsApp.
 
-1. En cada platillo hay un botón **"+"**. Si tiene tamaños (cócteles, aguas)
-   se abre una ventanita para escoger tamaño y cantidad.
+1. En cada platillo hay un botón **"+"**. Si hay algo que escoger (tamaño o
+   preparación) se abre la hoja del platillo.
 2. Abajo aparece una barra con "3 platillos · $318". Al tocarla se abre
    **"Tu pedido"**: cambiar cantidades, quitar platillos y escribir notas
    ("sin cebolla").
@@ -167,6 +187,67 @@ Quedo pendiente de que me confirmen el total. ¡Gracias!
 - En el inicio, la torre de "Lo más destacado" también tiene "+ Agregar": usa las mismas
   funciones, así que el platillo entra igual que desde la carta. La barra
   lleva a `carta.html#pedido`, que abre "Tu pedido" directo.
+
+## La carta: buscar, ver y escoger
+
+Se usa con hambre y con una mano, así que casi nada se anima.
+
+- **Buscar** (`js/buscar.js`): la gente escribe como habla. "pulpos a la diabla"
+  encuentra "Pulpo a la diabla" porque antes de comparar se quitan acentos,
+  plurales y palabras de relleno.
+- **La hoja del platillo**: tocar un renglón abre su foto (si tiene), tamaños,
+  preparación, nota y cantidad. En celular se cierra jalándola hacia abajo
+  (`js/hoja.js`), con las reglas de [Vaul](https://vaul.emilkowal.ski), de Emil Kowalski.
+- **Platillos que dan a escoger** (`js/opciones.js`): en la carta impresa,
+  "Tostada de pulpo a la diabla o a las brisas" es un renglón; en la cocina son
+  dos platillos. El nombre se separa solo y la hoja pregunta cuál. No hay que
+  capturar nada aparte: basta escribirlo con comas y una "o" antes de la última
+  opción. Ninguna viene marcada, porque unas pican.
+- **Fotos** (`js/fotos.js`): arriba del archivo dice cómo agregar otra. Los
+  platillos sin foto se ven bien igual.
+
+## Pedir desde la mesa (código QR)
+
+Cada mesa tiene un QR que abre la carta así:
+`carta.html?sucursal=cubitos&mesa=4&codigo=7kq2m`. Con eso la página ya no pide
+dirección ni abre WhatsApp: el pedido le llega al mesero.
+
+```
+Teléfono del cliente           App de Floot                Restaurante
+  js/mesa.js  ──pedido──▶  /_api/mesa/pedido   ──▶  Mesas: el mesero confirma
+              ──llamada─▶  /_api/mesa/llamada  ──▶  Mesas: "Mesa 4 te llama"
+              ◀─estado───  /_api/mesa/estado   ◀──  Cocina: "Ya está"
+```
+
+- **El código es distinto en cada mesa.** Sin él, cualquiera podría escribir
+  `mesa=5` desde su casa y mandar pedidos falsos. Como a un QR se le puede tomar
+  foto, además el mesero confirma en la mesa antes de que entre a la cocina.
+- **Los precios los pone el servidor.** El teléfono manda qué platillo, cuántos y
+  la nota; el precio se busca en Supabase. Así nadie puede mandar un pulpo a $1.
+- **Un pedido no llega dos veces.** Cada uno lleva un folio único. Si el internet
+  falla justo al mandarlo y la persona lo intenta otra vez, va con el mismo folio
+  y el restaurante sabe que es el mismo. Eso se llama *idempotencia*.
+- **El pedido de la mesa se guarda aparte** del de a domicilio y se olvida a las
+  6 horas. La mesa vive en `sessionStorage`: al cerrar la pestaña, la carta
+  vuelve a ser la de siempre.
+- **¿Cómo va?** Con la ventana abierta, el teléfono pregunta a los 5 segundos,
+  luego a los 10, a los 20… y se detiene. Cada pregunta despierta al servidor, y
+  eso cuesta.
+
+### Las pantallas del restaurante
+
+Viven en Floot, no en este repositorio:
+
+| Pantalla | Quién la usa | Para qué |
+|---|---|---|
+| `/mesas` | Mesero | Suena cuando llega un pedido o una llamada. Confirma, corrige, entrega y cobra |
+| `/cocina` | Cocina | Las comandas confirmadas, la más vieja primero, con los minutos que llevan |
+| `/mesas/qr` | Dueños | La hoja para imprimir el código de cada mesa, cuatro por hoja |
+| `/admin` | Dueños | Pedidos, reservaciones, reseñas y ventas de los últimos 14 días |
+
+**Todavía no se publican:** están en pruebas en una copia aparte, con su propia
+base de datos. Mientras no haya códigos impresos, los clientes no notan nada: la
+carta se comporta como siempre.
 
 ## Rediseño: que no parezca "hecho con IA"
 
@@ -233,10 +314,9 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
     (homografía), y el fondo se quitó por color, como pantalla verde.
   - Platillos: Torre de mariscos ($260, Entradas) y Tostadas de atún
     rasurado ($215, Atún); los dos con "+ Agregar".
-- En la carta: la misma entrada de portada, categorías que aparecen al bajar
-  (solo con desenfoque, sin moverse, para que un toque al "+" nunca falle) y
-  "Antes de pedir": un "plato" que sale girando y regresa con el dibujo del
-  aviso que elijas, inspirado en el video de un restaurante.
+- En la carta: la misma pintura, con el pez ya de clavado, y "Antes de pedir":
+  un "plato" que sale girando y regresa con el dibujo del aviso que elijas. Los
+  platillos no se animan al bajar: hacer esperar a que aparezcan solo estorba.
 - En el celular, el WhatsApp flotante se esconde junto con el menú al bajar,
   para no tapar los botones "+" de la orilla derecha.
 - Solo se animan `transform`, `opacity` y `filter`, y lo que depende del
@@ -271,8 +351,8 @@ Página (Cloudflare)  ──POST {mensajes}──▶  App de Floot /_api/asisten
 - **Seguridad:** las respuestas se muestran con `textContent` (nunca
   `innerHTML`), así que un `<script>` se ve como texto y no se ejecuta.
 - Si `js/asistente.js` no carga, la página funciona igual, solo sin burbuja.
-- La dirección de Floot está en la primera línea de `js/asistente.js`
-  (`URL_ASISTENTE`).
+- Si la carta se abrió con el QR de una mesa, la burbuja manda con el mesero y no a WhatsApp.
+- La dirección de Floot está en `js/floot-config.js`.
 
 ## Google y vista previa al compartir
 
@@ -356,6 +436,12 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/carta-datos.js` | La carta carga de Supabase y, si falla, del respaldo |
 | `node pruebas/pedido-logica.mjs` | La lógica del pedido: sumas, guardado, mensaje y horario (sin navegador) |
 | `node pruebas/pedido.js` | Pedir desde la carta: "+", tamaños, ventana, faltantes, ubicación y WhatsApp |
+| `node pruebas/buscar-logica.mjs` | Las reglas del buscador: acentos, plurales y varias palabras (sin navegador) |
+| `node pruebas/carta-buscar.js` | El buscador y los filtros, como los ve y los toca la gente |
+| `node pruebas/opciones-logica.mjs` | Los platillos que dan a escoger (sin navegador) |
+| `node pruebas/carta-platillo.js` | La hoja del platillo: verlo, escoger, agregar y cerrarla jalándola |
+| `node pruebas/mesa-logica.mjs` | Las decisiones del modo mesa: leer el QR, folios y errores (sin navegador) |
+| `node pruebas/carta-mesa.js` | Pedir desde la mesa: mandar, seguir el sello, llamar al mesero y pedir la cuenta (con un restaurante de mentira) |
 | `node pruebas/dinamica.js` | Efectos del inicio, "+ Agregar" en favoritos y "reducir movimiento" |
 | `node pruebas/asistente.js` | "Pregúntale al Güero": abrir, preguntar, XSS, errores de Floot y teclado (sin gastar créditos: la IA es falsa) |
 | `node pruebas/seo.mjs` | Lo que lee Google: canónica, vista previa al compartir, datos del restaurante y sitemap (sin navegador) |
