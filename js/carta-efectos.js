@@ -1,18 +1,17 @@
 /* =============================================================
    carta-efectos.js — Lo dinámico de la carta
 
-     1. Portada: burbujas, rayos, luz que sigue al mouse y parallax
-        (los mismos del inicio, desde efectos.js).
+     1. Portada: la foto baja más lento que la página (parallax,
+        el mismo del inicio, desde efectos.js).
      2. Categorías que aparecen al bajar, con desenfoque y SIN moverse:
         si se movieran, un toque rápido al "+" podría caer fuera.
      3. "Antes de pedir": el plato que sale girando y regresa con el
         dibujo del aviso elegido (idea del video del restaurante).
-     4. Corrientes de luz arriba de "Antes de pedir".
 
    Con "reducir movimiento", nada se mueve: solo cambia lo necesario.
    ============================================================= */
 
-import { quieto, crearBurbujas, seguirMouse, prepararParallax, prepararCorrientes } from "./efectos.js";
+import { quieto, prepararParallax } from "./efectos.js";
 
 
 /* ---------- 2. Categorías que aparecen al bajar ----------
@@ -62,7 +61,6 @@ function prepararAvisos() {
   const escena = document.querySelector(".avisos__escena");
   if (!escena) return;
   const plato = escena.querySelector(".avisos__plato");
-  const numero = escena.querySelector("[data-contador-numero]");
   const nombre = escena.querySelector("[data-contador-nombre]");
   const renglones = [...escena.querySelectorAll("[data-aviso]")];
   let activo = 0;
@@ -75,7 +73,6 @@ function prepararAvisos() {
 
     const cambiarDibujo = () => {
       escena.dataset.dibujo = String(indice);
-      numero.textContent = String(indice + 1).padStart(2, "0");
       nombre.textContent = renglones[indice].querySelector("h3").textContent;
     };
     if (quieto) {
@@ -99,9 +96,6 @@ function prepararAvisos() {
 }
 
 
-crearBurbujas();
-seguirMouse();
 prepararParallax();
-prepararCorrientes();
 prepararCategorias();
 prepararAvisos();

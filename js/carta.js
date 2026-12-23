@@ -191,7 +191,7 @@ function actualizarResumen() {
   const palabraCategoria = visibles.length === 1 ? "categoría" : "categorías";
 
   resumen.textContent =
-    `${nombre} · ${visibles.length} ${palabraCategoria} · ${totalPlatillos} platillos`;
+    `${nombre}: ${visibles.length} ${palabraCategoria}, ${totalPlatillos} platillos`;
 }
 
 
@@ -216,7 +216,7 @@ function crearCategoria(categoria) {
   seccion.setAttribute("aria-labelledby", `titulo-${categoria.id}`);
 
   const encabezadoCategoria = crear("header", "categoria__encabezado");
-  const titulo = crear("h2", "", categoria.nombre);
+  const titulo = crear("h2", "cinta-titulo", categoria.nombre);   // cinta azul, como en su carta impresa
   titulo.id = `titulo-${categoria.id}`;
   encabezadoCategoria.append(titulo);
   if (categoria.nota) {

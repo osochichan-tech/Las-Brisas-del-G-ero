@@ -46,12 +46,8 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   const titulo = await p.locator("h1").evaluate((h) => h.textContent.replace(/\s+/g, " ").trim());
   revisar(titulo === "Todo se prepara al momento", `   el título se lee completo ("${titulo}")`);
   revisar(await p.locator("h1 .palabra").count() === 5, "   el título va palabra por palabra (5)");
-  revisar(await p.locator(".carta-portada .burbujas span").count() >= 10, "   burbujas");
-  revisar(await p.locator(".carta-portada .rayos span").count() === 4, "   cuatro rayos de luz");
-  await p.mouse.move(500, 250);
-  await p.waitForTimeout(100);
-  const mx = await p.locator(".carta-portada").evaluate((s) => s.style.getPropertyValue("--mx"));
-  revisar(mx.endsWith("px"), `   luz que sigue al mouse (--mx: ${mx})`);
+  // Rediseño "carta impresa": sin burbujas, rayos ni luz que sigue al mouse (ver diseno.js)
+  revisar(await p.locator(".carta-portada .burbujas, .carta-portada .rayos, .foco-portada").count() === 0, "   sin adornos de plantilla (burbujas, rayos, luz)");
   await p.waitForTimeout(2200);
   const opFoto = await opacidad(p.locator(".carta-portada__foto"));
   revisar(Math.abs(opFoto - 0.45) < 0.02, `   la foto termina tenue para que el texto se lea (${opFoto})`);
@@ -88,21 +84,15 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
   revisar(altoTitulo > 20, `   título visible «Antes de pedir» (mide ${Math.round(altoTitulo)}px)`);
   revisar(await avisos.locator("li.aviso h3").count() === 3, "   los tres avisos en una lista");
   revisar(await avisos.locator(".avisos__plato[aria-hidden='true']").count() === 1, "   el «plato» es decorativo (oculto al lector)");
-  revisar(await avisos.locator("svg.corrientes[aria-hidden='true'] .corriente").count() >= 3, "   las tres corrientes de luz");
-  await bajarA(p, 0);
-  await p.waitForTimeout(200);
-  const trazo = () => avisos.locator(".corrientes").evaluate((c) => parseFloat(getComputedStyle(c).getPropertyValue("--trazo")));
-  const trazoArriba = await trazo();
+  revisar(await avisos.locator(".aviso__numero").count() === 0, "   los avisos no van numerados (no son pasos en orden)");
   await bajarHasta(p, ".avisos");
   await p.waitForTimeout(400);
-  const trazoAbajo = await trazo();
-  revisar(trazoArriba < 0.2 && trazoAbajo > 0.9, `   se dibujan al bajar (${trazoArriba.toFixed(2)} → ${trazoAbajo.toFixed(2)})`);
   const escena = avisos.locator(".avisos__escena");
   revisar(await escena.getAttribute("data-activo") === "0", "   empieza con «Cancelaciones»");
   await avisos.locator("li.aviso").nth(1).hover();
   await p.waitForTimeout(1100);
   const contador = (await avisos.locator(".avisos__contador").textContent()).replace(/\s+/g, " ");
-  revisar(await escena.getAttribute("data-activo") === "1" && contador.includes("02") && contador.includes("Alimentos crudos"), `   al pasar el mouse cambia el plato («${contador.trim()}»)`);
+  revisar(await escena.getAttribute("data-activo") === "1" && contador.trim() === "Alimentos crudos", `   al pasar el mouse cambia el plato («${contador.trim()}»)`);
   const enlace = avisos.getByRole("link", { name: "771 221 1301" });
   revisar((await enlace.getAttribute("href")).includes("cotizar%20un%20banquete"), "   el teléfono de banquetes sigue llevando a WhatsApp");
   await enlace.focus();
@@ -139,7 +129,6 @@ const opacidad = (loc) => loc.evaluate((e) => parseFloat(getComputedStyle(e).opa
 
   console.log("5. Con «reducir movimiento»");
   ({ ctx, p, errores } = await abrirCarta(navegador, { reducedMotion: "reduce" }));
-  revisar(await p.locator(".carta-portada .burbujas").isHidden() && await p.locator(".carta-portada .rayos").isHidden(), "   sin burbujas ni rayos");
   await p.waitForTimeout(600);
   revisar(Math.abs(await opacidad(p.locator(".carta-portada__foto")) - 0.45) < 0.02, "   la foto se ve tenue como siempre");
   await bajarA(p, 200);

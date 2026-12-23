@@ -6,7 +6,7 @@
   <title>Página no encontrada · Las Brisas del Güero</title>
   <!-- Google no debe mostrar esta página en sus resultados -->
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0B1622">
+  <meta name="theme-color" content="#2A130B">
   <!-- Íconos CUADRADOS: Google solo muestra un favicon cuadrado y de
        medida múltiplo de 48 px (si no, pone un globito). -->
   <link rel="icon" href="https://las-brisas-del-g-ero.pages.dev/favicon.ico" sizes="48x48">
@@ -18,6 +18,19 @@
        por ejemplo /algo/que/no/existe. Desde ahí, una ruta relativa como
        "css/base.css" buscaría /algo/que/no/css/base.css y no la encontraría. -->
   <style>
+    /* Las mismas letras y la madera del sitio, con direcciones completas */
+    @font-face {
+      font-family: "Libre Baskerville";
+      src: url("https://las-brisas-del-g-ero.pages.dev/assets/fonts/libre-baskerville-700.woff2") format("woff2");
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Libre Franklin";
+      src: url("https://las-brisas-del-g-ero.pages.dev/assets/fonts/libre-franklin-variable.woff2") format("woff2");
+      font-weight: 400 700;
+      font-display: swap;
+    }
     :root { color-scheme: dark; }
     * { box-sizing: border-box; margin: 0; }
     body {
@@ -25,29 +38,21 @@
       display: grid;
       place-items: center;
       padding: 1.5rem;
-      background: radial-gradient(ellipse at top, #1F3A5E, #0B1622 65%);
-      color: #F6EEDF;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #4A2418 url("https://las-brisas-del-g-ero.pages.dev/assets/img/madera.webp");
+      color: #FFFBF5;
+      font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
       line-height: 1.6;
       text-align: center;
     }
     main { max-width: 32rem; }
     img { width: min(60vw, 14rem); height: auto; }
-    .etiqueta {
-      margin-top: 1.5rem;
-      font-size: 0.8125rem;
-      font-weight: 600;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: #E3B062;
-    }
     h1 {
-      margin-top: 0.5rem;
-      font-family: Georgia, "Times New Roman", serif;
+      margin-top: 1.5rem;
+      font-family: "Libre Baskerville", Georgia, "Times New Roman", serif;
       font-size: clamp(2rem, 7vw, 3rem);
       line-height: 1.1;
     }
-    p { margin-top: 1rem; color: #D9CFBE; }
+    p { margin-top: 1rem; color: #EADFD0; }
     .botones {
       display: flex;
       flex-wrap: wrap;
@@ -60,16 +65,16 @@
       align-items: center;
       min-height: 48px;
       padding: 0 1.5rem;
-      border-radius: 999px;
-      font-weight: 600;
+      border-radius: 6px;
+      font-weight: 700;
       text-decoration: none;
     }
-    .principal { background: #F0714B; color: #1A0D07; }
-    .secundario { border: 1px solid rgb(246 238 223 / 0.4); color: #F6EEDF; }
-    a:focus-visible { outline: 3px solid #E3B062; outline-offset: 3px; }
+    .principal { background: #C8302C; color: #FFFFFF; }
+    .secundario { color: #E9A53A; text-decoration: underline; text-underline-offset: 0.2em; }
+    a:focus-visible { outline: 3px solid #E9A53A; outline-offset: 3px; }
     @media (hover: hover) and (pointer: fine) {
-      .principal:hover { background: #F58C6B; }
-      .secundario:hover { background: rgb(246 238 223 / 0.08); }
+      .principal:hover { background: #A92521; }
+      .secundario:hover { color: #FFFBF5; }
     }
   </style>
 </head>
@@ -77,9 +82,8 @@
   <main>
     <img src="https://las-brisas-del-g-ero.pages.dev/assets/img/logo-brisas.webp"
          alt="Las Brisas del Güero" width="900" height="486">
-    <p class="etiqueta">Error 404</p>
     <h1>Esta página se fue con la marea</h1>
-    <p>La dirección no existe o cambió. Te dejamos lo que sí está fresquecito:</p>
+    <p>La dirección no existe o cambió (error 404). Te dejamos lo que sí está fresquecito:</p>
     <div class="botones">
       <a class="principal" href="https://las-brisas-del-g-ero.pages.dev/carta">Ver la carta</a>
       <a class="secundario" href="https://las-brisas-del-g-ero.pages.dev/">Ir al inicio</a>

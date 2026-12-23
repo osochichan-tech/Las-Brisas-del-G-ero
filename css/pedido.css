@@ -15,10 +15,10 @@
   place-items: center;
   width: 1.875rem;             /* 30px se ven… */
   height: 1.875rem;
-  border: 1.5px solid var(--color-coral); /* coral sobre azul marino: más de 5:1 */
+  border: 1.5px solid var(--color-dorado); /* dorado sobre madera: más de 6:1 (el rojo daba 2.5:1) */
   border-radius: 50%;
   background: transparent;
-  color: var(--color-coral);
+  color: var(--color-dorado);
   transition:
     background-color var(--duracion-hover) ease,
     border-color var(--duracion-hover) ease,
@@ -119,7 +119,7 @@
   gap: var(--espacio-3);
   min-height: 3rem;
   padding-inline: var(--espacio-4);
-  border: 1.5px solid rgb(246 238 223 / 0.18);
+  border: 1.5px solid rgb(255 251 245 / 0.18);
   border-radius: var(--radio-chico);
   background: var(--color-abismo);
   cursor: pointer;
@@ -161,7 +161,7 @@
   place-items: center;
   width: 2.75rem;              /* 44px */
   height: 2.75rem;
-  border: 1.5px solid rgb(246 238 223 / 0.25);
+  border: 1.5px solid rgb(255 251 245 / 0.25);
   border-radius: 50%;
   color: var(--color-crema);
   font-size: 1.25rem;
@@ -200,11 +200,11 @@
   min-height: 3.5rem;
   margin-inline: auto;
   padding-inline: var(--espacio-5);
-  border: 1px solid rgb(246 238 223 / 0.14);
+  border: 1px solid rgb(255 251 245 / 0.14);
   border-radius: var(--radio-pildora);
   background: var(--color-abismo);
   color: var(--color-crema);
-  box-shadow: 0 12px 32px rgb(11 22 34 / 0.35);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
   font-weight: 700;
   transition:
     background-color var(--duracion-hover) ease,
@@ -279,7 +279,7 @@
     max-height: 100dvh;
     margin: 0 0 0 auto;        /* pegado a la derecha */
     border-radius: var(--radio-tarjeta) 0 0 var(--radio-tarjeta);
-    border-bottom: 1px solid rgb(246 238 223 / 0.12);
+    border-bottom: 1px solid rgb(255 251 245 / 0.12);
     transform: translateX(100%);
   }
   @starting-style {
@@ -307,7 +307,7 @@
   align-items: center;
   justify-content: space-between;
   padding-block: var(--espacio-4) var(--espacio-3);
-  border-bottom: 1px solid rgb(246 238 223 / 0.1);
+  border-bottom: 1px solid rgb(255 251 245 / 0.1);
   background: var(--color-oceano);
 }
 
@@ -355,7 +355,7 @@
   display: grid;
   gap: var(--espacio-2);
   padding-block: var(--espacio-4);
-  border-bottom: 1px dashed rgb(246 238 223 / 0.14);
+  border-bottom: 1px dashed rgb(255 251 245 / 0.14);
 }
 
 .linea__cabeza {
@@ -438,7 +438,7 @@
 }
 
 .boton--contorno-oscuro {
-  border-color: rgb(246 238 223 / 0.3);
+  border-color: rgb(255 251 245 / 0.3);
   color: var(--color-crema);
   font-weight: 600;
 }
@@ -487,16 +487,16 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  /* Al pasar el mouse se rellena de coral y el "+" da un cuarto de vuelta */
-  .renglon__agregar:hover { border-color: var(--color-coral); background: var(--color-coral); color: var(--color-texto-boton); }
+  /* Al pasar el mouse se rellena de dorado y el "+" da un cuarto de vuelta */
+  .renglon__agregar:hover { background: var(--color-dorado); color: var(--color-tinta); }
   .renglon__agregar:hover .renglon__icono--mas { transform: rotate(90deg); }
   .renglon__agregar--hecho:hover { border-color: var(--color-dorado); background: var(--color-dorado); color: var(--color-tinta); }
-  .cantidad__boton:hover  { background: rgb(246 238 223 / 0.1); }
-  .opcion:hover    { border-color: rgb(246 238 223 / 0.4); }
+  .cantidad__boton:hover  { background: rgb(255 251 245 / 0.1); }
+  .opcion:hover    { border-color: rgb(255 251 245 / 0.4); }
   .opcion:has(:checked):hover { border-color: var(--color-dorado); }
   .barra-pedido:hover     { background: var(--color-oceano); }
-  .pedido__cerrar:hover   { background: rgb(246 238 223 / 0.1); }
-  .boton--contorno-oscuro:hover { background: rgb(246 238 223 / 0.1); }
+  .pedido__cerrar:hover   { background: rgb(255 251 245 / 0.1); }
+  .boton--contorno-oscuro:hover { background: rgb(255 251 245 / 0.1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

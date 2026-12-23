@@ -4,9 +4,9 @@
    Usa los mismos tokens que el sitio: colores, espacios, radios y tiempos.
    ========================================================================== */
 
+/* Sin fondo propio: se ve la madera de todo el sitio (base.css) */
 .pagina-admin {
   min-height: 100vh;
-  background: var(--color-abismo);
   color: var(--color-crema);
 }
 
@@ -68,16 +68,13 @@
   object-position: 50% 30%;
 }
 
-/* Degradado del diseño: oscurece arriba (logo) y mucho abajo (texto) */
+/* Capa de madera oscura sobre la foto (un solo color) para que el texto se lea */
 .acceso__foto::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg,
-    rgb(11 22 34 / 0.75) 0%,
-    rgb(11 22 34 / 0.6) 40%,
-    rgb(11 22 34 / 0.96) 100%);
+  background: rgb(42 19 11 / 0.82);
 }
 
 .acceso__mensaje {
@@ -103,13 +100,7 @@
 
 .acceso__titular h1 {
   font-size: clamp(2rem, 4.6vw, 4rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
-}
-
-.acceso__titular .acento {
-  font-size: 1.12em;
-  letter-spacing: 0;
+  line-height: 1.1;
 }
 
 .acceso__raya {
@@ -161,8 +152,8 @@
   width: 3rem;
   height: 3rem;
   border-radius: var(--radio-chico);
-  background: rgb(240 113 75 / 0.18);
-  color: var(--color-coral);
+  background: rgb(233 165 58 / 0.15);
+  color: var(--color-dorado);
 }
 
 /* ---------- Lado de la tarjeta ---------- */
@@ -172,7 +163,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: var(--espacio-5) var(--espacio-4) var(--espacio-7);
-  background: radial-gradient(circle at 70% 20%, #16293F 0%, var(--color-abismo) 60%);
+  /* sin degradado: el fondo de madera de todo el sitio (base.css) */
 }
 
 .acceso__tarjeta {
@@ -182,10 +173,9 @@
   width: 100%;
   max-width: 28.75rem;         /* 460px */
   padding: var(--espacio-5);
-  border: 1px solid rgb(246 238 223 / 0.1);
-  border-radius: 1.625rem;     /* 26px */
-  background: var(--color-oceano);
-  box-shadow: var(--sombra-tarjeta);
+  /* Solo un marco: sin caja de color, los campos no quedan "caja dentro de caja" */
+  border: 1px solid rgb(255 251 245 / 0.22);
+  border-radius: var(--radio-tarjeta);
 }
 
 .acceso__encabezado {
@@ -273,7 +263,7 @@
   gap: 0.625rem;
   min-height: 3.25rem;         /* 52px */
   padding: 0 var(--espacio-4);
-  border: 1.5px solid rgb(246 238 223 / 0.18);
+  border: 1.5px solid rgb(255 251 245 / 0.18);
   border-radius: var(--radio-chico);
   background: var(--color-abismo);
   transition:
@@ -365,7 +355,7 @@
 .casilla input {
   width: 1.125rem;
   height: 1.125rem;
-  accent-color: var(--color-coral);
+  accent-color: var(--color-dorado);
 }
 
 /* Botón que se ve como enlace (abre la ayuda, no lleva a otra página) */
@@ -373,7 +363,7 @@
   min-height: 2.75rem;
   padding: 0 0.125rem;
   border: 0;
-  color: var(--color-coral);
+  color: var(--color-dorado);
   font-weight: 600;
   font-size: var(--texto-chico);
   transition: color var(--duracion-hover) ease;
@@ -383,7 +373,7 @@
   margin-top: calc(-1 * var(--espacio-3));
   padding: var(--espacio-3) var(--espacio-4);
   border-radius: 0.5rem;
-  background: rgb(246 238 223 / 0.06);
+  background: rgb(255 251 245 / 0.06);
   color: var(--color-crema-suave);
   font-size: var(--texto-chico);
   line-height: 1.5;
@@ -392,7 +382,6 @@
 .formulario__enviar {
   width: 100%;
   min-height: 3.375rem;        /* 54px */
-  box-shadow: 0 10px 30px rgb(240 113 75 / 0.3);
 }
 
 /* Mientras espera la respuesta del servidor */
@@ -403,7 +392,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .campo__ojo:hover    { color: var(--color-crema); }
-  .enlace-boton:hover  { color: var(--color-coral-hover); }
+  .enlace-boton:hover  { color: var(--color-crema); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -427,7 +416,7 @@
   max-width: 28rem;
   margin-inline: auto;
   padding: var(--espacio-6) var(--espacio-5);
-  border: 1px solid rgb(246 238 223 / 0.12);
+  border: 1px solid rgb(255 251 245 / 0.12);
   border-radius: var(--radio-tarjeta);
   background: var(--color-oceano);
 }
@@ -444,7 +433,7 @@
   justify-content: space-between;
   gap: var(--espacio-4);
   padding-bottom: var(--espacio-5);
-  border-bottom: 1px solid rgb(246 238 223 / 0.12);
+  border-bottom: 1px solid rgb(255 251 245 / 0.12);
 }
 
 .admin__sesion {
@@ -469,7 +458,7 @@
   margin-inline: calc(-1 * var(--margen-lateral));   /* de orilla a orilla en celular */
   padding-inline: var(--margen-lateral);
   background: var(--color-abismo);   /* sólido: con transparencia se asomaban los botones de abajo */
-  border-bottom: 1px solid rgb(246 238 223 / 0.12);
+  border-bottom: 1px solid rgb(255 251 245 / 0.12);
 }
 
 .panel-filtros__lista {
@@ -499,7 +488,7 @@
   flex-shrink: 0;
   min-height: 2.75rem;
   padding: 0 1.125rem;
-  border: 1.5px solid rgb(246 238 223 / 0.3);
+  border: 1.5px solid rgb(255 251 245 / 0.3);
   border-radius: var(--radio-pildora);
   font-size: var(--texto-chico);
   font-weight: 600;
@@ -553,7 +542,7 @@
   display: grid;
   gap: var(--espacio-3);
   padding-block: var(--espacio-4);
-  border-bottom: 1px solid rgb(246 238 223 / 0.1);
+  border-bottom: 1px solid rgb(255 251 245 / 0.1);
 }
 
 @media (min-width: 48rem) {
@@ -606,7 +595,7 @@
   gap: var(--espacio-1);
   min-height: 2.75rem;
   padding-inline: var(--espacio-3);
-  border: 1.5px solid rgb(246 238 223 / 0.18);
+  border: 1.5px solid rgb(255 251 245 / 0.18);
   border-radius: var(--radio-chico);
   background: var(--color-abismo);
   transition: border-color var(--duracion-hover) ease;
@@ -671,7 +660,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .panel-filtros .filtro[aria-pressed="false"]:hover {
-    background: rgb(246 238 223 / 0.1);
+    background: rgb(255 251 245 / 0.1);
   }
 }
 

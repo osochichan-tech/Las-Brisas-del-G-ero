@@ -34,7 +34,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 
 - **0 errores** con [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.2 AA) en las dos páginas.
-- **Contraste medido sobre la foto y los degradados**, que axe no puede revisar: todo el texto pasa 4.5:1 (o 3:1 en títulos grandes).
+- **Contraste medido sobre la foto y la madera**, que axe no puede revisar: todo el texto pasa 4.5:1 (o 3:1 en títulos grandes), y los botones "+" de la carta pasan 3:1 (por eso son dorados y no rojos).
 - **Navegable solo con teclado**: enlace "Saltar al contenido", anillo de foco dorado de 3 px y orden lógico.
 - Botones y enlaces de al menos **44 px** de alto para tocar con el dedo.
 - Filtros con `aria-pressed` y resumen con `aria-live`: el lector de pantalla anuncia el cambio.
@@ -62,13 +62,13 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── components.css  Encabezado, botones, tarjetas y ventanas (<dialog>)
 │   ├── pages.css       Secciones propias de cada página
 │   ├── pedido.css      Botón "+", barra y ventanas del pedido
-│   ├── dinamica.css    Efectos del inicio: burbujas, portal, cinta, WhatsApp flotante
+│   ├── dinamica.css    Efectos: entrada de la portada, cinta de palabras, WhatsApp flotante
 │   ├── servir.css      "Lo más destacado": el plato llega servido
 │   ├── asistente.css   Burbuja y plática de "Pregúntale al Güero"
 │   └── admin.css       Login y panel del dueño
 ├── js/
 │   ├── main.js             Menú (se esconde y se vuelve sólido) y barra de progreso
-│   ├── efectos.js          Efectos compartidos: burbujas, luz, parallax, corrientes
+│   ├── efectos.js          Efectos compartidos: parallax y "una vez por cuadro" al bajar
 │   ├── inicio.js           Efectos del inicio y "+ Agregar" en Lo más destacado
 │   ├── carta-efectos.js    Efectos de la carta y la sección "Antes de pedir"
 │   ├── carta.js            Dibuja la carta y maneja los filtros
@@ -163,18 +163,41 @@ Quedo pendiente de que me confirmen el total. ¡Gracias!
   funciones, así que el platillo entra igual que desde la carta. La barra
   lleva a `carta.html#pedido`, que abre "Tu pedido" directo.
 
+## Rediseño: que no parezca "hecho con IA"
+
+Un video ("10 señales de que una web está hecha con IA") describía la
+primera versión: degradados, brillos de neón, una palabra en cursiva en
+cada título, etiquetas chiquitas en mayúsculas, la letra Inter, tres
+tarjetas iguales... Se rediseñó copiando la **carta impresa del
+restaurante**, que es su identidad real:
+
+| En su carta impresa | En la página |
+|---|---|
+| Tablas de madera rojiza | Fondo `assets/img/madera.webp` (7 KB, hecha con código y que se repite sin costura) |
+| Títulos en cintas azul marino con puntas cortadas | `.cinta-titulo` en `base.css`: `clip-path` con forma de paralelogramo |
+| Letras blancas con patitas, en mayúsculas | [Libre Baskerville](https://fonts.google.com/specimen/Libre+Baskerville) |
+| "Bienvenidos" manuscrito con borde azul | [Courgette](https://fonts.google.com/specimen/Courgette) con `-webkit-text-stroke` y `paint-order` |
+| Listón rojo del logo | Botones y franja del buffet en un solo rojo, sin degradado |
+
+- Texto en [Libre Franklin](https://fonts.google.com/specimen/Libre+Franklin): clásica de imprenta y con ceros normales (Atkinson Hyperlegible se probó, pero su cero con raya se veía raro en "12:00").
+- La portada tiene un solo botón; "Pedir por WhatsApp" ya está en el menú.
+- Las reseñas: una grande y dos chicas, sin cajas.
+- "Lo más destacado": el plato se sirve sobre una mesa de madera (`assets/img/mesa.webp`).
+- `pruebas/diseno.js` revisa las 10 señales en las dos páginas, en computadora y en celular.
+
 ## Inicio dinámico
 
 Los efectos vienen de un prototipo hecho en Floot (React) y se pasaron a
 HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
 
-- Portada: la foto entra enfocándose, el título sube palabra por palabra,
-  rayos de luz y burbujas como bajo el agua, una luz que sigue al mouse y
-  parallax (la foto baja más lento que la página).
+- Portada: la foto entra enfocándose, el título sube palabra por palabra
+  y parallax (la foto baja más lento que la página).
 - Números que cuentan desde 0 (4.3 y 378), cinta de palabras, barra de
   progreso arriba y menú que se vuelve sólido al bajar.
-- Tarjetas que se inclinan con el mouse, buffet que se abre como un portal,
-  resplandor en el cierre y botón flotante de WhatsApp que pulsa.
+- La mesa de "Lo más destacado" se inclina con el mouse.
+- (En el rediseño se quitaron las burbujas, los rayos, la luz que seguía al
+  mouse, el buffet "portal", el resplandor del cierre, las corrientes de luz
+  y el pulso del WhatsApp: eran adornos de plantilla.)
 - "Lo más destacado" (idea de un video de referencia): unas manos traen el
   plato a la mesa. Al pasar el mouse (o tocar) otro platillo de la lista, el
   plato actual regresa por donde llegó y llega el nuevo. Los platos son
@@ -187,10 +210,7 @@ HTML, CSS y JavaScript sin librerías (`css/dinamica.css` y `js/inicio.js`):
     (homografía), y el fondo se quitó por color, como pantalla verde.
   - Platillos: Torre de mariscos ($260, Entradas) y Tostadas de atún
     rasurado ($215, Atún); los dos con "+ Agregar".
-- Corrientes de luz: tres líneas brillantes que se dibujan al bajar hacia
-  "Lo más destacado" y luego las recorren chispas. Usan `pathLength="1"` en el
-  SVG para dibujarse con `stroke-dashoffset` sin medir el largo de cada línea.
-- En la carta: la misma portada animada, categorías que aparecen al bajar
+- En la carta: la misma entrada de portada, categorías que aparecen al bajar
   (solo con desenfoque, sin moverse, para que un toque al "+" nunca falle) y
   "Antes de pedir": un "plato" que sale girando y regresa con el dibujo del
   aviso que elijas, inspirado en el video de un restaurante.
@@ -317,6 +337,7 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/asistente.js` | "Pregúntale al Güero": abrir, preguntar, XSS, errores de Floot y teclado (sin gastar créditos: la IA es falsa) |
 | `node pruebas/seo.mjs` | Lo que lee Google: canónica, vista previa al compartir, datos del restaurante y sitemap (sin navegador) |
 | `node pruebas/dinamica-carta.js` | Efectos de la carta, "Antes de pedir" y "reducir movimiento" |
+| `node pruebas/diseno.js` | Que no parezca "hecho con IA": revisa las 10 señales del video y la identidad de la carta impresa |
 | `node pruebas/admin-login.js` | Inicio y cierre de sesión, "Recordarme", cuenta sin permiso |
 | `node pruebas/admin-precios.js` | Editar precios, precios inválidos, doble toque, sin internet |
 | `node pruebas/admin-platillos.js` | Agregar, editar y borrar platillos |
@@ -337,8 +358,8 @@ regresan todo como estaba (precio original, 150 platillos).
 ## Créditos
 
 - **Fuentes** (licencia [SIL Open Font License 1.1](https://openfontlicense.org)):
-  [Fraunces](https://fonts.google.com/specimen/Fraunces) para títulos,
-  [Inter](https://fonts.google.com/specimen/Inter) para texto y
-  [Caveat Brush](https://fonts.google.com/specimen/Caveat+Brush) para la palabra de acento.
+  [Libre Baskerville](https://fonts.google.com/specimen/Libre+Baskerville) para títulos,
+  [Libre Franklin](https://fonts.google.com/specimen/Libre+Franklin) para texto y
+  [Courgette](https://fonts.google.com/specimen/Courgette) para "Bienvenidos".
 - **Fotos** de las sucursales Cubitos y Plutarco: © Las Brisas del Güero, usadas con permiso del negocio.
 - Logo y contenido de la carta: © Las Brisas del Güero.

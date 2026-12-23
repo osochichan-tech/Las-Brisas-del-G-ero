@@ -13,7 +13,8 @@
 const { chromium } = require("playwright");
 
 const BASE = "http://localhost:8765/";
-const PAGINAS = ["index.html", "carta.html"];
+// El panel (admin.html) solo se revisa en lo general: no tiene secciones con cinta
+const PAGINAS = ["index.html", "carta.html", "admin.html"];
 
 let fallas = 0;
 function revisar(condicion, descripcion) {
@@ -46,15 +47,25 @@ function medir() {
   const neon = [];
   const adornosLuz = document.querySelectorAll(".corrientes, .rayos, .burbujas, .foco-portada, .cierre__brillo, .servir__brillo, .buffet__remolino");
   for (const e of adornosLuz) neon.push(nombre(e));
+  // Una sombra "de neón": de un color con saturación (no gris ni negro) y
+  // desenfocada 10px o más. El navegador la escribe así:
+  //   "rgba(240, 113, 75, 0.3) 0px 10px 30px 0px"  (color, x, y, desenfoque, ...)
+  // Por eso cada sombra se separa (en las comas que NO están dentro de
+  // paréntesis) y el desenfoque es el TERCER número.
+  const esNeon = (sombra) => {
+    const color = sombra.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/);
+    if (!color) return false;
+    const [r, g, b] = [+color[1], +color[2], +color[3]];
+    const alfa = color[4] === undefined ? 1 : +color[4];
+    const numeros = [...sombra.replace(color[0], "").matchAll(/(-?[\d.]+)px/g)].map((m) => +m[1]);
+    const desenfoque = numeros[2] ?? 0;
+    return Math.max(r, g, b) - Math.min(r, g, b) > 60 && alfa > 0.1 && desenfoque >= 10;
+  };
+  const separar = (valor) => (valor && valor !== "none" ? valor.split(/,(?![^(]*\))/) : []);
   for (const e of visibles) {
     const s = estilo(e);
-    const sombras = [s.boxShadow, s.textShadow, s.filter].join(" ");
-    // un color con saturación (no gris ni negro) y desenfoque de 10px o más
-    for (const m of sombras.matchAll(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)[^,]*?(\d+)px(?: (\d+)px)?/g)) {
-      const [r, g, b] = [+m[1], +m[2], +m[3]];
-      const saturado = Math.max(r, g, b) - Math.min(r, g, b) > 60;
-      if (saturado && sombras.includes("px") && /(?:1\d|[2-9]\d)px/.test(m[0])) { neon.push(nombre(e)); break; }
-    }
+    const sombras = [...separar(s.boxShadow), ...separar(s.textShadow), ...(s.filter.match(/drop-shadow\([^)]*\)[^)]*\)/g) || [])];
+    if (sombras.some(esNeon)) neon.push(nombre(e));
   }
 
   // 3. Crema + terracota: secciones con fondo crema
@@ -173,7 +184,9 @@ const lista = (arr) => (arr.length ? arr.slice(0, 6).join(", ") + (arr.length > 
       revisar(m.rotulos.length === 0, `   07 sin rótulos chiquitos en mayúsculas (${lista(m.rotulos)})`);
       revisar(m.letrasPlantilla.length === 0, `   08 sin Inter ni Geist (letras: ${m.letras.join(", ")})`);
       revisar(m.anidadas.length === 0, `   10 sin tarjetas dentro de tarjetas (${lista(m.anidadas)})`);
-      revisar(m.titulosSeccion > 0 && m.enCinta === m.titulosSeccion, `   los títulos de sección van en cinta azul, como en la carta (${m.enCinta} de ${m.titulosSeccion})`);
+      if (pagina !== "admin.html") {
+        revisar(m.titulosSeccion > 0 && m.enCinta === m.titulosSeccion, `   los títulos de sección van en cinta azul, como en la carta (${m.enCinta} de ${m.titulosSeccion})`);
+      }
       revisar(/madera\.webp/.test(m.fondoBody), "   el fondo son las tablas de madera");
       await ctx.close();
     }

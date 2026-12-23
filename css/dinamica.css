@@ -332,7 +332,7 @@ body { overflow-x: clip; }
    CARTA
    ========================================================================== */
 
-/* ---------- Portada: los mismos adornos que el inicio ----------
+/* ---------- Portada: la misma entrada de foto que el inicio ----------
    La foto de la carta es tenue (opacity 0.45, ver pages.css): su entrada
    termina en 0.45, no en 1, para que el título se siga leyendo. */
 .carta-portada__foto {
@@ -403,26 +403,18 @@ body { overflow-x: clip; }
   transition: transform 400ms var(--ease-out);
 }
 
-.aviso--rojo::before { background: var(--color-coral); }
+.aviso--rojo::before { background: #F07467; }
 
 .avisos__escena[data-activo="0"] [data-aviso="0"],
 .avisos__escena[data-activo="1"] [data-aviso="1"],
 .avisos__escena[data-activo="2"] [data-aviso="2"] {
-  border-color: rgb(227 176 98 / 0.35);
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(255 255 255 / 0.05);
 }
-
-.avisos__escena[data-activo="2"] [data-aviso="2"] { border-color: rgb(240 113 75 / 0.45); }
 
 .avisos__escena[data-activo="0"] [data-aviso="0"]::before,
 .avisos__escena[data-activo="1"] [data-aviso="1"]::before,
 .avisos__escena[data-activo="2"] [data-aviso="2"]::before {
   transform: scaleY(1);
-}
-
-/* Las corrientes de esta sección van en su franja de arriba, como en el inicio */
-.avisos .corrientes {
-  height: calc(var(--espacio-9) - 1.5rem);
 }
 
 
