@@ -71,17 +71,24 @@ export function avanceDeEscena(seccion, dibujar, adelanto = 0) {
   let meta = 0;
   let avance = 0;
   let cuadro = 0;
-  let antes = 0;
+  let antes = null;            // cuándo fue el cuadro anterior (null: no hay movimiento)
   let alto = window.innerHeight;
   let ancho = window.innerWidth;
 
+  // "ahora" lo da el navegador y solo se compara con otro "ahora". No se mezcla con
+  // performance.now(): son relojes distintos y la resta podía salir negativa.
   function paso(ahora) {
-    const ms = Math.min(50, ahora - antes);
+    const ms = antes === null ? 16 : Math.min(50, ahora - antes);   // 16 ms = un cuadro a 60 Hz
     antes = ahora;
     avance += (meta - avance) * (1 - Math.exp(-ms / 70));
     if (Math.abs(meta - avance) < 0.0006) avance = meta;
     dibujar(avance, alto, ancho);
-    cuadro = avance === meta ? 0 : requestAnimationFrame(paso);
+    if (avance !== meta) {
+      cuadro = requestAnimationFrame(paso);
+    } else {                   // ya llegó: dejamos de gastar batería
+      cuadro = 0;
+      antes = null;
+    }
   }
 
   alBajar((y, altoVentana) => {
@@ -91,10 +98,7 @@ export function avanceDeEscena(seccion, dibujar, adelanto = 0) {
     const desde = seccion.offsetTop - alto * adelanto;
     const hasta = seccion.offsetTop + seccion.offsetHeight - alto;
     meta = hasta > desde ? limitar((y - desde) / (hasta - desde)) : 0;
-    if (!cuadro && (meta !== avance || cambioMedida)) {
-      antes = performance.now();
-      cuadro = requestAnimationFrame(paso);
-    }
+    if (!cuadro && (meta !== avance || cambioMedida)) cuadro = requestAnimationFrame(paso);
   });
 }
 

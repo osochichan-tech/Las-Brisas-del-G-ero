@@ -140,6 +140,26 @@ const seVe = async (l) => await puesto(l) && l.evaluate((e) => { const c = e.get
     await ctx.close();
   }
 
+  console.log("7. Al bajar, el avance nunca da un brinco para atrás");
+  // requestAnimationFrame dice cuándo EMPEZÓ el cuadro, que puede ser unos
+  // milisegundos antes que performance.now(). Aquí lo atrasamos a propósito.
+  ({ ctx, p } = await abrir(navegador, {}, (x) => x.addInitScript(() => {
+    const original = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (funcion) => original((t) => funcion(t - 40));
+  })));
+  const avances = await p.evaluate(async () => {
+    const { avanceDeEscena } = await import("/js/efectos.js");
+    const seccion = document.querySelector("[data-torre]");
+    const vistos = [];
+    avanceDeEscena(seccion, (avance) => vistos.push(avance));
+    window.scrollTo(0, seccion.offsetTop + 600);
+    await new Promise((listo) => setTimeout(listo, 700));
+    return vistos;
+  });
+  const minimo = Math.min(...avances);
+  revisar(avances.length > 5 && minimo >= 0 && avances.every((a, i) => i === 0 || a >= avances[i - 1]), `   siempre hacia adelante (${avances.length} cuadros, el menor ${minimo.toFixed(2)})`);
+  await ctx.close();
+
   await navegador.close();
   console.log(fallas ? `\n${fallas} prueba(s) fallaron` : "\nTodo bien");
   process.exit(fallas ? 1 : 0);
