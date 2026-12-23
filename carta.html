@@ -41,12 +41,24 @@
   <link rel="stylesheet" href="css/pedido.css">
   <link rel="stylesheet" href="css/dinamica.css">
   <link rel="stylesheet" href="css/asistente.css">
+  <link rel="stylesheet" href="css/mesa.css">
 
   <!-- Íconos CUADRADOS: Google solo muestra un favicon cuadrado y de
        medida múltiplo de 48 px (si no, pone un globito). -->
   <link rel="icon" href="favicon.ico" sizes="48x48">
   <link rel="icon" href="assets/img/icono-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+
+  <!-- ¿Se abrió con el QR de una mesa? Se decide aquí, antes de dibujar, para que el
+       botón de WhatsApp no aparezca y se quite. js/mesa-vista.js revisa después que el
+       QR esté bien hecho y pone todo lo demás. -->
+  <script>
+    try {
+      if (/[?&]mesa=/.test(location.search) || sessionStorage.getItem("brisas-mesa")) {
+        document.documentElement.classList.add("en-mesa");
+      }
+    } catch { /* con las cookies bloqueadas no hay sessionStorage: se ve la carta normal */ }
+  </script>
 
   <!-- type="module": cada archivo JS tiene su propio espacio de variables (no chocan
        entre sí) y, como "defer", corre cuando el HTML ya terminó de leerse -->
@@ -84,6 +96,12 @@
       <a class="boton boton--coral boton--chico encabezado__accion" href="https://wa.me/527712211301">
         Pedir por WhatsApp
       </a>
+
+      <!-- Solo con el QR de una mesa: ocupa el lugar del botón de WhatsApp -->
+      <p class="letrero-mesa" data-letrero-mesa hidden>
+        <span class="letrero-mesa__numero" data-numero-mesa></span>
+        <span class="letrero-mesa__sucursal" data-sucursal-mesa></span>
+      </p>
     </div>
   </header>
 
@@ -267,10 +285,17 @@
   <!-- Aviso solo para lector de pantalla: "Se agregó Empanada de camarón" -->
   <p class="solo-lector" role="status" data-anuncio-pedido></p>
 
-  <button class="barra-pedido" type="button" data-barra-pedido hidden>
-    <span class="barra-pedido__texto">Ver mi pedido</span>
-    <span class="barra-pedido__cuenta" data-barra-cuenta></span>
-  </button>
+  <!-- En la mesa esta barra lleva dos botones y siempre está a la vista (css/mesa.css) -->
+  <div class="barra-mesa" data-barra-mesa>
+    <button class="barra-mesa__llamar" type="button" aria-haspopup="dialog" data-abrir-llamada hidden>
+      <svg class="barra-mesa__campana" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5v3.5H5.5V12A6.5 6.5 0 0 1 12 5.5z"/><path d="M3.5 18.5h17M12 5.5V3M10 3h4"/></svg>
+      <span data-texto-llamada>Llamar al mesero</span>
+    </button>
+    <button class="barra-pedido" type="button" data-barra-pedido hidden>
+      <span class="barra-pedido__texto" data-texto-barra>Ver mi pedido</span>
+      <span class="barra-pedido__cuenta" data-barra-cuenta></span>
+    </button>
+  </div>
 
   <!-- WhatsApp flotante, igual que en el inicio (dinamica.css) -->
   <aside aria-label="WhatsApp">
@@ -326,20 +351,40 @@
     </form>
   </dialog>
 
+  <!-- Hoja "¿Qué necesitas?", solo en la mesa. Dos toques: abrir y escoger. -->
+  <dialog class="dialogo hoja" data-dialogo-llamada aria-labelledby="titulo-llamada">
+    <div class="llamada">
+      <header class="llamada__cabeza" data-agarradera>
+        <span class="hoja__asa" aria-hidden="true"></span>
+        <h2 id="titulo-llamada" tabindex="-1">¿Qué necesitas?</h2>
+        <button class="pedido__cerrar" type="button" data-cerrar-llamada aria-label="Cerrar">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+      <button class="llamada__opcion" type="button" data-motivo="mesero">Que venga mi mesero</button>
+      <button class="llamada__opcion" type="button" data-motivo="cuenta">La cuenta, por favor</button>
+      <p class="formulario__mensaje" role="alert" data-mensaje-llamada></p>
+    </div>
+  </dialog>
+
   <!-- Ventana "Tu pedido": revisar platillos, datos de entrega y enviar.
-       En celular sube desde abajo; en computadora es un panel a la derecha. -->
+       En celular sube desde abajo; en computadora es un panel a la derecha.
+       data-para-llevar: solo desde casa (WhatsApp). data-para-mesa: solo con el QR. -->
   <dialog class="dialogo dialogo--pedido hoja" data-dialogo-pedido aria-labelledby="titulo-pedido">
     <div class="pedido">
       <header class="pedido__cabeza" data-agarradera>
         <span class="hoja__asa" aria-hidden="true"></span>
-        <h2 id="titulo-pedido" tabindex="-1">Tu pedido</h2>
+        <div>
+          <h2 id="titulo-pedido" tabindex="-1">Tu pedido</h2>
+          <p class="dialogo__contexto" data-nombre-mesa data-para-mesa hidden></p>
+        </div>
         <button class="pedido__cerrar" type="button" data-cerrar-pedido aria-label="Cerrar">
           <span aria-hidden="true">✕</span>
         </button>
       </header>
 
       <div class="pedido__vacio" data-pedido-vacio hidden>
-        <p>Aún no agregas platillos.</p>
+        <p data-texto-vacio>Aún no agregas platillos.</p>
         <button class="boton boton--coral" type="button" data-ver-carta>Ver la carta</button>
       </div>
 
@@ -349,88 +394,107 @@
         <ul class="pedido__lineas" data-lineas></ul>
 
         <p class="pedido__subtotal">
-          <span>Subtotal</span>
+          <span data-texto-subtotal>Subtotal</span>
           <span data-subtotal></span>
         </p>
 
-        <fieldset class="dialogo__precios">
-          <legend>¿Cómo lo quieres?</legend>
-          <div class="opciones opciones--fila">
-            <label class="opcion"><input type="radio" name="modo" value="domicilio"> A domicilio</label>
-            <label class="opcion"><input type="radio" name="modo" value="recoger"> Paso a recoger</label>
-          </div>
-        </fieldset>
+        <div class="pedido__parte" data-para-llevar>
+          <fieldset class="dialogo__precios">
+            <legend>¿Cómo lo quieres?</legend>
+            <div class="opciones opciones--fila">
+              <label class="opcion"><input type="radio" name="modo" value="domicilio"> A domicilio</label>
+              <label class="opcion"><input type="radio" name="modo" value="recoger"> Paso a recoger</label>
+            </div>
+          </fieldset>
 
-        <div class="dialogo__campo">
-          <label for="pedido-nombre">Nombre</label>
-          <input class="dialogo__entrada" id="pedido-nombre" name="nombre" autocomplete="name" required>
-        </div>
-
-        <div class="pedido__grupo" data-solo="domicilio">
           <div class="dialogo__campo">
-            <label for="pedido-direccion">Dirección <span class="dialogo__opcional">(calle, número y colonia)</span></label>
-            <input class="dialogo__entrada" id="pedido-direccion" name="direccion" autocomplete="street-address" required>
+            <label for="pedido-nombre">Nombre</label>
+            <input class="dialogo__entrada" id="pedido-nombre" name="nombre" autocomplete="name" required>
           </div>
-          <div class="dialogo__campo">
-            <label for="pedido-referencias">Referencias <span class="dialogo__opcional">(opcional)</span></label>
-            <input class="dialogo__entrada" id="pedido-referencias" name="referencias" placeholder="Casa azul, junto a la tienda…">
+
+          <div class="pedido__grupo" data-solo="domicilio">
+            <div class="dialogo__campo">
+              <label for="pedido-direccion">Dirección <span class="dialogo__opcional">(calle, número y colonia)</span></label>
+              <input class="dialogo__entrada" id="pedido-direccion" name="direccion" autocomplete="street-address" required>
+            </div>
+            <div class="dialogo__campo">
+              <label for="pedido-referencias">Referencias <span class="dialogo__opcional">(opcional)</span></label>
+              <input class="dialogo__entrada" id="pedido-referencias" name="referencias" placeholder="Casa azul, junto a la tienda…">
+            </div>
+            <div class="pedido__ubicacion">
+              <button class="boton boton--contorno-oscuro boton--chico" type="button" data-ubicacion>
+                <span aria-hidden="true">📍</span> <span data-texto-ubicacion>Compartir mi ubicación</span>
+              </button>
+              <p class="dialogo__ayuda" data-estado-ubicacion role="status"></p>
+            </div>
           </div>
-          <div class="pedido__ubicacion">
-            <button class="boton boton--contorno-oscuro boton--chico" type="button" data-ubicacion>
-              <span aria-hidden="true">📍</span> <span data-texto-ubicacion>Compartir mi ubicación</span>
-            </button>
-            <p class="dialogo__ayuda" data-estado-ubicacion role="status"></p>
+
+          <fieldset class="dialogo__precios" data-solo="recoger">
+            <legend>Sucursal</legend>
+            <div class="opciones opciones--fila">
+              <label class="opcion"><input type="radio" name="sucursal" value="Cubitos"> Cubitos</label>
+              <label class="opcion"><input type="radio" name="sucursal" value="Plutarco"> Plutarco</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="dialogo__precios">
+            <legend>Pago</legend>
+            <div class="opciones opciones--fila">
+              <label class="opcion"><input type="radio" name="pago" value="efectivo"> Efectivo</label>
+              <label class="opcion" data-solo="domicilio"><input type="radio" name="pago" value="transferencia"> Transferencia</label>
+              <label class="opcion" data-solo="recoger"><input type="radio" name="pago" value="tarjeta"> Tarjeta</label>
+            </div>
+          </fieldset>
+
+          <!-- type="text" + inputmode="numeric": teclado de números sin las
+               flechitas ni los problemas de type="number" -->
+          <div class="dialogo__campo" data-paga-con>
+            <label for="pedido-paga-con">¿Con cuánto pagas? <span class="dialogo__opcional">(opcional, para llevarte cambio)</span></label>
+            <input class="dialogo__entrada" id="pedido-paga-con" name="pagaCon" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="Ej. 500">
           </div>
+
+          <div class="pedido__envio" data-solo="domicilio">
+            <h3>Envío</h3>
+            <p data-aviso-envio>Sin costo dentro de la misma colonia. Para otras zonas, el costo depende de la distancia; te lo confirmamos por WhatsApp junto con el total de tu pedido.</p>
+          </div>
+
+          <p class="pedido__cerrado" data-aviso-cerrado hidden>
+            En este momento estamos cerrados. Abrimos todos los días de 9 am a 7 pm;
+            puedes enviar tu pedido y te respondemos al abrir.
+          </p>
         </div>
-
-        <fieldset class="dialogo__precios" data-solo="recoger">
-          <legend>Sucursal</legend>
-          <div class="opciones opciones--fila">
-            <label class="opcion"><input type="radio" name="sucursal" value="Cubitos"> Cubitos</label>
-            <label class="opcion"><input type="radio" name="sucursal" value="Plutarco"> Plutarco</label>
-          </div>
-        </fieldset>
-
-        <fieldset class="dialogo__precios">
-          <legend>Pago</legend>
-          <div class="opciones opciones--fila">
-            <label class="opcion"><input type="radio" name="pago" value="efectivo"> Efectivo</label>
-            <label class="opcion" data-solo="domicilio"><input type="radio" name="pago" value="transferencia"> Transferencia</label>
-            <label class="opcion" data-solo="recoger"><input type="radio" name="pago" value="tarjeta"> Tarjeta</label>
-          </div>
-        </fieldset>
-
-        <!-- type="text" + inputmode="numeric": teclado de números sin las
-             flechitas ni los problemas de type="number" -->
-        <div class="dialogo__campo" data-paga-con>
-          <label for="pedido-paga-con">¿Con cuánto pagas? <span class="dialogo__opcional">(opcional, para llevarte cambio)</span></label>
-          <input class="dialogo__entrada" id="pedido-paga-con" name="pagaCon" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" placeholder="Ej. 500">
-        </div>
-
-        <div class="pedido__envio" data-solo="domicilio">
-          <h3>Envío</h3>
-          <p data-aviso-envio>Sin costo dentro de la misma colonia. Para otras zonas, el costo depende de la distancia; te lo confirmamos por WhatsApp junto con el total de tu pedido.</p>
-        </div>
-
-        <p class="pedido__cerrado" data-aviso-cerrado hidden>
-          En este momento estamos cerrados. Abrimos todos los días de 9 am a 7 pm;
-          puedes enviar tu pedido y te respondemos al abrir.
-        </p>
 
         <p class="formulario__mensaje" data-mensaje-pedido role="alert"></p>
 
-        <button class="boton boton--coral pedido__enviar" type="submit" data-enviar-pedido>
-          Enviar pedido por WhatsApp
-        </button>
-        <p class="dialogo__ayuda pedido__nota-envio">Se abrirá WhatsApp con tu pedido escrito. Solo tienes que tocar Enviar.</p>
+        <div class="pedido__parte" data-para-mesa hidden>
+          <button class="boton boton--coral pedido__enviar" type="submit" data-enviar-mesero>Enviar a mi mesero</button>
+          <p class="dialogo__ayuda pedido__nota-envio">Tu mesero lo confirma contigo antes de que entre a la cocina.</p>
+        </div>
 
-        <!-- Respuesta inmediata al pedido: la página no puede contestar dentro de
-             WhatsApp, pero sí avisar aquí qué sigue (role="status" lo lee en voz alta) -->
-        <div class="pedido__enviado" data-pedido-enviado role="status" hidden>
-          <p><strong>¡Gracias!</strong> Cuando lo envíes en WhatsApp, en un momento te atendemos para confirmar tu pedido y el total.</p>
-          <button class="boton-texto" type="button" data-pedido-nuevo>Empezar un pedido nuevo</button>
+        <div class="pedido__parte" data-para-llevar>
+          <button class="boton boton--coral pedido__enviar" type="submit" data-enviar-pedido>
+            Enviar pedido por WhatsApp
+          </button>
+          <p class="dialogo__ayuda pedido__nota-envio">Se abrirá WhatsApp con tu pedido escrito. Solo tienes que tocar Enviar.</p>
+
+          <!-- Respuesta inmediata al pedido: la página no puede contestar dentro de
+               WhatsApp, pero sí avisar aquí qué sigue (role="status" lo lee en voz alta) -->
+          <div class="pedido__enviado" data-pedido-enviado role="status" hidden>
+            <p><strong>¡Gracias!</strong> Cuando lo envíes en WhatsApp, en un momento te atendemos para confirmar tu pedido y el total.</p>
+            <button class="boton-texto" type="button" data-pedido-nuevo>Empezar un pedido nuevo</button>
+          </div>
         </div>
       </form>
+
+      <!-- Lo que ya se mandó desde este teléfono: una comanda de papel por pedido -->
+      <section class="comandas" aria-labelledby="titulo-comandas" data-comandas hidden>
+        <h3 id="titulo-comandas" tabindex="-1">Ya pediste</h3>
+        <p class="comandas__aviso" role="status" data-aviso-comanda></p>
+        <ol class="comandas__lista" data-lista-comandas></ol>
+        <p class="comandas__total" data-total-comandas hidden></p>
+      </section>
+
+      <button class="boton-texto pedido__salir" type="button" data-salir-mesa data-para-mesa hidden>No estoy en el restaurante</button>
     </div>
   </dialog>
 </body>

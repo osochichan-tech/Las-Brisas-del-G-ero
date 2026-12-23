@@ -9,7 +9,7 @@
 
 import {
   claveDe, nombreDe, pedidoVacio, cargarPedido, guardarPedido, agregar, cambiarCantidad,
-  quitar, ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, armarMensaje,
+  quitar, ponerNota, vaciar, descontar, cuenta, sincronizar, revisarEnvio, armarMensaje,
   enlaceWhatsApp, estaAbierto, resumenCuenta,
 } from "../js/pedido.js";
 
@@ -52,6 +52,12 @@ revisar(p.lineas[0].nota === "", "   sin cambiar el pedido original (funciones p
 const conEntrega = { ...p, entrega: { ...p.entrega, nombre: "Ana" } };
 const vacio = vaciar(conEntrega);
 revisar(vacio.lineas.length === 0 && vacio.entrega.nombre === "Ana", "   vaciar borra platillos pero recuerda los datos de entrega");
+// En la mesa: se mandan 2 empanadas y, mientras viaja el pedido, la persona agrega una más y un cóctel
+const enviadas = agregar(pedidoVacio(), EMPANADA, 2).lineas;
+const mientras = agregar(agregar(agregar(pedidoVacio(), EMPANADA, 2), EMPANADA), COCTEL);
+const quedaron = descontar(mientras, enviadas).lineas.map((l) => [l.nombre, l.cantidad]);
+revisar(JSON.stringify(quedaron) === '[["Empanada de camarón",1],["Cóctel de camarón",1]]', `   descontar quita solo lo que se mandó (${JSON.stringify(quedaron)})`);
+revisar(descontar(agregar(pedidoVacio(), EMPANADA, 2), enviadas).lineas.length === 0, "   y si se mandó todo, queda vacío");
 
 console.log("2b. Mismo platillo con otra nota");
 const SIN_CEBOLLA = { ...EMPANADA, nota: "sin cebolla" };

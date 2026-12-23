@@ -30,6 +30,12 @@ export function claveDe(platillo, tamano, categoria, opcion) {
   return `${base}|${tamano ?? ""}${opcion ? `|${opcion}` : ""}`;
 }
 
+/** Lo contrario de claveDe: "id:12|Chico|A la diabla" → { base: "id:12", tamano: "Chico", opcion: "A la diabla" } */
+export function partesDe(clave) {
+  const [base, tamano, opcion] = sinNumero(clave).split("|");
+  return { base, tamano: tamano || null, opcion: opcion || null };
+}
+
 /** Nombre que lee la cocina: "Cócteles · Camarón" y no solo "Camarón".
  *  Si había que escoger, solo lo escogido: "Camarones · A la diabla". */
 export function nombreDe(platillo, categoria, opcion) {
@@ -121,6 +127,16 @@ export function vaciar(pedido) {
   return { ...pedido, lineas: [] };
 }
 
+/** Quita lo que ya se mandó a la mesa. Si mientras viajaba el pedido agregaste
+ *  algo más, eso se queda (vaciar lo habría perdido). */
+export function descontar(pedido, enviadas) {
+  const lineas = pedido.lineas.flatMap((l) => {
+    const quedan = l.cantidad - (enviadas.find((e) => e.clave === l.clave)?.cantidad ?? 0);
+    return quedan > 0 ? [{ ...l, cantidad: quedan }] : [];
+  });
+  return { ...pedido, lineas };
+}
+
 /** Cuántos platillos y cuánto suman (sin contar los que ya no están en la carta). */
 export function cuenta(pedido) {
   let platillos = 0, subtotal = 0;
@@ -147,7 +163,7 @@ export function resumenCuenta(pedido) {
 export function sincronizar(pedido, carta) {
   const lineas = pedido.lineas.map((linea) => {
     const clave = sinNumero(linea.clave);
-    const [, tamano, opcion] = clave.split("|");
+    const { tamano, opcion } = partesDe(clave);
     for (const categoria of carta.categorias) {
       const platillo = categoria.platillos.find((p) => claveDe(p, tamano, categoria, opcion) === clave);
       if (!platillo) continue;

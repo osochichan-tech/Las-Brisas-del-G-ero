@@ -14,12 +14,13 @@
 
 import {
   claveDe, nombreDe, cargarPedido, guardarPedido, agregar, cambiarCantidad, quitar,
-  ponerNota, vaciar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos, resumenCuenta,
+  ponerNota, vaciar, descontar, cuenta, sincronizar, revisarEnvio, enlaceWhatsApp, estaAbierto, soloDigitos, resumenCuenta,
 } from "./pedido.js";
 import { crear } from "./crear.js";
 import { fotoDe } from "./fotos.js";
 import { opcionesDe } from "./opciones.js";
 import { jalarParaCerrar } from "./hoja.js";
+import { mesa, almacen, alAbrirPedido, yaPidio, enviarComanda, ocupar, desocupar } from "./mesa-vista.js";
 
 const barra = document.querySelector("[data-barra-pedido]");
 const barraCuenta = document.querySelector("[data-barra-cuenta]");
@@ -40,7 +41,7 @@ const confirmarHoja = hoja.querySelector("[data-confirmar-platillo]");
 
 const pesos = (n) => `$${n}`;
 
-let pedido = cargarPedido();
+let pedido = cargarPedido(almacen);   // en la mesa va en su propio almacén (mesa.js)
 let enHoja = null;   // { platillo, categoria, cantidad, origen, mas } mientras la hoja está abierta
 
 
@@ -61,7 +62,7 @@ export function iniciarPedido(carta) {
 // Único lugar donde cambia el pedido: guarda y vuelve a dibujar
 function cambiar(nuevo, { animar = true } = {}) {
   pedido = nuevo;
-  guardarPedido(pedido);
+  guardarPedido(pedido, almacen);
   dibujarBarra(animar);
 }
 
@@ -230,11 +231,13 @@ jalarParaCerrar(hoja);
 
 function dibujarBarra(animar) {
   const habia = !barra.hidden;
-  barra.hidden = pedido.lineas.length === 0;
+  const vacio = pedido.lineas.length === 0;
+  barra.hidden = vacio && !mesa;      // en la mesa siempre está: ahí se ve también lo ya pedido
   document.body.classList.toggle("con-pedido", !barra.hidden);
   if (barra.hidden) return;
 
-  barraCuenta.textContent = resumenCuenta(pedido);
+  // En la mesa la barra lleva dos botones y solo cabe el total
+  barraCuenta.textContent = mesa ? (vacio ? "" : pesos(cuenta(pedido).subtotal)) : resumenCuenta(pedido);
 
   if (!animar) return;
   // La primera vez sube desde abajo; después solo el contador "rebota".
@@ -258,6 +261,7 @@ const formaPedido = dialogoPedido.querySelector("[data-forma-pedido]");
 const listaLineas = dialogoPedido.querySelector("[data-lineas]");
 const subtotalPedido = dialogoPedido.querySelector("[data-subtotal]");
 const vacioPedido = dialogoPedido.querySelector("[data-pedido-vacio]");
+const textoVacio = dialogoPedido.querySelector("[data-texto-vacio]");
 const mensajePedido = dialogoPedido.querySelector("[data-mensaje-pedido]");
 const avisoCerrado = dialogoPedido.querySelector("[data-aviso-cerrado]");
 const pagaCon = dialogoPedido.querySelector("[data-paga-con]");
@@ -266,6 +270,7 @@ const botonUbicacion = dialogoPedido.querySelector("[data-ubicacion]");
 const textoUbicacion = dialogoPedido.querySelector("[data-texto-ubicacion]");
 const estadoUbicacion = dialogoPedido.querySelector("[data-estado-ubicacion]");
 const tituloPedido = dialogoPedido.querySelector("#titulo-pedido");
+const botonMesero = dialogoPedido.querySelector("[data-enviar-mesero]");
 
 // Los campos de texto se llaman igual que en pedido.entrega (name="nombre"...)
 const CAMPOS_TEXTO = ["nombre", "direccion", "referencias", "pagaCon"];
@@ -293,6 +298,7 @@ function abrirPedido() {
   avisoCerrado.hidden = estaAbierto();   // se revisa cada vez que se abre
   llenarEntrega();
   dibujarPedido();
+  if (mesa) alAbrirPedido();
   dialogoPedido.showModal();
   // El foco va al título: el lector de pantalla dice "Tu pedido" y la
   // persona sigue con Tab desde arriba, sin que se abra el teclado del celular.
@@ -305,6 +311,7 @@ function abrirPedido() {
 function dibujarPedido() {
   const vacio = pedido.lineas.length === 0;
   vacioPedido.hidden = !vacio;
+  textoVacio.textContent = mesa && yaPidio() ? "¿Se te antoja algo más?" : "Aún no agregas platillos.";
   formaPedido.hidden = vacio;
   subtotalPedido.textContent = pesos(cuenta(pedido).subtotal);
   listaLineas.replaceChildren(...pedido.lineas.map(crearLinea));
@@ -355,7 +362,7 @@ function crearLinea(linea) {
     // Al escribir no se vuelve a dibujar la lista (perdería el cursor): solo se guarda
     nota.addEventListener("input", () => {
       pedido = ponerNota(pedido, linea.clave, nota.value);
-      guardarPedido(pedido);
+      guardarPedido(pedido, almacen);
     });
     campo.append(etiqueta, nota);
     li.append(campo);
@@ -426,7 +433,7 @@ formaPedido.addEventListener("input", (evento) => {
     formaPedido.elements.pagaCon.value = "";
   }
   pedido = { ...pedido, entrega };
-  guardarPedido(pedido);
+  guardarPedido(pedido, almacen);
   // Los radios de un grupo comparten nombre: el aviso pudo quedar en otro
   // radio del mismo grupo (Cubitos) aunque se eligió este (Plutarco)
   for (const mismo of formaPedido.querySelectorAll(`[name="${campo.name}"]`)) {
@@ -479,7 +486,7 @@ botonUbicacion.addEventListener("click", () => {
 
 function ponerUbicacion(ubicacion, estado) {
   pedido = { ...pedido, entrega: { ...pedido.entrega, ubicacion } };
-  guardarPedido(pedido);
+  guardarPedido(pedido, almacen);
   dibujarUbicacion(estado);
 }
 
@@ -506,6 +513,11 @@ let ultimoEnvio = 0;
 
 formaPedido.addEventListener("submit", (evento) => {
   evento.preventDefault();
+  if (mesa) enviarAlMesero();
+  else enviarPorWhatsApp();
+});
+
+function enviarPorWhatsApp() {
   if (Date.now() - ultimoEnvio < ESPERA_REENVIO) return;
   const revision = revisarEnvio(pedido);
   if (!revision.ok) {
@@ -521,7 +533,28 @@ formaPedido.addEventListener("submit", (evento) => {
   ultimoEnvio = Date.now();
   if (!window.open(enlace, "_blank")) location.href = enlace;
   enviado.hidden = false;
-});
+}
+
+// En la mesa no se abre nada: el pedido viaja solo y aquí mismo se ve qué pasó
+async function enviarAlMesero() {
+  if (botonMesero.hasAttribute("aria-disabled")) return;   // ya va en camino: un doble toque no manda dos
+  const lineas = pedido.lineas.filter((l) => !l.noDisponible);
+  if (lineas.length === 0) {
+    mensajePedido.textContent = "Ninguno de tus platillos está disponible ahora.";
+    return;
+  }
+  const texto = botonMesero.textContent;
+  mensajePedido.textContent = "";
+  ocupar(botonMesero, "Enviando…");
+  const respuesta = await enviarComanda(lineas);
+  desocupar(botonMesero, texto);
+  if (!respuesta.ok) {
+    mensajePedido.textContent = respuesta.mensaje;
+    return;
+  }
+  cambiar(descontar(pedido, lineas));
+  dibujarPedido();
+}
 
 // El pedido no se borra solo al enviar: el cliente decide si ya lo mandó.
 dialogoPedido.querySelector("[data-pedido-nuevo]").addEventListener("click", () => {

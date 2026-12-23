@@ -1,0 +1,386 @@
+/* ==========================================================================
+   mesa.css — Pedir desde la mesa (con el QR)
+   --------------------------------------------------------------------------
+   <html> lleva la clase "en-mesa" cuando la carta se abrió con el QR de una
+   mesa. Sin ella, la carta se ve como siempre.
+
+   La pieza central es la comanda: el papelito del mesero, con su folio rojo,
+   su orilla cortada y un sello que dice cómo va. En el panel del restaurante
+   los pedidos se ven igual: es el mismo papel en los tres lugares.
+   ========================================================================== */
+
+/* Ya estás en el restaurante: WhatsApp sobra */
+.en-mesa .encabezado__accion,
+.en-mesa .whatsapp-flotante,
+.en-mesa .asistente__pie a { display: none; }
+
+
+/* ---------- Letrero "Mesa 4" (encabezado) ---------- */
+
+.letrero-mesa {
+  display: grid;
+  justify-items: end;
+  margin-left: auto;           /* a la derecha, donde iba el botón de WhatsApp */
+}
+
+/* Una cinta como las de los títulos de la carta */
+.letrero-mesa__numero {
+  padding: 0.2em 1em;
+  background: var(--color-azul-cinta);
+  color: #FFFFFF;
+  font-family: var(--fuente-titulos);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  clip-path: polygon(0.5em 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+}
+
+.letrero-mesa__sucursal {
+  padding-right: 0.5rem;
+  font-size: var(--texto-etiqueta);
+  line-height: 1.4;
+  color: var(--color-arena);
+}
+
+
+/* ---------- Barra de abajo ---------- */
+
+/* Sin QR esta caja no cuenta para el acomodo: "Ver mi pedido" flota como siempre */
+.barra-mesa { display: contents; }
+
+/* En la mesa es una barra fija, pegada a la orilla y siempre a la vista */
+.en-mesa .barra-mesa {
+  position: fixed;
+  z-index: 6;                  /* encima del menú (5), debajo del asistente (7) */
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-2);
+  padding-block: var(--espacio-2) calc(var(--espacio-2) + env(safe-area-inset-bottom));
+  padding-inline: max(var(--espacio-4), (100vw - 34rem) / 2);   /* en pantallas anchas, al centro */
+  border-top: 1px solid rgb(255 251 245 / 0.14);
+  background: var(--color-abismo);
+  transition: transform 300ms var(--ease-out), visibility 0s;
+}
+
+/* Con el asistente abierto la barra se quita (si no, se asoma por debajo).
+   Se va más rápido de lo que regresa. */
+.en-mesa body:has(.asistente--abierto) .barra-mesa {
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform 200ms var(--ease-out), visibility 0s linear 200ms;
+}
+
+.barra-mesa__llamar,
+.en-mesa .barra-pedido {
+  position: static;
+  display: flex;
+  align-items: center;
+  width: auto;
+  min-height: 3.25rem;
+  margin: 0;
+  padding-inline: var(--espacio-3);
+  border: 1.5px solid rgb(255 251 245 / 0.28);
+  border-radius: var(--radio-pildora);
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--color-crema);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.barra-mesa__llamar {
+  gap: var(--espacio-2);
+  text-align: left;
+  text-wrap: balance;
+  transition:
+    background-color var(--duracion-hover) ease,
+    border-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.barra-mesa__llamar:active { transform: scale(0.97); }
+
+.barra-mesa__campana {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: var(--color-dorado);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Tu mesero ya sabe: la campana suena una vez y el borde se pone dorado */
+.barra-mesa__llamar--avisado { border-color: var(--color-dorado); }
+.barra-mesa__llamar--avisado .barra-mesa__campana {
+  transform-origin: 50% 85%;   /* se mece desde su base, como la del mostrador */
+  animation: campana-suena 600ms ease-in-out;
+}
+
+@keyframes campana-suena {
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(11deg); }
+  60% { transform: rotate(-7deg); }
+  80% { transform: rotate(3deg); }
+}
+
+.en-mesa .barra-pedido {
+  justify-content: center;
+  text-align: left;            /* en pantallas de 320px "Tu pedido" ocupa dos renglones */
+}
+
+/* Con algo por mandar, "Tu pedido" se vuelve el botón principal */
+.en-mesa .barra-pedido:has(.barra-pedido__cuenta:not(:empty)) {
+  justify-content: space-between;
+  border-color: transparent;
+  background-color: var(--color-coral);
+}
+
+.en-mesa .barra-pedido__cuenta { color: inherit; }
+
+
+/* ---------- Hoja "¿Qué necesitas?" ---------- */
+
+.llamada {
+  display: grid;
+  gap: var(--espacio-3);
+  padding: 0 var(--espacio-4) calc(var(--espacio-5) + env(safe-area-inset-bottom));
+}
+
+.llamada__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--espacio-4);
+}
+
+.llamada__cabeza h2:focus { outline: none; }   /* recibe el foco al abrir; no necesita anillo */
+
+.llamada__opcion {
+  min-height: 4rem;
+  padding-inline: var(--espacio-4);
+  border: 1.5px solid rgb(255 251 245 / 0.28);
+  border-radius: var(--radio-pildora);
+  background-color: var(--color-abismo);
+  font-family: var(--fuente-titulos);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-align: left;
+  transition:
+    border-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.llamada__opcion:active { transform: scale(0.97); }
+
+/* Avisando… o ya avisado: sigue ahí, pero no se puede tocar */
+.llamada__opcion[aria-disabled],
+.llamada__opcion:disabled,
+.boton[aria-disabled] {
+  color: var(--color-arena);
+  cursor: default;
+  transform: none;
+}
+.boton[aria-disabled] { color: inherit; opacity: 0.75; }
+
+
+/* ---------- Ventana "Tu pedido" ---------- */
+
+/* Agrupa lo que es solo de casa o solo de la mesa, sin alterar el acomodo */
+.pedido__parte { display: contents; }
+
+.pedido__salir {
+  justify-self: center;
+  color: var(--color-arena);
+}
+
+.comandas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-3);
+  padding-top: var(--espacio-2);
+}
+
+.comandas h3 { font-size: 1.25rem; }
+.comandas h3:focus { outline: none; }          /* lo enfoca JavaScript después de mandar */
+
+.comandas__aviso { color: var(--color-crema-suave); }
+.comandas__aviso:empty { display: none; }
+
+.comandas__lista {
+  display: grid;
+  gap: var(--espacio-5);
+  padding: 0 0 var(--espacio-2);
+  list-style: none;
+}
+
+.comandas__total {
+  font-family: var(--fuente-titulos);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+
+/* ---------- La comanda ---------- */
+
+.comanda__papel {
+  position: relative;
+  display: grid;
+  gap: var(--espacio-2);
+  padding: var(--espacio-4) var(--espacio-4) var(--espacio-3);
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* La orilla de abajo, cortada a mano: un diente de papel que se repite */
+.comanda__papel::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;    /* se encima 1px para que no se vea la unión */
+  height: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='7'%3E%3Cpath d='M0 0h14L7 7z' fill='%23FFFDF8'/%3E%3C/svg%3E") 0 0 / 14px 7px round;
+}
+
+.comanda__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.comanda__mesa {
+  font-family: var(--fuente-titulos);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* El folio en rojo, como el que traen impreso los blocs de comandas */
+.comanda__folio {
+  font-weight: 700;
+  color: var(--color-coral-hover);
+}
+
+.comanda__hora {
+  font-size: var(--texto-chico);
+  line-height: 1.3;
+  color: var(--color-tinta-suave);
+}
+
+.comanda__lineas {
+  display: grid;
+  gap: var(--espacio-2);
+  padding: var(--espacio-3) 0;
+  border-block: 1.5px dashed rgb(34 23 15 / 0.3);
+  list-style: none;
+}
+
+.comanda__linea {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  gap: var(--espacio-2);
+  line-height: 1.35;
+}
+
+.comanda__cantidad,
+.comanda__precio { font-weight: 700; }
+
+.comanda__que { overflow-wrap: anywhere; }
+
+.comanda__nota {
+  display: block;
+  font-size: var(--texto-chico);
+  color: var(--color-coral-hover);
+}
+
+.comanda__total {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--fuente-titulos);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+/* El sello: tinta azul, un poco chueco */
+.comanda__sello {
+  justify-self: end;
+  margin: var(--espacio-1) var(--espacio-1) var(--espacio-2);
+  padding: 0.2em 0.7em;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  color: var(--color-azul-cinta);
+  font-family: var(--fuente-titulos);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transform: rotate(-4deg);
+}
+
+.comanda--nuevo .comanda__sello {              /* todavía no es oficial: va punteado */
+  border-style: dashed;
+  color: var(--color-tinta-suave);
+}
+
+.comanda--listo .comanda__sello {
+  border-color: var(--color-azul-cinta);
+  background: var(--color-azul-cinta);
+  color: #FFFFFF;
+}
+
+.comanda--entregado .comanda__sello { color: var(--color-tinta-suave); }
+
+.comanda--cancelado .comanda__sello { color: var(--color-coral-hover); }
+.comanda--cancelado .comanda__que,
+.comanda--cancelado .comanda__precio { text-decoration: line-through; }
+
+/* Recién mandada: el papel sale como de la impresora y al final le cae el sello.
+   Es lo único que se mueve en la ventana, y pasa una vez por pedido. */
+.comanda--nueva { animation: comanda-sale 500ms var(--ease-out); }
+
+.comanda--nueva .comanda__sello,
+.comanda--sellada .comanda__sello { animation: sello-cae 180ms var(--ease-out) backwards; }
+
+.comanda--nueva .comanda__sello { animation-delay: 380ms; }
+
+@keyframes comanda-sale {
+  from { clip-path: inset(0 0 100% 0); }
+  to   { clip-path: inset(0 0 -0.5rem 0); }    /* deja ver los dientes del papel */
+}
+
+@keyframes sello-cae {
+  from { opacity: 0; transform: rotate(-4deg) scale(1.35); }
+}
+
+
+/* ---------- Mouse ---------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .barra-mesa__llamar:hover,
+  .en-mesa .barra-pedido:hover { background-color: rgb(255 251 245 / 0.1); }
+  .en-mesa .barra-pedido:has(.barra-pedido__cuenta:not(:empty)):hover { background-color: var(--color-coral-hover); }
+  .llamada__opcion:not(:disabled):hover { border-color: var(--color-dorado); }
+}
+
+
+/* ---------- Movimiento reducido: solo fundidos ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .en-mesa body:has(.asistente--abierto) .barra-mesa { transform: none; transition: none; }
+  .barra-mesa__llamar:active,
+  .llamada__opcion:active { transform: none; }
+  .barra-mesa__llamar--avisado .barra-mesa__campana { animation: none; }
+  .comanda--nueva { animation: comanda-aparece 200ms ease; }
+  .comanda--nueva .comanda__sello,
+  .comanda--sellada .comanda__sello { animation: comanda-aparece 200ms ease; }
+}
+
+@keyframes comanda-aparece {
+  from { opacity: 0; }
+}
