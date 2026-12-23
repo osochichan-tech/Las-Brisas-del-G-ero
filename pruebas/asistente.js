@@ -87,6 +87,7 @@ const globos = (p) => p.$$eval(".asistente__globo:not(.asistente__escribiendo)",
       () => (++vez === 1 ? { status: 429, datos: { error: "muchas-preguntas" } } : { status: 503, datos: { error: "sin-creditos" } }),
       { width: 390, height: 844 },
     );
+    revisar(await pagina.getByRole("button", { name: "Pregúntale al Güero" }).count() === 1, "aunque solo se vea el logo, el lector de pantalla dice «Pregúntale al Güero»");
     await pagina.click(".asistente-boton");
     await pagina.click(".asistente__sugerencia >> nth=0");
     await pagina.waitForFunction(() => document.querySelectorAll(".asistente__globo--asistente:not(.asistente__escribiendo)").length === 2);

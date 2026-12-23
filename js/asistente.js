@@ -13,9 +13,9 @@
    - La plática solo vive en la memoria de esta pestaña: no se guarda.
    ========================================================================== */
 
-// Dirección de la app publicada en Floot. Si algún día cambia, solo se
-// cambia aquí.
-const URL_ASISTENTE = "https://las-brisas-del-guero.floot.app/_api/asistente";
+import { URL_FLOOT } from "./floot-config.js";
+
+const URL_ASISTENTE = `${URL_FLOOT}/asistente`;
 const WHATSAPP = "https://wa.me/527712211301";
 const LOGO = "assets/img/logo-brisas.webp";
 const ESPERA_MAXIMA = 25000;   // ms; si la IA tarda más, dejamos de esperar
@@ -40,7 +40,7 @@ const AVISO_GENERAL = "Uy, se me cruzaron los cables.";
 // podemos usar una plantilla de texto.
 document.body.insertAdjacentHTML("beforeend", `
   <aside class="asistente-zona" aria-label="Asistente">
-    <button class="asistente-boton" type="button" aria-expanded="false" aria-controls="asistente">
+    <button class="asistente-boton" type="button" aria-label="Pregúntale al Güero" aria-expanded="false" aria-controls="asistente">
       <img src="${LOGO}" alt="" width="48" height="48">
       <span class="asistente-boton__texto">Pregúntale al Güero</span>
     </button>
