@@ -1,0 +1,391 @@
+*** Begin Patch
+*** Add File: helpers/cobro.spec.tsx
++import type { LineaComanda } from "./comanda";
++import { bancoSchema, billetes, clabeBien, enGrupos, juntar, limpiarClabe, porMetodo, queLlevar, tocaA } from "./cobro";
++
++describe("billetes: con cuánto puede pagar", () => {
++  it("propone lo que de verdad trae la gente, de menos a más", () => {
++    const casos: [number, number[]][] = [
++      [605, [650, 700, 1000]],
++      [284, [300, 500, 1000]],
++      [48, [50, 100, 500]],
++      [1157, [1200, 1500, 2000]],
++      [500, [1000]], // el billete exacto ya es "Justo"
++      [1000, []],
++    ];
++    for (const [monto, propuestas] of casos) expect(billetes(monto)).withContext(`$${monto}`).toEqual(propuestas);
++  });
++
++  it("si el cliente ya dijo con cuánto, ese también sale, en su lugar", () => {
++    expect(billetes(500, 700)).toEqual([700, 1000]);
++    expect(billetes(605, 700)).toEqual([650, 700, 1000]);
++    expect(billetes(605, 2000)).toEqual([650, 700, 1000, 2000]);
++  });
++
++  it("pero no si ya no alcanza, porque pidieron algo más", () => {
++    for (const dijo of [500, 605, null]) expect(billetes(605, dijo)).withContext(`dijo ${dijo}`).toEqual([650, 700, 1000]);
++  });
++});
++
++describe("tocaA: cuánto le toca a cada quien", () => {
++  it("parejo, sin centavos", () => {
++    expect(tocaA(600, 3)).toBe(200);
++    expect(tocaA(605, 1)).toBe(605);
++  });
++
++  it("si no sale exacto, los primeros ponen un peso más y al final no sobra ni falta", () => {
++    expect([tocaA(605, 3), tocaA(605 - 202, 2), tocaA(605 - 202 - 202, 1)]).toEqual([202, 202, 201]);
++    for (const total of [605, 1157, 730, 100, 7]) {
++      for (const entre of [2, 3, 4, 7]) {
++        let falta = total;
++        const pagos: number[] = [];
++        for (let quedan = entre; quedan > 0; quedan--) {
++          pagos.push(tocaA(falta, quedan));
++          falta -= pagos.at(-1)!;
++        }
++        expect(falta).withContext(`$${total} entre ${entre}`).toBe(0);
++        expect(Math.max(...pagos) - Math.min(...pagos)).withContext(`$${total} entre ${entre}: ${pagos}`).toBeLessThanOrEqual(1);
++      }
++    }
++  });
++});
++
++describe("queLlevar: lo que dijo el cliente, en palabras para quien va a la mesa", () => {
++  it("en efectivo, cuánto cambio hay que darle", () => {
++    expect(queLlevar({ como: "efectivo", con: 700 }, 605)).toBe("Paga con $700, son $95 de cambio");
++    expect(queLlevar({ como: "efectivo", con: 605 }, 605)).toBe("Paga justo, en efectivo");
++    expect(queLlevar({ como: "efectivo", con: null }, 605)).toBe("Paga en efectivo");
++  });
++
++  it("si después pidieron algo más y ya no alcanza con lo que dijo, no inventa el cambio", () => {
++    expect(queLlevar({ como: "efectivo", con: 700 }, 810)).toBe("Paga en efectivo");
++  });
++
++  it("si ya dieron de más no dice nada: a ellos hay que regresarles, no cobrarles", () => {
++    expect(queLlevar({ como: "efectivo", con: 500 }, -50)).toBeNull();
++    expect(queLlevar({ como: "terminal", con: null }, -50)).toBeNull();
++  });
++
++  it("con tarjeta o transferencia, qué hace falta", () => {
++    expect(queLlevar({ como: "terminal", con: null }, 605)).toContain("terminal");
++    expect(queLlevar({ como: "transferencia", con: null }, 605)).toContain("app del banco");
++  });
++
++  it("si no dijo cómo, no dice nada", () => {
++    expect(queLlevar({ como: null, con: null }, 605)).toBeNull();
++  });
++});
++
++describe("porMetodo: lo que debe haber en la caja, en la terminal y en el banco", () => {
++  it("suma cada forma de pago por su lado; las que nadie usó salen en cero", () => {
++    const cobros = [
++      { metodo: "efectivo" as const, monto: 600 },
++      { metodo: "terminal" as const, monto: 250 },
++      { metodo: "efectivo" as const, monto: 45 },
++    ];
++    expect(porMetodo(cobros)).toEqual({ efectivo: 645, terminal: 250, transferencia: 0, enlinea: 0 });
++  });
++});
++
++describe("juntar: la cuenta de toda la mesa", () => {
++  const linea = (cambios: Partial<LineaComanda>): LineaComanda => ({ itemId: 1, name: "Cerveza · Cerveza", size: null, price: 48, qty: 1, note: "", ...cambios });
++
++  it("lo mismo pedido en varias rondas sale en un solo renglón, en el orden en que llegó", () => {
++    const mojarra = linea({ itemId: 2, name: "Mojarras · Frita", price: 210 });
++    expect(juntar([linea({ qty: 2 }), mojarra, linea({ qty: 3, note: "Bien fría" })])).toEqual([linea({ qty: 5 }), mojarra]);
++  });
++
++  it("otro tamaño u otro precio es otro renglón", () => {
++    const chica = linea({ size: "Vaso", price: 35 });
++    const jarra = linea({ size: "Jarra", price: 105 });
++    const deAntes = linea({ size: "Jarra", price: 95 }); // le cambiaron el precio entre una ronda y otra
++    expect(juntar([chica, jarra, deAntes])).toEqual([chica, jarra, deAntes]);
++  });
++});
++
++describe("la CLABE", () => {
++  const BUENA = "032180000118359719"; // la de ejemplo que usa todo mundo para explicar cómo se calcula
++
++  it("da igual si la escriben con espacios o guiones", () => {
++    expect(limpiarClabe(" 032 180-00011835971 9 ")).toBe(BUENA);
++  });
++
++  it("el último número comprueba los otros 17: si te equivocas en uno, ya no cuadra", () => {
++    expect(clabeBien(BUENA)).toBeTrue();
++    for (let i = 0; i < 18; i++) {
++      const otro = (Number(BUENA[i]) + 1) % 10;
++      expect(clabeBien(BUENA.slice(0, i) + otro + BUENA.slice(i + 1))).withContext(`el número ${i + 1}`).toBeFalse();
++    }
++  });
++
++  it("tienen que ser 18 números", () => {
++    for (const mala of ["", BUENA.slice(1), `${BUENA}0`, "4152313312345678", "03218000011835971x"]) expect(clabeBien(mala)).withContext(mala).toBeFalse();
++  });
++
++  it("se enseña de tres en tres, para copiarla sin perderse", () => {
++    expect(enGrupos(BUENA)).toBe("032 180 000 118 359 719");
++  });
++});
++
++describe("bancoSchema: a dónde transfieren los clientes", () => {
++  const datos = { banco: " STP ", clabe: "032 180 000 118 359 719", titular: "Mariscos de Ejemplo" };
++
++  it("guarda la CLABE sin espacios", () => {
++    expect(bancoSchema.parse(datos)).toEqual({ banco: "STP", clabe: "032180000118359719", titular: "Mariscos de Ejemplo" });
++  });
++
++  it("no acepta una CLABE con un número equivocado, ni datos a medias", () => {
++    expect(bancoSchema.safeParse({ ...datos, clabe: "032 180 000 118 359 718" }).success).toBe(false);
++    expect(bancoSchema.safeParse({ ...datos, titular: " " }).success).toBe(false);
++    expect(bancoSchema.safeParse({ ...datos, banco: "" }).success).toBe(false);
++  });
++});
+*** Add File: helpers/cuentaDelCliente.spec.tsx
++import { cuentaDelCliente, llamadaSchema } from "./cuentaDelCliente";
++import type { LineaComanda } from "./comanda";
++import type { Comanda, Llamada, Tablero } from "./tablero";
++
++const BANCO = { banco: "Banco de ejemplo", clabe: "0".repeat(18), titular: "Quien reciba el dinero" };
++const linea = (name: string, price: number, qty = 1, note = ""): LineaComanda => ({ itemId: 1, name, size: null, price, qty, note });
++const comanda = (id: number, mesa: number, lineas: LineaComanda[], cambios: Partial<Comanda> = {}): Comanda => ({
++  id, mesa, estado: "entregado", partes: [], lineas, total: lineas.reduce((s, l) => s + l.price * l.qty, 0), pedida: "2026-12-24T19:00:00.000Z", confirmada: null, pagada: false, ...cambios,
++});
++const pide = (mesa: number, como: Llamada["como"], con: number | null): Llamada => ({ id: 1, mesa, motivo: "cuenta", desde: "2026-12-24T19:30:00.000Z", vista: false, como, con });
++const tablero = (cambios: Partial<Tablero>): Tablero => ({ leido: "", mesas: [2, 5].map((numero) => ({ numero, codigo: "abcdef" })), comandas: [], llamadas: [], pagos: [], cobradas: [], ...cambios });
++const pago = (mesa: number, monto: number) => ({ id: crypto.randomUUID(), mesa, metodo: "efectivo" as const, monto, hora: "2026-12-24T19:40:00.000Z" });
++
++const OPCIONES = { banco: BANCO, enLinea: false };
++
++describe("cuentaDelCliente", () => {
++  it("junta lo que pidió toda la mesa, y nada de las otras", () => {
++    const cuenta = cuentaDelCliente(
++      tablero({ comandas: [comanda(1, 2, [linea("Cerveza · Cerveza", 48, 2, "Bien fría")]), comanda(2, 2, [linea("Cerveza · Cerveza", 48), linea("Entradas · Torre de mariscos", 260)]), comanda(3, 5, [linea("Caldos · Cazuela", 185)])] }),
++      2,
++      OPCIONES,
++    );
++    expect(cuenta.falta).toBe(404);
++    expect(cuenta.lineas).toEqual([
++      { cantidad: 3, nombre: "Cerveza · Cerveza", tamano: null, precio: 48, nota: "" },
++      { cantidad: 1, nombre: "Entradas · Torre de mariscos", tamano: null, precio: 260, nota: "" },
++    ]);
++  });
++
++  it("dice lo que falta y lo que ya dieron", () => {
++    const cuenta = cuentaDelCliente(tablero({ comandas: [comanda(1, 2, [linea("Torre", 260)])], pagos: [pago(2, 100), pago(5, 90)] }), 2, OPCIONES);
++    expect([cuenta.falta, cuenta.pagado]).toEqual([160, 100]);
++  });
++
++  it("si ya la pidió, dice cómo va a pagar", () => {
++    const conLlamada = (llamadas: Llamada[]) => cuentaDelCliente(tablero({ comandas: [comanda(1, 2, [linea("Torre", 260)])], llamadas }), 2, OPCIONES).pedida;
++    expect(conLlamada([])).toBeNull();
++    expect(conLlamada([pide(5, "terminal", null)])).toBeNull();
++    expect(conLlamada([pide(2, "efectivo", 300)])).toEqual({ como: "efectivo", con: 300 });
++    expect(conLlamada([pide(2, null, null)])).toEqual({ como: null, con: null }); // se la mandó el mesero
++  });
++
++  it("ya cerrada, dice cuánto se pagó por ella y no lo de otra mesa", () => {
++    const cobradas = [{ mesa: 5, hora: "3", pagos: [pago(5, 90)] }, { mesa: 2, hora: "2", pagos: [pago(2, 200), pago(2, 60)] }, { mesa: 2, hora: "1", pagos: [pago(2, 999)] }];
++    const cuenta = cuentaDelCliente(tablero({ cobradas }), 2, OPCIONES);
++    expect([cuenta.falta, cuenta.pagado, cuenta.lineas.length]).toEqual([0, 260, 0]);
++  });
++
++  it("si pagó antes de que le llevaran todo, tampoco debe", () => {
++    const cuenta = cuentaDelCliente(tablero({ comandas: [comanda(1, 2, [linea("Torre", 260)], { estado: "preparando", pagada: true })], cobradas: [{ mesa: 2, hora: "1", pagos: [pago(2, 260)] }] }), 2, OPCIONES);
++    expect([cuenta.falta, cuenta.pagado, cuenta.lineas.length]).toEqual([0, 260, 0]);
++  });
++
++  it("la cuenta de banco trae el nombre de alguien: solo se da si hay algo que pagar", () => {
++    const transferencia = (comandas: Comanda[]) => cuentaDelCliente(tablero({ comandas }), 2, OPCIONES).transferencia;
++    expect(transferencia([comanda(1, 2, [linea("Torre", 260)])])).toEqual(BANCO);
++    expect(transferencia([])).toBeNull();
++    expect(transferencia([comanda(1, 5, [linea("Torre", 260)])])).toBeNull(); // la que debe es otra mesa
++  });
++
++  it("si vuelve a pedir después de pagar, no le suma lo de antes", () => {
++    const cuenta = cuentaDelCliente(tablero({ comandas: [comanda(2, 2, [linea("Cerveza", 48)])], cobradas: [{ mesa: 2, hora: "1", pagos: [pago(2, 260)] }] }), 2, OPCIONES);
++    expect([cuenta.falta, cuenta.pagado]).toEqual([48, 0]);
++  });
++
++  it("si dieron de más, no debe nada: lo arregla el mesero", () => {
++    const cuenta = cuentaDelCliente(tablero({ comandas: [comanda(1, 2, [linea("Cerveza", 48)])], pagos: [pago(2, 100)] }), 2, OPCIONES);
++    expect([cuenta.falta, cuenta.pagado]).toEqual([0, 48]);
++  });
++
++  it("solo ofrece lo que el dueño tiene listo", () => {
++    const formas = (banco: typeof BANCO | null, enLinea: boolean) => {
++      const { transferencia, enLinea: tarjeta } = cuentaDelCliente(tablero({ comandas: [comanda(1, 2, [linea("Torre", 260)])] }), 2, { banco, enLinea });
++      return [transferencia, tarjeta];
++    };
++    expect(formas(null, false)).toEqual([null, false]);
++    expect(formas(BANCO, true)).toEqual([BANCO, true]);
++  });
++});
++
++describe("llamadaSchema", () => {
++  const DESDE = { sucursal: "cubitos", mesa: 2, codigo: "7kq2m" };
++  const queda = (llamada: object) => {
++    const leida = llamadaSchema.safeParse({ ...DESDE, ...llamada }).data;
++    return leida && [leida.motivo, leida.como, leida.con];
++  };
++
++  it("acepta lo que manda la carta de hoy, que todavía no dice cómo", () => {
++    expect(queda({ motivo: "mesero" })).toEqual(["mesero", null, null]);
++    expect(queda({ motivo: "cuenta" })).toEqual(["cuenta", null, null]);
++  });
++
++  it("dice cómo va a pagar y con cuánto", () => {
++    expect(queda({ motivo: "cuenta", como: "efectivo", con: 700 })).toEqual(["cuenta", "efectivo", 700]);
++    expect(queda({ motivo: "cuenta", como: "terminal", con: null })).toEqual(["cuenta", "terminal", null]);
++  });
++
++  it("un teléfono no puede decir que ya pagó en línea: eso lo avisa la empresa de cobros", () => {
++    expect(queda({ motivo: "cuenta", como: "enlinea" })).toBeUndefined();
++    expect(queda({ motivo: "pagada" })).toBeUndefined();
++  });
++
++  it("no acepta cantidades raras", () => {
++    for (const con of [0, -50, 99.5, 1_000_000, "700"]) expect(queda({ motivo: "cuenta", como: "efectivo", con })).toBeUndefined();
++  });
++});
+*** Update File: helpers/puestos.spec.tsx
+@@
+ 
++const pago = "7b0e6c1e-3f7a-4d1b-9a55-1f0c2d3e4a5b";
++const cobros: Accion[] = [
++  { tipo: "pagar", id: pago, mesa: 1, metodo: "efectivo", monto: 100 },
++  { tipo: "quitarPago", id: pago },
++];
+ const yaEsta: Accion = { tipo: "parte", id: 1, estacion: "cocina", estado: "listo", de: "preparando" };
+@@
+   { tipo: "atender", id: 1 },
+-  { tipo: "cobrar", ids: [1], cobrada: true },
++  { tipo: "pedirCuenta", mesa: 1, pedida: true },
++  ...cobros,
+   { tipo: "parte", id: 1, estacion: "cocina", estado: "entregado", de: "listo" },
+@@
+ 
++describe("quién cobra", () => {
++  it("la barra también: hay quien prefiere pagar ahí", () => {
++    for (const accion of cobros) expect(puede(barra, "cubitos", accion)).withContext(accion.tipo).toBeTrue();
++  });
++
++  it("pero nada más eso: no confirma, no corrige, no cancela ni entrega", () => {
++    for (const accion of todas.filter((a) => !cobros.includes(a))) expect(puede(barra, "cubitos", accion)).withContext(accion.tipo).toBeFalse();
++  });
++});
++
+ describe("el pase para vincular", () => {
+*** Update File: helpers/timbre.spec.tsx
+@@
+     expect(queSuena([], ["nueva-1", "lista-2", "llamada-3"])).toBe("llamada");
++    expect(queSuena([], ["nueva-1", "cuenta-4", "lista-2"])).toBe("cuenta");
+     expect(queSuena([], ["nueva-1", "lista-2"])).toBe("lista");
+*** Update File: helpers/pinturas.spec.tsx
+@@
+   const partes = lasDe(lineas).map((estacion) => ({ estacion, estado, lista: null }));
+-  return { id: 1, mesa: 4, estado, partes, lineas, total: totalDe(lineas), pedida: "", confirmada: null };
++  return { id: 1, mesa: 4, estado, partes, lineas, total: totalDe(lineas), pedida: "", confirmada: null, pagada: false };
+ };
+*** Add File: helpers/restauranteDeMuestra.spec.tsx
++import superjson from "superjson";
++import type { OutputType as Caja } from "../endpoints/admin/caja_GET.schema";
++import { comanda, crearMundo } from "./restauranteDeMuestra";
++import { YA_HAY_OTRA_CUENTA, type Accion, type Comanda, type Tablero } from "./tablero";
++
++// Si al deshacer un cobro la muestra no regresa lo mismo que el servidor, quien la prueba aprende algo que no es cierto
++describe("crearMundo: se porta como el servidor de verdad", () => {
++  const cerveza = { itemId: 142, name: "Cerveza · Cerveza", size: null, price: 48, qty: 2, note: "" };
++  const torre = { itemId: 13, name: "Entradas · Torre de mariscos", size: null, price: 260, qty: 1, note: "" };
++  const entregada = { pedida: 30, confirmada: 29, barra: 20, entregada: true };
++  const pideLaCuenta = { id: 9, mesa: 2, motivo: "cuenta" as const, desde: "", vista: false, como: "efectivo" as const, con: 500 };
++
++  const pagar = (id: string, monto: number): Accion => ({ tipo: "pagar", id, mesa: 2, metodo: "efectivo", monto });
++
++  const abrir = () => {
++    const { pantalla, tableros } = crearMundo({
++      abierto: false,
++      comandas: [comanda(1, 2, entregada, torre, cerveza), comanda(2, 2, { pedida: 5, confirmada: 4, barra: 1 }, cerveza)],
++      llamadas: [pideLaCuenta],
++    });
++    return {
++      hacer: (accion: Accion, nombre?: string): Tablero =>
++        pantalla.backend["admin/tablero_POST"](
++          { url: "", method: "POST", body: superjson.stringify({ sucursal: "cubitos", accion }) },
++          { realtime: { publish: () => {} }, nombre },
++        ) as Tablero,
++      llega: (nueva: Comanda) => void (tableros.cubitos = { ...tableros.cubitos, comandas: [...tableros.cubitos.comandas, nueva] }),
++      caja: (): Caja => pantalla.backend["admin/caja_GET"](),
++    };
++  };
++
++  it("al cobrar, la cuenta se cierra y el pago queda en la caja", () => {
++    const { hacer, caja } = abrir();
++    const tablero = hacer(pagar("p1", 452));
++    expect(tablero.comandas.map((c) => c.id)).toEqual([2]); // la que falta entregar
++    expect(tablero.llamadas).toEqual([]);
++    expect(tablero.cobradas.map((c) => c.mesa)).toEqual([2]);
++    expect(caja().pagos).toEqual([jasmine.objectContaining({ sucursal: "cubitos", mesa: 2, monto: 452, metodo: "efectivo" })]);
++  });
++
++  it("deshacer el último pago regresa las comandas, la llamada y lo que habían dado los demás", () => {
++    const { hacer, caja } = abrir();
++    hacer(pagar("p1", 200), "Teléfono de Juan");
++    hacer(pagar("p2", 252), "Tableta de la barra");
++    const tablero = hacer({ tipo: "quitarPago", id: "p2" }); // el dueño
++    expect(tablero.comandas.map((c) => [c.id, c.pagada]).sort()).toEqual([[1, false], [2, false]]);
++    expect(tablero.llamadas).toEqual([pideLaCuenta]);
++    expect(tablero.pagos.map((p) => p.monto)).toEqual([200]);
++    expect(tablero.cobradas).toEqual([]);
++    expect(caja().pagos.map((p) => [p.monto, p.cobradoPor, p.quitadoPor]).sort()).toEqual([
++      [200, "Teléfono de Juan", null],
++      [252, "Tableta de la barra", "Dueño"], // el que se quitó no desaparece: se ve quién
++    ]);
++  });
++
++  it("lo que se entregó después de pagar regresa como entregado", () => {
++    const { hacer } = abrir();
++    hacer(pagar("p1", 452));
++    expect(hacer({ tipo: "parte", id: 2, estacion: "barra", estado: "entregado", de: "listo" }).comandas).toEqual([]);
++    const { comandas } = hacer({ tipo: "quitarPago", id: "p1" });
++    expect(comandas.map((c) => c.estado)).toEqual(["entregado", "entregado"]);
++  });
++
++  it("«Deshacer» la entrega de algo ya pagado también lo regresa", () => {
++    const { hacer } = abrir();
++    hacer(pagar("p1", 452));
++    hacer({ tipo: "parte", id: 2, estacion: "barra", estado: "entregado", de: "listo" });
++    const { comandas } = hacer({ tipo: "parte", id: 2, estacion: "barra", estado: "listo", de: "entregado" });
++    expect(comandas.map((c) => [c.id, c.estado, c.pagada])).toEqual([[2, "listo", true]]);
++  });
++
++  it("si la cuenta se cerró al corregir una comanda, regresa ya corregida", () => {
++    const { hacer } = abrir();
++    hacer(pagar("p1", 356));
++    expect(hacer({ tipo: "corregir", id: 1, cantidades: [1, 0] }).cobradas.length).toBe(1); // le quitaron las cervezas: con 356 alcanza
++    const { comandas } = hacer({ tipo: "quitarPago", id: "p1" });
++    expect(comandas.find((c) => c.id === 1)?.total).toBe(260);
++  });
++
++  it("si en esa mesa ya pidieron otros, la cuenta cobrada se queda como está", () => {
++    const { hacer, caja, llega } = abrir();
++    hacer(pagar("p1", 452));
++    llega(comanda(3, 2, { pedida: 0 }, torre));
++    expect(hacer({ tipo: "quitarPago", id: "p1" }) as unknown).toEqual({ error: YA_HAY_OTRA_CUENTA });
++    expect(caja().pagos.map((p) => [p.id, p.quitadoPor])).toEqual([["p1", null]]);
++  });
++
++  it("una comanda cancelada regresa con Deshacer", () => {
++    const { hacer } = abrir();
++    expect(hacer({ tipo: "cancelar", id: 2, cancelada: true }).comandas.map((c) => c.id)).toEqual([1]);
++    const { comandas } = hacer({ tipo: "cancelar", id: 2, cancelada: false });
++    expect(comandas.find((c) => c.id === 2)?.estado).toBe("listo");
++  });
++
++  it("cada llamada tiene su número, aunque la mande el mesero", () => {
++    const { hacer } = abrir();
++    hacer({ tipo: "pedirCuenta", mesa: 2, pedida: false });
++    const [llamada] = hacer({ tipo: "pedirCuenta", mesa: 2, pedida: true }).llamadas;
++    expect(llamada.id).toBeGreaterThan(0);
++  });
++});
+*** End Patch

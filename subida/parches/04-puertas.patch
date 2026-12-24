@@ -1,0 +1,206 @@
+*** Begin Patch
+*** Add File: endpoints/admin/caja_GET.schema.ts
++import superjson from "superjson";
++import type { Banco, Pago } from "../../helpers/cobro";
++import type { Sucursal } from "../../helpers/comanda";
++
++export type PagoDeHoy = Pago & {
++  sucursal: Sucursal;
++  cobradoPor: string; // el aparato que lo anotó ("Tableta de la barra"), o "Dueño"
++  quitadoPor: string | null; // si se quitó ya no cuenta en las sumas, pero el dueño lo ve: así el dinero no desaparece sin que se note
++};
++export type OutputType = {
++  pagos: PagoDeHoy[]; // los de hoy, el más reciente primero
++  banco: Banco | null; // null: todavía no lo ponen, y a los clientes no se les ofrece transferir
++};
++
++export async function getCaja(init?: RequestInit): Promise<OutputType> {
++  const result = await fetch(`/_api/admin/caja`, { method: "GET", ...init });
++  const data = superjson.parse<OutputType | { error: string }>(await result.text());
++  if ("error" in data) throw new Error(data.error);
++  return data;
++}
+*** Add File: endpoints/admin/caja_GET.ts
++import superjson from "superjson";
++import { leerBanco, pagosDeHoy } from "../../helpers/caja";
++import { requireAdmin } from "../../helpers/requireAdmin";
++import type { OutputType } from "./caja_GET.schema";
++
++const json = (data: unknown, status = 200) =>
++  new Response(superjson.stringify(data), { status, headers: { "Content-Type": "application/json" } });
++
++// Lo que entró hoy por las mesas, y a qué cuenta transfieren los clientes. Solo el dueño.
++export async function handle(request: Request) {
++  const auth = await requireAdmin(request);
++  if (auth.response) return auth.response;
++
++  try {
++    const [pagos, banco] = await Promise.all([pagosDeHoy(), leerBanco()]);
++    return json({ pagos, banco } satisfies OutputType);
++  } catch (error) {
++    console.error("caja GET:", error);
++    return json({ error: "No se pudo leer la caja" }, 500);
++  }
++}
+*** Add File: endpoints/admin/caja_POST.schema.ts
++import superjson from "superjson";
++import { z } from "zod";
++import { bancoSchema } from "../../helpers/cobro";
++
++export const schema = z.object({ banco: bancoSchema.nullable() }); // null: quitarlo
++export type OutputType = { ok: true };
++
++export async function postCaja(body: z.infer<typeof schema>, init?: RequestInit): Promise<OutputType> {
++  const result = await fetch(`/_api/admin/caja`, {
++    method: "POST",
++    body: superjson.stringify(body),
++    ...init,
++    headers: { "Content-Type": "application/json", ...init?.headers },
++  });
++  const data = superjson.parse<OutputType | { error: string }>(await result.text());
++  if ("error" in data) throw new Error(data.error);
++  return data;
++}
+*** Add File: endpoints/admin/caja_POST.ts
++import superjson from "superjson";
++import { avisarCaja, ponerBanco } from "../../helpers/caja";
++import { requireAdmin } from "../../helpers/requireAdmin";
++import { schema, type OutputType } from "./caja_POST.schema";
++
++const json = (data: unknown, status = 200) =>
++  new Response(superjson.stringify(data), { status, headers: { "Content-Type": "application/json" } });
++
++// Cambia la cuenta de banco que ven los clientes. Solo el dueño: si la pudiera cambiar
++// cualquier aparato, alguien podría poner la suya y quedarse con las transferencias.
++export async function handle(request: Request) {
++  const auth = await requireAdmin(request);
++  if (auth.response) return auth.response;
++
++  const cuerpo = schema.safeParse(superjson.parse(await request.text()));
++  if (!cuerpo.success) return json({ error: "Datos inválidos" }, 400);
++
++  try {
++    await ponerBanco(cuerpo.data.banco);
++    await avisarCaja();
++    return json({ ok: true } satisfies OutputType);
++  } catch (error) {
++    console.error("caja POST:", error);
++    return json({ error: "No se pudo guardar" }, 500);
++  }
++}
+*** Update File: endpoints/admin/tablero_POST.ts
+@@
+ import superjson from "superjson";
++import { avisarCaja } from "../../helpers/caja";
+ import { avisarPantallas, guardarAccion } from "../../helpers/mesas";
+@@
+ export async function handle(request: Request) {
+-  const { quien, response } = await requirePersonal(request);
++  const { quien, nombre, response } = await requirePersonal(request);
+   if (response) return response;
+@@
+   try {
+-    await guardarAccion(sucursal, accion);
+-    return json((await avisarPantallas(sucursal)) satisfies OutputType);
++    const porQueNo = await guardarAccion(sucursal, accion, { quien, nombre });
++    if (porQueNo) return json({ error: porQueNo }, 409); // se entendió, pero no se puede: reintentar no sirve
++    const esDinero = accion.tipo === "pagar" || accion.tipo === "quitarPago";
++    const [tablero] = await Promise.all([avisarPantallas(sucursal), esDinero && avisarCaja()]);
++    return json(tablero satisfies OutputType);
+   } catch (error) {
+*** Update File: endpoints/admin/update_POST.ts
+@@
+       case "order":
+-        await db.updateTable("orders").set({ status: b.status }).where("id", "=", b.id).execute();
++        // Los de las mesas no se mueven aquí: van en Mesas, donde también se cuida que la cuenta cuadre
++        await db.updateTable("orders").set({ status: b.status }).where("id", "=", b.id).where("mesaId", "is", null).execute();
+         await invalidateQuery(["admin-orders"]).catch(() => {});
+*** Update File: endpoints/_realtime/token_POST.ts
+@@
+       channels.query(["admin-reviews"]),
++      channels.query(["admin-caja"]),
+       ...sucursales.map((sucursal) => channels.query(["aparatos", sucursal])),
+*** Add File: endpoints/mesa/cuenta_GET.schema.ts
++import type { CuentaDelCliente } from "../../helpers/cuentaDelCliente";
++
++// Lo llama la página de Cloudflare; responde JSON normal.
++// error: "invalido" (400), "mesa" (403), "servidor" (500)
++export type OutputType = CuentaDelCliente;
+*** Add File: endpoints/mesa/cuenta_GET.ts
++// =============================================================================
++// /_api/mesa/cuenta?sucursal=…&mesa=…&codigo=… — Cuánto falta por pagar en una
++// mesa y cómo se puede. La lee la hoja "La cuenta" de la carta (js/cuenta.js).
++// =============================================================================
++import { leerBanco } from "../../helpers/caja";
++import { mesaSchema } from "../../helpers/comanda";
++import { cuentaDelCliente } from "../../helpers/cuentaDelCliente";
++import { buscarMesa, leerTablero } from "../../helpers/mesas";
++import { paraLaPagina, responder } from "../../helpers/paraLaPagina";
++import type { OutputType } from "./cuenta_GET.schema";
++
++// floot:external — la llama la página de Cloudflare (js/mesa.js), no esta app
++export const flootPreflight = true;
++
++// Pagar con tarjeta desde el celular necesita una cuenta con una empresa de cobros. Todavía no hay
++const EN_LINEA = false;
++
++export async function handle(request: Request) {
++  return paraLaPagina(request, async () => {
++    const { mesa: numero, ...resto } = Object.fromEntries(new URL(request.url).searchParams);
++    const consulta = mesaSchema.safeParse({ ...resto, mesa: Number(numero) }); // en una dirección todo es texto
++    if (!consulta.success) return responder({ error: "invalido" }, 400);
++
++    const { sucursal, mesa } = consulta.data;
++    if (!(await buscarMesa(consulta.data))) return responder({ error: "mesa" }, 403);
++
++    const [tablero, banco] = await Promise.all([leerTablero(sucursal, mesa), leerBanco()]);
++    return responder(cuentaDelCliente(tablero, mesa, { banco, enLinea: EN_LINEA }) satisfies OutputType);
++  });
++}
+*** Update File: endpoints/mesa/estado_GET.schema.ts
+@@
+ export type OutputType = {
+-  pedidos: { folio: string; estado: OrderStatus; total: number; lineas: ReturnType<typeof paraElTelefono> }[];
++  pedidos: { folio: string; estado: OrderStatus; pagada: boolean; total: number; lineas: ReturnType<typeof paraElTelefono> }[];
+ };
+*** Update File: endpoints/mesa/estado_GET.ts
+@@
+ 
+-    const filas = await db.selectFrom("orders").select(["folio", "status", "total", "items"]).where("folio", "in", folios.data).execute();
++    const filas = await db.selectFrom("orders").select(["folio", "status", "paidAt", "total", "items"]).where("folio", "in", folios.data).execute();
+     return responder({
+-      pedidos: filas.map((f) => ({ folio: f.folio!, estado: f.status, total: f.total, lineas: paraElTelefono(f.items as LineaComanda[]) })),
++      pedidos: filas.map((f) => ({ folio: f.folio!, estado: f.status, pagada: f.paidAt !== null, total: f.total, lineas: paraElTelefono(f.items as LineaComanda[]) })),
+     } satisfies OutputType);
+*** Add File: endpoints/mesa/llamada_POST.schema.ts
++// Lo llama la página de Cloudflare con JSON normal: { sucursal, mesa, codigo, motivo, como?, con? }.
++// La revisión del cuerpo está en helpers/cuentaDelCliente (llamadaSchema).
++// error: "invalido" (400), "mesa" (403), "servidor" (500)
++export type OutputType = { ok: true };
+*** Add File: endpoints/mesa/llamada_POST.ts
++// =============================================================================
++// /_api/mesa/llamada — "Que venga el mesero" y "La cuenta, por favor".
++// =============================================================================
++import { leer } from "../../helpers/comanda";
++import { llamadaSchema } from "../../helpers/cuentaDelCliente";
++import { anotarLlamada, avisarPantallas, buscarMesa } from "../../helpers/mesas";
++import { paraLaPagina, responder } from "../../helpers/paraLaPagina";
++import type { OutputType } from "./llamada_POST.schema";
++
++// floot:external — la llama la página de Cloudflare (js/mesa.js), no esta app
++export const flootPreflight = true;
++
++export async function handle(request: Request) {
++  return paraLaPagina(request, async () => {
++    const llamada = leer(await request.text(), llamadaSchema);
++    if (!llamada) return responder({ error: "invalido" }, 400);
++
++    const mesa = await buscarMesa(llamada);
++    if (!mesa) return responder({ error: "mesa" }, 403);
++
++    await anotarLlamada(mesa.id, llamada);
++    await avisarPantallas(llamada.sucursal);
++    return responder({ ok: true } satisfies OutputType);
++  });
++}
+*** End Patch

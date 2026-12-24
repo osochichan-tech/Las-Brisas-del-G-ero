@@ -1,0 +1,123 @@
+*** Begin Patch
+*** Update File: components/Comanda.tsx
+@@
+   titulo: string; // "Mesa 4", o el nombre de quien pidió
+-  comanda: Pick<Datos, "id" | "estado" | "lineas" | "total"> & { partes?: Parte[] }; // los de la página no se reparten
++  // Los pedidos de la página no se reparten, y la cuenta de una mesa junta varias comandas: no tiene folio
++  comanda: Pick<Datos, "lineas" | "total"> & Partial<Pick<Datos, "id" | "estado" | "partes" | "pagada">>;
+   hora: ReactNode;
+@@
+   return (
+-    <Papel className={`${styles.comanda} ${className}`} aria-label={`${titulo}, comanda ${id}`}>
++    <Papel className={`${styles.comanda} ${className}`} aria-label={id ? `${titulo}, comanda ${id}` : `Cuenta de la ${titulo.toLowerCase()}`}>
+       <header className={styles.cabeza}>
+         <h3 className={styles.titulo}>{titulo}</h3>
+-        <span className={styles.folio}>N.º {String(id).padStart(4, "0")}</span>
++        {id && <span className={styles.folio}>N.º {String(id).padStart(4, "0")}</span>}
+         <div className={styles.hora}>{hora}</div>
+@@
+ /** En qué va. Si la barra ya terminó y la cocina no, lleva dos sellos; lo que ya se entregó no se menciona. */
+-function Sellos({ estado, partes = [] }: Props["comanda"]) {
++function Sellos({ estado = "nuevo", partes = [], pagada }: Props["comanda"]) {
+   const lista = donde(partes, "listo");
+@@
+     <>
++      {pagada && <Sello tono="gastado">Pagada</Sello>}
+       {lista && <Sello tono="lleno">Lista en {lista}</Sello>}
+@@
+ // "Camarones · Al ajillo": la categoría se necesita ("Naturales" ¿de qué?) pero lo que se busca es el platillo
+-function Platillo({ name, size, note }: LineaComanda) {
++export function Platillo({ name, size, note }: LineaComanda) {
+   const [categoria, platillo] = enPartes(name);
+*** Update File: components/ComandaEditable.tsx
+@@
+           {children}
+-          <Boton tono="contorno" onClick={() => setCantidades(comanda.lineas.map((l) => l.qty))}>Corregir</Boton>
++          {/* Lo pagado ya no se corrige: primero se deshace el pago */}
++          {!comanda.pagada && <Boton tono="contorno" onClick={() => setCantidades(comanda.lineas.map((l) => l.qty))}>Corregir</Boton>}
+         </>
+*** Add File: components/FranjaLlamada.tsx
++import { queLlevar } from "../helpers/cobro";
++import { pesos } from "../helpers/comanda";
++import { haceCuanto, type Llamada } from "../helpers/tablero";
++import { Boton } from "./Boton";
++import { Pintura } from "./Pintura";
++import styles from "./FranjaLlamada.module.css";
++
++type Props = {
++  llamada: Llamada;
++  falta: number; // lo que debe la mesa
++  ahora: number;
++  alAtender: () => void;
++  alCobrar: () => void;
++  className?: string;
++};
++
++const DICE = { mesero: "te llama", cuenta: "pide la cuenta", pagada: "ya pagó" };
++
++/** Una mesa que llama: no hay nada que leer, solo a dónde ir y qué llevar. */
++export function FranjaLlamada({ llamada, falta, ahora, alAtender, alCobrar, className = "" }: Props) {
++  const { mesa, motivo, con } = llamada;
++  const debe = motivo === "cuenta" && falta > 0;
++  const lleva = debe && queLlevar(llamada, falta);
++  const cuanto = motivo === "pagada" ? `${pesos(con ?? 0)} desde su celular` : debe && pesos(falta);
++  return (
++    <article className={`${styles.franja} ${className}`}>
++      <Pintura de={motivo === "mesero" ? "timbre" : "cuenta"} className={styles.pintura} />
++      <div className={styles.texto}>
++        <h3>Mesa {mesa} {DICE[motivo]}</h3>
++        <p>{cuanto && <strong>{cuanto}, </strong>}{haceCuanto(llamada.desde, ahora)}</p>
++      </div>
++      {lleva && <p className={styles.lleva}>{lleva}</p>}
++      <div className={styles.botones}>
++        {debe && <Boton tono="contorno" onClick={alCobrar}>Cobrar</Boton>}
++        <Boton tono="tinta" onClick={alAtender}>{motivo === "pagada" ? "Enterado" : "Ya voy"}</Boton>
++      </div>
++    </article>
++  );
++}
+*** Update File: components/FranjaLlamada.module.css
+@@
+ .texto h3 { font-size: 1.375rem; }
++.lleva { grid-column: 1 / -1; padding-left: 0.25rem; font-size: 1.125rem; font-weight: 700; text-wrap: balance; }
+ .botones { grid-column: 1 / -1; display: flex; gap: 0.5rem; }
+*** Update File: components/MesaPintada.tsx
+@@
+  *  gente, los cubiertos son que esperan y los platillos aparecen cuando ya se los llevaste. */
+-export function MesaPintada({ mesa: { numero, comandas, total, aviso }, alAbrir, className = "" }: { mesa: Mesa; alAbrir: () => void; className?: string }) {
++export function MesaPintada({ mesa: { numero, comandas, falta, aviso }, alAbrir, className = "" }: { mesa: Mesa; alAbrir: () => void; className?: string }) {
+   const estado = aviso ?? (comandas.length ? "servida" : "libre");
+@@
+   const encima: NombrePintura[] = servido.length || !comandas.length ? servido : ["cubiertos"];
+-  const llama = aviso === "te llama" ? "timbre" : aviso === "pide la cuenta" ? "cuenta" : null;
++  const llama = aviso === "te llama" ? "timbre" : aviso === "pide la cuenta" || aviso === "ya pagó" ? "cuenta" : null;
+ 
+@@
+         <span className={styles.estado}>{estado}</span>
+-        {total > 0 && <span className={styles.total}> {pesos(total)}</span>}
++        {falta > 0 && <span className={styles.total}> {pesos(falta)}</span>}
+       </span>
+*** Update File: components/MesaPintada.module.css
+@@
+ 
+-.mesa[data-aviso="te llama"] .estado, .mesa[data-aviso="pide la cuenta"] .estado { background: var(--color-dorado); color: var(--color-tinta); font-weight: 700; }
++.mesa:is([data-aviso="te llama"], [data-aviso="pide la cuenta"], [data-aviso="ya pagó"]) .estado { background: var(--color-dorado); color: var(--color-tinta); font-weight: 700; }
++.mesa[data-aviso="por cobrar"] .estado { box-shadow: inset 0 0 0 1.5px var(--color-dorado); color: var(--color-dorado); font-weight: 700; } /* ya lo viste, pero sigue ahí */
+ .mesa[data-aviso^="listo"] .estado { background: var(--color-azul-cinta); color: #ffffff; font-weight: 700; }
+*** Update File: components/BarraRestaurante.tsx
+@@
+         {cortada
+-          ? "Sin conexión: no están llegando pedidos nuevos. Revisa el internet."
++          ? "Sin conexión: no llegan pedidos nuevos. Revisa el internet. No cierres esta pantalla: puede haber algo sin guardar."
+           : timbre?.dormido && "Toca la pantalla una vez: el navegador no deja sonar el timbre hasta entonces."}
+*** Update File: components/BarraRestaurante.module.css
+@@
+ }
++@media (max-width: 24rem) {
++  /* En los teléfonos angostos se encoge el logo para que el nombre de la pantalla no se parta en tres */
++  .logo { height: 2.375rem; }
++  .titulo { margin-left: 0; font-size: 1.125rem; }
++  .boton { padding: 0 0.625rem; }
++}
+ @media (prefers-reduced-motion: reduce) {
+*** End Patch
