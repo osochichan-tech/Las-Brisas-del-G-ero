@@ -18,7 +18,8 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 > - [x] Pedidos desde la carta por WhatsApp
 > - [x] Rediseño a partir de la carta impresa del restaurante
 > - [x] Carta para usarse en la mesa: buscador, hoja de cada platillo y pedido con código QR
-> - [ ] Pantallas del restaurante (mesas, cocina, barra y códigos QR), en pruebas
+> - [x] Pantallas del restaurante: mesas, cocina, barra, códigos QR y aparatos vinculados
+> - [ ] Estrenarlas en un servicio: imprimir los códigos y vincular las tabletas
 
 ## Capturas
 
@@ -249,6 +250,7 @@ Viven en Floot, no en este repositorio:
 | `/cocina` | Cocina | Las comandas confirmadas, la más vieja primero, con los minutos que llevan |
 | `/barra` | Barra | Lo mismo, con lo que se prepara ahí: los cócteles, la Torre de mariscos y las bebidas |
 | `/mesas/qr` | Dueños | La hoja para imprimir el código de cada mesa, cuatro por hoja |
+| `/aparatos` | Dueños | Vincular las tabletas y teléfonos de cada quien, y quitarlos |
 | `/admin` | Dueños | Pedidos, reservaciones, reseñas y ventas de los últimos 14 días |
 
 **Una comanda, dos lugares.** Si una mesa pide un cóctel y unos camarones, al
@@ -257,18 +259,41 @@ y las dos partes llevan el mismo folio. Cada una avanza por su cuenta y al meser
 le avisa por separado, con el lugar donde la recoge. Al cliente se le dice algo
 más simple: su pedido va tan avanzado como la parte más atrasada.
 
-**Cada lugar con su reloj.** Una comanda se pone amarilla cuando hay que
-apurarse y roja cuando ya va tarde. En la cocina eso pasa a los 15 y 25 minutos;
-en la barra, a los 3 y 5, porque un cóctel sale mucho más rápido que una mojarra.
-La roja además lo dice con letras ("va tarde"), para quien no distingue colores.
+**Cuánto lleva, no cuánto falta.** Cada comanda dice los minutos que lleva
+esperando y la más vieja va primero, pero la pantalla no la pone roja ni dice "va
+tarde". Lo que tarda un platillo depende de lo que haya antes en la fila, y eso lo
+sabe quien cocina. Lo que sí se guarda es a qué hora se confirmó cada comanda y a
+qué hora quedó: con unas semanas de datos reales se podría calcular un tiempo.
+
+**Cada aparato, su puesto.** La tableta de la cocina no usa la cuenta del dueño: se
+vincula como WhatsApp Web. El dueño saca en `/aparatos` un código que sirve una
+sola vez y vence en 10 minutos; la tableta lo escanea y a cambio recibe una llave,
+que guarda en una cookie. Con ella ve nada más su pantalla y su sucursal: la cocina
+no cobra ni ve las ventas. Si un teléfono se pierde, el dueño lo quita y se sale en
+ese momento. Dos cosas que hay que entender:
+
+- **Esconder un botón no es seguridad.** Cualquiera puede mandarle una petición al
+  servidor sin usar la pantalla. Por eso las reglas de quién puede qué están en un
+  solo archivo (`helpers/puestos`) y el servidor las revisa en cada petición; la
+  pantalla usa las mismas, pero solo para no estorbar.
+- **De los códigos y las llaves se guarda la huella, no el original.** La huella
+  (SHA-256) se calcula fácil en un sentido y no se puede regresar: si alguien viera
+  la base de datos, no podría entrar con lo que hay ahí.
 
 **7 mesas o 16.** Cubitos tiene 7 mesas y Plutarco unas 16. Con más de ocho, las
 del plano se achican para que quepan todas sin recorrer la pantalla. Lo decide el
 CSS solo, contando cuántas hay: `.plano:has(> :nth-child(9))`.
 
-**Todavía no se publican:** están en pruebas en una copia aparte, con su propia
-base de datos. Mientras no haya códigos impresos, los clientes no notan nada: la
-carta se comporta como siempre.
+**La insignia también ocupa lugar.** El plan gratis de Floot pone "Made with Floot"
+abajo a la derecha, encima de todo, y tapaba el botón de cobrar. No se esconde: lo
+que va pegado abajo se sube un poco, y solo si la insignia está. También lo decide
+el CSS: `:root:has(#__Floot-madewithFloot) { --hueco-insignia: 4.5rem; }`.
+
+**Primero en una copia.** Todo esto se construyó y se probó en una copia de la app
+con su propia base de datos, y hasta el final se unió con la publicada. El cambio
+de la base es una *migración*: un archivo que solo agrega tablas y columnas, y que
+se puede correr dos veces sin romper nada. Mientras no haya códigos en las mesas,
+los clientes no notan nada: la carta se comporta como siempre.
 
 ## Rediseño: que no parezca "hecho con IA"
 
