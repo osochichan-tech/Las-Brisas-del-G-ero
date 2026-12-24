@@ -49,12 +49,23 @@ export interface AsistenteLimites {
   ventana: Timestamp;
 }
 
+export interface CuentaBanco {
+  banco: string;
+  clabe: string;
+  id: Generated<number>;
+  titular: string;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface Llamadas {
   atendidaAt: Timestamp | null;
+  como: string | null;
+  con: number | null;
   createdAt: Generated<Timestamp>;
   id: Generated<number>;
   mesaId: number;
   motivo: string;
+  vistaAt: Timestamp | null;
 }
 
 export interface LoginAttempts {
@@ -136,6 +147,18 @@ export interface Orders {
   total: number;
 }
 
+export interface Pagos {
+  cerradoAt: Timestamp | null;
+  cobradoPor: string;
+  createdAt: Generated<Timestamp>;
+  id: string;
+  mesaId: number;
+  metodo: string;
+  monto: number;
+  quitadoAt: Timestamp | null;
+  quitadoPor: string | null;
+}
+
 export interface PasswordResetCodes {
   attempts: Generated<number>;
   codeHash: string;
@@ -197,6 +220,7 @@ export interface Users {
 export interface DB {
   aparatos: Aparatos;
   asistenteLimites: AsistenteLimites;
+  cuentaBanco: CuentaBanco;
   llamadas: Llamadas;
   loginAttempts: LoginAttempts;
   menuCategories: MenuCategories;
@@ -205,6 +229,7 @@ export interface DB {
   oauthAccounts: OauthAccounts;
   oauthStates: OauthStates;
   orders: Orders;
+  pagos: Pagos;
   passwordResetCodes: PasswordResetCodes;
   reservations: Reservations;
   reviews: Reviews;

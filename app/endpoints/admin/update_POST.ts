@@ -18,7 +18,8 @@ export async function handle(request: Request) {
   try {
     switch (b.kind) {
       case "order":
-        await db.updateTable("orders").set({ status: b.status }).where("id", "=", b.id).execute();
+        // Los de las mesas no se mueven aquí: van en Mesas, donde también se cuida que la cuenta cuadre
+        await db.updateTable("orders").set({ status: b.status }).where("id", "=", b.id).where("mesaId", "is", null).execute();
         await invalidateQuery(["admin-orders"]).catch(() => {});
         break;
       case "reservation":

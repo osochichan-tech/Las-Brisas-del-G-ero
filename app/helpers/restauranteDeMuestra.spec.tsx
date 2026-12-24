@@ -18,10 +18,12 @@ describe("crearMundo: se porta como el servidor de verdad", () => {
       comandas: [comanda(1, 2, entregada, torre, cerveza), comanda(2, 2, { pedida: 5, confirmada: 4, barra: 1 }, cerveza)],
       llamadas: [pideLaCuenta],
     });
-    const enVivo = { realtime: { publish: () => {} } };
     return {
-      hacer: (accion: Accion): Tablero =>
-        pantalla.backend["admin/tablero_POST"]({ url: "", method: "POST", body: superjson.stringify({ sucursal: "cubitos", accion }) }, enVivo) as Tablero,
+      hacer: (accion: Accion, nombre?: string): Tablero =>
+        pantalla.backend["admin/tablero_POST"](
+          { url: "", method: "POST", body: superjson.stringify({ sucursal: "cubitos", accion }) },
+          { realtime: { publish: () => {} }, nombre },
+        ) as Tablero,
       llega: (nueva: Comanda) => void (tableros.cubitos = { ...tableros.cubitos, comandas: [...tableros.cubitos.comandas, nueva] }),
       caja: (): Caja => pantalla.backend["admin/caja_GET"](),
     };
@@ -38,14 +40,17 @@ describe("crearMundo: se porta como el servidor de verdad", () => {
 
   it("deshacer el último pago regresa las comandas, la llamada y lo que habían dado los demás", () => {
     const { hacer, caja } = abrir();
-    hacer(pagar("p1", 200));
-    hacer(pagar("p2", 252));
-    const tablero = hacer({ tipo: "quitarPago", id: "p2" });
+    hacer(pagar("p1", 200), "Teléfono de Juan");
+    hacer(pagar("p2", 252), "Tableta de la barra");
+    const tablero = hacer({ tipo: "quitarPago", id: "p2" }); // el dueño
     expect(tablero.comandas.map((c) => [c.id, c.pagada]).sort()).toEqual([[1, false], [2, false]]);
     expect(tablero.llamadas).toEqual([pideLaCuenta]);
     expect(tablero.pagos.map((p) => p.monto)).toEqual([200]);
     expect(tablero.cobradas).toEqual([]);
-    expect(caja().pagos.map((p) => [p.monto, p.quitado]).sort()).toEqual([[200, false], [252, true]]); // el dueño ve cuál quitaron
+    expect(caja().pagos.map((p) => [p.monto, p.cobradoPor, p.quitadoPor]).sort()).toEqual([
+      [200, "Teléfono de Juan", null],
+      [252, "Tableta de la barra", "Dueño"], // el que se quitó no desaparece: se ve quién
+    ]);
   });
 
   it("lo que se entregó después de pagar regresa como entregado", () => {
@@ -54,6 +59,14 @@ describe("crearMundo: se porta como el servidor de verdad", () => {
     expect(hacer({ tipo: "parte", id: 2, estacion: "barra", estado: "entregado", de: "listo" }).comandas).toEqual([]);
     const { comandas } = hacer({ tipo: "quitarPago", id: "p1" });
     expect(comandas.map((c) => c.estado)).toEqual(["entregado", "entregado"]);
+  });
+
+  it("«Deshacer» la entrega de algo ya pagado también lo regresa", () => {
+    const { hacer } = abrir();
+    hacer(pagar("p1", 452));
+    hacer({ tipo: "parte", id: 2, estacion: "barra", estado: "entregado", de: "listo" });
+    const { comandas } = hacer({ tipo: "parte", id: 2, estacion: "barra", estado: "listo", de: "entregado" });
+    expect(comandas.map((c) => [c.id, c.estado, c.pagada])).toEqual([[2, "listo", true]]);
   });
 
   it("si la cuenta se cerró al corregir una comanda, regresa ya corregida", () => {
@@ -69,7 +82,7 @@ describe("crearMundo: se porta como el servidor de verdad", () => {
     hacer(pagar("p1", 452));
     llega(comanda(3, 2, { pedida: 0 }, torre));
     expect(hacer({ tipo: "quitarPago", id: "p1" }) as unknown).toEqual({ error: YA_HAY_OTRA_CUENTA });
-    expect(caja().pagos.map((p) => [p.id, p.quitado])).toEqual([["p1", false]]);
+    expect(caja().pagos.map((p) => [p.id, p.quitadoPor])).toEqual([["p1", null]]);
   });
 
   it("una comanda cancelada regresa con Deshacer", () => {

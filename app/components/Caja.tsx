@@ -5,7 +5,7 @@ import { postCaja } from "../endpoints/admin/caja_POST.schema";
 import { postTablero } from "../endpoints/admin/tablero_POST.schema";
 import { bancoSchema, clabeBien, enGrupos, limpiarClabe, METODOS, porMetodo, sumar, type Banco, type Metodo } from "../helpers/cobro";
 import { pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
-import { YA_HAY_OTRA_CUENTA } from "../helpers/tablero";
+import { diceQueNo } from "../helpers/tablero";
 import type { Aviso } from "../helpers/useAviso";
 import { Boton } from "./Boton";
 import { Campo } from "./Campo";
@@ -23,7 +23,7 @@ export function Caja({ avisar, className = "" }: { avisar: Avisar; className?: s
   const { data, isError } = useLiveQuery({ queryKey: CLAVE, queryFn: () => getCaja() });
   if (!data) return <p className={className}>{isError ? "No se pudo leer la caja. Revisa el internet." : "Abriendo la caja…"}</p>;
 
-  const total = sumar(data.pagos.filter((p) => !p.quitado));
+  const total = sumar(data.pagos.filter((p) => !p.quitadoPor));
   return (
     <div className={className}>
       <p className={styles.resumen}>Hoy entraron <strong>{pesos(total)}</strong> por las mesas.</p>
@@ -41,7 +41,7 @@ export function Caja({ avisar, className = "" }: { avisar: Avisar; className?: s
 }
 
 function Corte({ sucursal, pagos, avisar }: { sucursal: Sucursal; pagos: PagoDeHoy[]; avisar: Avisar }) {
-  const cuentan = pagos.filter((p) => !p.quitado);
+  const cuentan = pagos.filter((p) => !p.quitadoPor);
   const suma = porMetodo(cuentan);
   const metodos = (Object.keys(METODOS) as Metodo[]).filter((m) => m !== "enlinea" || suma.enlinea > 0); // esa todavía no la tienen
 
@@ -53,7 +53,7 @@ function Corte({ sucursal, pagos, avisar }: { sucursal: Sucursal; pagos: PagoDeH
       avisar({ texto: `La mesa ${mesa} de ${SUCURSALES[sucursal]} debe otra vez ${pesos(monto)}. Cóbrala de nuevo en Mesas.` });
       return cache.invalidateQueries({ queryKey: CLAVE });
     },
-    onError: ({ message }) => avisar({ texto: message === YA_HAY_OTRA_CUENTA ? message : "No se guardó. Revisa el internet." }),
+    onError: ({ message }) => avisar({ texto: diceQueNo(message) ? message : "No se guardó. Revisa el internet." }),
   });
 
   return (
@@ -70,10 +70,15 @@ function Corte({ sucursal, pagos, avisar }: { sucursal: Sucursal; pagos: PagoDeH
           <summary>{pagos.length === 1 ? "Ver el pago" : `Ver los ${pagos.length} pagos`}</summary>
           <ul>
             {pagos.map((p) => (
-              <li key={p.id} data-quitado={p.quitado}>
-                <span>Mesa {p.mesa} <small>{METODOS[p.metodo]}, {aLas(p.hora)}</small></span>
+              <li key={p.id} data-quitado={p.quitadoPor !== null}>
+                <div>
+                  <span>Mesa {p.mesa}</span>
+                  <small>{METODOS[p.metodo]}, {aLas(p.hora)}</small>
+                  {p.metodo !== "enlinea" && <small>Cobró: {p.cobradoPor}</small>}
+                  {p.quitadoPor && <small className={styles.nota}>Lo quitó: {p.quitadoPor}</small>}
+                </div>
                 <strong>{pesos(p.monto)}</strong>
-                {p.quitado ? <span className={styles.nota}>Quitado</span> : p.metodo !== "enlinea" && (
+                {!p.quitadoPor && p.metodo !== "enlinea" && (
                   <Boton tono="texto" aria-disabled={isPending} aria-label={`Quitar el pago de ${pesos(p.monto)} de la mesa ${p.mesa}`} onClick={() => !isPending && mutate(p)}>Quitar</Boton>
                 )}
               </li>

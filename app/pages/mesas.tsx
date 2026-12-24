@@ -39,9 +39,7 @@ export default function MesasPage() {
 
 function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucursal?: () => void }) {
   const { aviso, avisar, quitar } = useAviso();
-  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, (accion) =>
-    avisar({ texto: "No se guardó. Revisa el internet.", boton: "Reintentar", alTocar: () => hacer(accion) }),
-  );
+  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, avisar);
   const ahora = useAhora(desfase);
   usePantallaEncendida();
 

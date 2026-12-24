@@ -109,7 +109,7 @@ function Cuenta({ mesa: { numero, comandas, total, pagos, falta, cuenta }, ahora
     >
       {pagos.length > 0 && <p className={styles.dice}>Ya dieron {pesos(sumar(pagos))}, {falta > 0 ? `faltan ${pesos(falta)}` : `sobran ${pesos(-falta)}`}</p>}
       {lleva && <p className={styles.dice}>{lleva}</p>}
-      <Boton className={styles.cobrar} onClick={alCobrar}>Cobrar {falta > 0 && pesos(falta)}</Boton>
+      <Boton className={styles.cobrar} onClick={alCobrar}>{falta > 0 ? `Cobrar ${pesos(falta)}` : `Regresarles ${pesos(-falta)}`}</Boton>
     </Comanda>
   );
 }

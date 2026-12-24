@@ -21,11 +21,11 @@
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
-.pagos li { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; border-top: 1px solid var(--color-linea-clara); }
-.pagos li > :first-child { flex: 1; min-width: 0; }
+/* La última columna mide siempre lo mismo: aunque un pago ya no se pueda quitar, las cantidades quedan en fila */
+.pagos li { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.25rem; align-items: center; column-gap: 0.75rem; padding-block: 0.5rem; border-top: 1px solid var(--color-linea-clara); }
 .pagos small { display: block; color: var(--color-tinta-suave); font-size: 1rem; }
-.pagos [data-quitado="true"] > :not(.nota) { color: var(--color-tinta-suave); text-decoration: line-through; }
-.nota { padding-inline: 0.5rem; color: var(--color-coral-hover); font-weight: 700; }
+.pagos [data-quitado="true"] :is(span, small, strong) { color: var(--color-tinta-suave); text-decoration: line-through; }
+.pagos [data-quitado="true"] .nota { color: var(--color-coral-hover); font-weight: 700; text-decoration: none; }
 
 .datos > div { padding-block: 0.375rem; }
 .datos dt { color: var(--color-tinta-suave); }

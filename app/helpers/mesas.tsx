@@ -1,14 +1,25 @@
 // =============================================================================
-// mesas — Las mesas y sus comandas en la base de datos. Solo servidor.
+// mesas — Las mesas, sus comandas y sus pagos en la base de datos. Solo servidor.
+//
+// Aquí no se decide qué pasa al tocar cada botón: eso está en tablero, con las
+// mismas funciones que usan las pantallas. Esto lee cómo está la mesa, aplica la
+// regla y guarda lo que cambió.
 // =============================================================================
 import { publishQuery } from "@floot/realtime";
-import { sql, type Kysely } from "kysely";
+import { sql, type ExpressionBuilder, type Kysely } from "kysely";
 import { customAlphabet } from "nanoid";
 import type { z } from "zod";
-import { db } from "./db";
+import type { Metodo, Pago } from "./cobro";
 import { paraElTelefono, type LineaComanda, type mesaSchema, type Sucursal } from "./comanda";
+import { db } from "./db";
+import type { Quien } from "./puestos";
 import type { DB } from "./schema";
-import { cambiar, type Accion, type Comanda, type Llamada, type Parte, type Tablero } from "./tablero";
+import {
+  aplicarCompleto, CUANTAS_COBRADAS, debeAlgo, YA_HAY_OTRA_CUENTA, YA_PASO_RATO, yaPasoRato,
+  type Accion, type Cobrada, type Comanda, type Llamada, type Parte, type Tablero,
+} from "./tablero";
+
+type Conexion = Kysely<DB>; // la base, o una transacción
 
 /** Cuándo empezó hoy en Pachuca. Lo de ayer que nadie marcó como cobrado ya no estorba. */
 export const HOY = sql<Date>`date_trunc('day', now() AT TIME ZONE 'America/Mexico_City') AT TIME ZONE 'America/Mexico_City'`;
@@ -30,101 +41,218 @@ export async function comandaConFolio(folio: string) {
   return fila && { pedido: fila.id, hora: fila.createdAt, total: fila.total, lineas: paraElTelefono(fila.items as LineaComanda[]) };
 }
 
-/** Lo que hay por cobrar en una sucursal, listo para ponerle más condiciones. */
-const comandasDe = (conexion: Kysely<DB>, sucursal: Sucursal) =>
-  conexion
-    .selectFrom("orders")
-    .innerJoin("mesas", "mesas.id", "orders.mesaId")
-    .select(["orders.id", "mesas.numero", "orders.status", "orders.partes", "orders.items", "orders.total", "orders.createdAt", "orders.confirmedAt"])
-    .where("mesas.sucursal", "=", sucursal)
-    .where("orders.paidAt", "is", null);
+// ---------- Leer ----------
 
-type Fila = Awaited<ReturnType<ReturnType<typeof comandasDe>["execute"]>>[number];
+/** Lo de hoy en una sucursal o, si se dice cuál, en una sola mesa. */
+export const leerTablero = (sucursal: Sucursal, mesa?: number): Promise<Tablero> => leer(db, { sucursal, mesa });
 
-const aComanda = (fila: Fila): Comanda => ({
-  id: fila.id,
-  mesa: fila.numero,
-  estado: fila.status,
-  partes: fila.partes as Parte[],
-  lineas: fila.items as LineaComanda[],
-  total: fila.total,
-  pedida: fila.createdAt.toISOString(),
-  confirmada: fila.confirmedAt?.toISOString() ?? null,
-});
+/** cerradas: también las comandas que ya no salen en ninguna pantalla, las canceladas y las que ya se pagaron y se entregaron. */
+async function leer(conexion: Conexion, { sucursal, mesa, cerradas = false }: { sucursal: Sucursal; mesa?: number; cerradas?: boolean }): Promise<Tablero> {
+  const deAqui = { "mesas.sucursal": sucursal, "mesas.numero": mesa }; // sin mesa, son todas
 
-export async function leerTablero(sucursal: Sucursal): Promise<Tablero> {
   // La hora se toma ANTES de leer: así el tablero con la hora más nueva siempre es el más completo
-  const { rows } = await sql<{ leido: Date }>`SELECT clock_timestamp() AS leido`.execute(db);
+  const { rows } = await sql<{ leido: Date }>`SELECT clock_timestamp() AS leido`.execute(conexion);
 
-  const [mesas, comandas, llamadas] = await Promise.all([
-    db.selectFrom("mesas").select(["numero", "codigo"]).where("sucursal", "=", sucursal).where("activa", "=", true).orderBy("numero").execute(),
-    comandasDe(db, sucursal)
-      .where("orders.status", "!=", "cancelado")
+  const [mesas, comandas, llamadas, pagos] = await Promise.all([
+    conexion
+      .selectFrom("mesas")
+      .select(["numero", "codigo"])
+      .where((eb) => eb.and(deAqui))
+      .where("activa", "=", true)
+      .orderBy("numero")
+      .execute(),
+    conexion
+      .selectFrom("orders")
+      .innerJoin("mesas", "mesas.id", "orders.mesaId")
+      .select(["orders.id", "mesas.numero", "orders.status", "orders.partes", "orders.items", "orders.total", "orders.createdAt", "orders.confirmedAt", "orders.paidAt"])
+      .where((eb) => eb.and(deAqui))
       .where("orders.createdAt", ">=", HOY)
+      .$if(!cerradas, (q) => q.where("orders.status", "!=", "cancelado").where((eb) => eb.or([eb("orders.paidAt", "is", null), eb("orders.status", "!=", "entregado")])))
       .orderBy("orders.createdAt")
       .limit(200)
       .execute(),
-    db
+    conexion
       .selectFrom("llamadas")
       .innerJoin("mesas", "mesas.id", "llamadas.mesaId")
-      .select(["llamadas.id", "mesas.numero", "llamadas.motivo", "llamadas.createdAt"])
-      .where("mesas.sucursal", "=", sucursal)
+      .select(["llamadas.id", "mesas.numero", "llamadas.motivo", "llamadas.como", "llamadas.con", "llamadas.vistaAt", "llamadas.createdAt"])
+      .where((eb) => eb.and(deAqui))
       .where("llamadas.atendidaAt", "is", null)
       .where("llamadas.createdAt", ">=", HOY)
+      .execute(),
+    conexion
+      .selectFrom("pagos")
+      .innerJoin("mesas", "mesas.id", "pagos.mesaId")
+      .select(["pagos.id", "mesas.numero", "pagos.metodo", "pagos.monto", "pagos.createdAt", "pagos.cerradoAt"])
+      .where((eb) => eb.and(deAqui))
+      .where("pagos.createdAt", ">=", HOY)
+      .where("pagos.quitadoAt", "is", null)
+      .orderBy("pagos.createdAt")
       .execute(),
   ]);
 
   return {
     leido: rows[0].leido.toISOString(),
     mesas,
-    comandas: comandas.map(aComanda),
-    llamadas: llamadas.map((l) => ({ id: l.id, mesa: l.numero, motivo: l.motivo as Llamada["motivo"], desde: l.createdAt.toISOString() })),
+    comandas: comandas.map(
+      (c): Comanda => ({
+        id: c.id,
+        mesa: c.numero,
+        estado: c.status,
+        partes: c.partes as Parte[],
+        lineas: c.items as LineaComanda[],
+        total: c.total,
+        pedida: c.createdAt.toISOString(),
+        confirmada: c.confirmedAt?.toISOString() ?? null,
+        pagada: c.paidAt !== null,
+      }),
+    ),
+    llamadas: llamadas.map(
+      (l): Llamada => ({
+        id: l.id,
+        mesa: l.numero,
+        motivo: l.motivo as Llamada["motivo"],
+        desde: l.createdAt.toISOString(),
+        vista: l.vistaAt !== null,
+        como: l.como as Metodo | null,
+        con: l.con,
+      }),
+    ),
+    pagos: pagos.filter((p) => !p.cerradoAt).map(aPago),
+    cobradas: ultimasCuentas(pagos),
   };
 }
 
-/** Guarda en la base lo mismo que aplicar() (en tablero) hace en la pantalla. */
-export async function guardarAccion(sucursal: Sucursal, accion: Accion) {
-  const mesasDeAqui = db.selectFrom("mesas").select("id").where("sucursal", "=", sucursal);
+type FilaDePago = { id: string; numero: number; metodo: string; monto: number; createdAt: Date; cerradoAt: Date | null };
 
-  switch (accion.tipo) {
-    case "atender":
-      await db.updateTable("llamadas").set({ atendidaAt: new Date() }).where("id", "=", accion.id).where("mesaId", "in", mesasDeAqui).execute();
-      return;
+const aPago = (p: FilaDePago): Pago => ({ id: p.id, mesa: p.numero, metodo: p.metodo as Metodo, monto: p.monto, hora: p.createdAt.toISOString() });
 
-    case "cobrar": {
-      const cobradas = await db
-        .updateTable("orders")
-        .set({ paidAt: accion.cobrada ? new Date() : null })
-        .where("id", "in", accion.ids)
-        .where("mesaId", "in", mesasDeAqui)
-        .returning("mesaId")
-        .execute();
-      if (!accion.cobrada || !cobradas.length) return;
-      await db
-        .updateTable("llamadas")
-        .set({ atendidaAt: new Date() })
-        .where("motivo", "=", "cuenta")
-        .where("atendidaAt", "is", null)
-        .where("mesaId", "in", cobradas.map((c) => c.mesaId!))
-        .execute();
-      return;
+/** Los pagos de una misma mesa que se cerraron a la misma hora son de la misma cuenta. */
+function ultimasCuentas(pagos: FilaDePago[]): Cobrada[] {
+  const cuentas = new Map<string, Cobrada>();
+  for (const pago of pagos) {
+    if (!pago.cerradoAt) continue;
+    const hora = pago.cerradoAt.toISOString();
+    const clave = `${pago.numero} ${hora}`;
+    const cuenta = cuentas.get(clave) ?? { mesa: pago.numero, hora, pagos: [] };
+    cuentas.set(clave, { ...cuenta, pagos: [...cuenta.pagos, aPago(pago)] });
+  }
+  return [...cuentas.values()].sort((a, b) => b.hora.localeCompare(a.hora)).slice(0, CUANTAS_COBRADAS);
+}
+
+// ---------- Guardar ----------
+
+/** Quién tocó el botón. El nombre se guarda con cada pago. */
+type Autor = { quien: Quien; nombre: string };
+
+/** Guarda lo que alguien tocó. Regresa null o, si no se puede, por qué: ese texto lo lee la persona. */
+export const guardarAccion = (sucursal: Sucursal, accion: Accion, { quien, nombre }: Autor): Promise<string | null> =>
+  // Una transacción es todo o nada: si algo falla a la mitad, la base queda como estaba
+  db.transaction().execute(async (trx) => {
+    // forUpdate() aparta la mesa mientras tanto. Si dos personas cobran a la vez pasa una y luego la otra, que ya ve
+    // lo que hizo la primera. Si en ese momento llega otro pedido también espera: así nunca se da por pagado.
+    const mesa = await trx.selectFrom("mesas").select(["id", "numero"]).where("sucursal", "=", sucursal).where(esLaMesaDe(accion)).forUpdate().executeTakeFirst();
+    if (!mesa) return null; // es de otra sucursal, o ya no existe
+
+    // El mismo pago, mandado otra vez porque falló el internet. Aunque ya lo hayan quitado: no debe revivir
+    if (accion.tipo === "pagar" && (await trx.selectFrom("pagos").select("id").where("id", "=", accion.id).executeTakeFirst())) return null;
+
+    if (accion.tipo === "quitarPago") {
+      const porQueNo = await reabrir(trx, sucursal, mesa, accion.id, quien);
+      if (porQueNo) return porQueNo;
     }
 
-    // Lo demás le pasa a una comanda: se lee, se cambia con la misma función que usa la pantalla y se guarda.
-    // forUpdate() la aparta mientras tanto: si la cocina y la barra terminan a la vez, pasa una y luego la otra.
+    const antes = await leer(trx, { sucursal, mesa: mesa.numero, cerradas: true });
+    await guardarCambios(trx, mesa.id, antes, aplicarCompleto(antes, accion, antes.leido), nombre);
+    return null;
+  });
+
+/** De qué mesa es lo que se tocó. */
+const esLaMesaDe = (accion: Accion) => (eb: ExpressionBuilder<DB, "mesas">) => {
+  switch (accion.tipo) {
+    case "pagar":
+    case "pedirCuenta":
+      return eb("numero", "=", accion.mesa);
+    case "quitarPago":
+      return eb("id", "in", eb.selectFrom("pagos").select("mesaId").where("pagos.id", "=", accion.id));
+    case "atender":
+      return eb("id", "in", eb.selectFrom("llamadas").select("mesaId").where("llamadas.id", "=", accion.id));
     default:
-      return db.transaction().execute(async (trx) => {
-        const fila = await comandasDe(trx, sucursal).where("orders.id", "=", accion.id).forUpdate("orders").executeTakeFirst();
-        if (!fila) return;
-        const { estado, partes, lineas, total, confirmada } = cambiar(aComanda(fila), accion, new Date().toISOString());
-        await trx
-          .updateTable("orders")
-          .set({ status: estado, partes, items: lineas, total, confirmedAt: confirmada && new Date(confirmada) })
-          .where("id", "=", accion.id)
-          .execute();
-      });
+      return eb("id", "in", eb.selectFrom("orders").select("mesaId").where("orders.id", "=", accion.id).$narrowType<{ mesaId: number }>());
   }
+};
+
+/** Para quitar un pago de una cuenta ya cerrada, antes hay que dejarla como estaba. Regresa por qué no, si no se puede. */
+async function reabrir(trx: Conexion, sucursal: Sucursal, mesa: { id: number; numero: number }, id: string, quien: Quien): Promise<string | null> {
+  const pago = await trx
+    .selectFrom("pagos")
+    .select("cerradoAt")
+    .where("id", "=", id)
+    .where("metodo", "!=", "enlinea") // ese dinero solo lo puede regresar la empresa de cobros
+    .where("createdAt", ">=", HOY)
+    .executeTakeFirst();
+  if (!pago?.cerradoAt) return null; // la cuenta sigue abierta (o ese pago no se quita aquí)
+
+  const ahora = await leer(trx, { sucursal, mesa: mesa.numero });
+  if (debeAlgo(ahora, mesa.numero)) return YA_HAY_OTRA_CUENTA;
+  if (quien !== "dueño" && yaPasoRato(pago.cerradoAt.toISOString(), Date.parse(ahora.leido))) return YA_PASO_RATO;
+
+  // Todo lo que se cerró junto lleva la misma hora
+  await trx.updateTable("orders").set({ paidAt: null }).where("mesaId", "=", mesa.id).where("paidAt", "=", pago.cerradoAt).execute();
+  await trx.updateTable("pagos").set({ cerradoAt: null }).where("mesaId", "=", mesa.id).where("cerradoAt", "=", pago.cerradoAt).execute();
+  // Si mientras tanto volvieron a pedir la cuenta, se queda la nueva
+  await sql`
+    UPDATE llamadas SET atendida_at = NULL
+    WHERE mesa_id = ${mesa.id} AND motivo = 'cuenta' AND atendida_at = ${pago.cerradoAt}
+      AND NOT EXISTS (SELECT 1 FROM llamadas otra WHERE otra.mesa_id = ${mesa.id} AND otra.motivo = 'cuenta' AND otra.atendida_at IS NULL)`.execute(trx);
+  return null;
 }
+
+/** Guarda en qué cambió una mesa: compara cómo estaba con cómo queda, y toca nada más lo que es distinto. */
+async function guardarCambios(trx: Conexion, mesaId: number, antes: Tablero, queda: Tablero, nombre: string) {
+  const hora = new Date(antes.leido); // una sola para todo: así se sabe qué se cerró junto
+  const esta = (lista: { id: number | string }[], id: number | string) => lista.some((x) => x.id === id);
+
+  for (const comanda of queda.comandas) {
+    const era = antes.comandas.find((c) => c.id === comanda.id);
+    if (comanda === era) continue;
+    const { estado, partes, lineas, total, confirmada, pagada } = comanda;
+    await trx
+      .updateTable("orders")
+      .set({ status: estado, partes, items: lineas, total, confirmedAt: confirmada && new Date(confirmada), ...(pagada && !era?.pagada && { paidAt: hora }) })
+      .where("id", "=", comanda.id)
+      .execute();
+  }
+
+  for (const llamada of queda.llamadas) {
+    const era = antes.llamadas.find((l) => l.id === llamada.id);
+    if (!era) await anotarLlamada(mesaId, llamada, trx);
+    else if (llamada.vista && !era.vista) await trx.updateTable("llamadas").set({ vistaAt: hora }).where("id", "=", llamada.id).execute();
+  }
+  const atendidas = antes.llamadas.filter((l) => !esta(queda.llamadas, l.id)).map((l) => l.id);
+  if (atendidas.length) await trx.updateTable("llamadas").set({ atendidaAt: hora }).where("id", "in", atendidas).execute();
+
+  const completos = queda.cobradas.find((c) => !antes.cobradas.includes(c))?.pagos ?? []; // los de la cuenta que se acaba de cerrar
+  const siguen = [...queda.pagos, ...completos];
+  for (const { id, metodo, monto } of siguen.filter((p) => !esta(antes.pagos, p.id))) {
+    await trx.insertInto("pagos").values({ id, mesaId, metodo, monto, cobradoPor: nombre, createdAt: hora }).execute();
+  }
+  if (completos.length) await trx.updateTable("pagos").set({ cerradoAt: hora }).where("id", "in", completos.map((p) => p.id)).execute();
+  const quitados = antes.pagos.filter((p) => !esta(siguen, p.id)).map((p) => p.id);
+  if (quitados.length) await trx.updateTable("pagos").set({ quitadoAt: hora, quitadoPor: nombre }).where("id", "in", quitados).execute();
+}
+
+/** Una mesa llama. Si ya estaba llamando no se repite: vale lo último que dijo, y no pierde su lugar en la fila. */
+export const anotarLlamada = (mesaId: number, { motivo, como, con, vista = false }: Pick<Llamada, "motivo" | "como" | "con"> & { vista?: boolean }, conexion: Conexion = db) =>
+  // FOR KEY SHARE: primero espera su turno en la mesa, igual que guardarAccion. Si cada quien apartara las cosas en
+  // distinto orden, el mesero y el cliente se podrían quedar esperando uno al otro
+  sql`
+    INSERT INTO llamadas (mesa_id, motivo, como, con, vista_at)
+    SELECT id, ${motivo}, ${como}, ${con}, ${vista ? sql`now()` : null} FROM mesas WHERE id = ${mesaId} FOR KEY SHARE
+    ON CONFLICT (mesa_id, motivo) WHERE atendida_at IS NULL DO UPDATE SET
+      como = EXCLUDED.como,
+      con = EXCLUDED.con,
+      vista_at = EXCLUDED.vista_at,
+      created_at = CASE WHEN llamadas.created_at < ${HOY} THEN now() ELSE llamadas.created_at END`.execute(conexion); // la que se quedó abierta ayer empieza de nuevo
 
 /** Le manda el tablero nuevo a las pantallas de esa sucursal, para que ninguna tenga que estar preguntando,
  *  y lo regresa para quien tocó el botón. */

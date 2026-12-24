@@ -1,0 +1,1 @@
+[["app/helpers/mesas.tsx", "if (accion.tipo === \"pagar\" && (await", "if (accion.tipo === \"pagar\" && !accion.id && (await", "un reintento atrasado no revive un pago quitado"], ["app/helpers/mesas.tsx", " FROM mesas WHERE id = ${mesaId} FOR KEY SHARE", " FROM mesas WHERE id = ${mesaId}", "todos apartan en el mismo orden"]]

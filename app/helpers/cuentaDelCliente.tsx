@@ -23,7 +23,7 @@ export type CuentaDelCliente = {
   pagado: number; // lo que ya dieron o, si ya no falta nada, lo que se pagó por la última cuenta de la mesa
   lineas: ReturnType<typeof paraElTelefono>;
   pedida: { como: Metodo | null; con: number | null } | null;
-  transferencia: Banco | null; // null: el dueño todavía no pone su cuenta de banco
+  transferencia: Banco | null; // null: no hay nada que pagar, o el dueño todavía no pone su cuenta de banco
   enLinea: boolean;
 };
 
@@ -37,7 +37,7 @@ export function cuentaDelCliente(tablero: Tablero, numero: number, { banco, enLi
     pagado: mesa && porPagar.length ? mesa.total - falta : sumar(ultima?.pagos ?? []),
     lineas: paraElTelefono(juntar(porPagar.flatMap((c) => c.lineas))),
     pedida: mesa?.cuenta ? { como: mesa.cuenta.como, con: mesa.cuenta.con } : null,
-    transferencia: banco,
+    transferencia: falta > 0 ? banco : null, // trae el nombre de una persona: solo la ve quien va a pagar
     enLinea,
   };
 }

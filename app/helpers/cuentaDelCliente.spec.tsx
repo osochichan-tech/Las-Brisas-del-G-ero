@@ -51,6 +51,13 @@ describe("cuentaDelCliente", () => {
     expect([cuenta.falta, cuenta.pagado, cuenta.lineas.length]).toEqual([0, 260, 0]);
   });
 
+  it("la cuenta de banco trae el nombre de alguien: solo se da si hay algo que pagar", () => {
+    const transferencia = (comandas: Comanda[]) => cuentaDelCliente(tablero({ comandas }), 2, OPCIONES).transferencia;
+    expect(transferencia([comanda(1, 2, [linea("Torre", 260)])])).toEqual(BANCO);
+    expect(transferencia([])).toBeNull();
+    expect(transferencia([comanda(1, 5, [linea("Torre", 260)])])).toBeNull(); // la que debe es otra mesa
+  });
+
   it("si vuelve a pedir después de pagar, no le suma lo de antes", () => {
     const cuenta = cuentaDelCliente(tablero({ comandas: [comanda(2, 2, [linea("Cerveza", 48)])], cobradas: [{ mesa: 2, hora: "1", pagos: [pago(2, 260)] }] }), 2, OPCIONES);
     expect([cuenta.falta, cuenta.pagado]).toEqual([48, 0]);
@@ -63,7 +70,7 @@ describe("cuentaDelCliente", () => {
 
   it("solo ofrece lo que el dueño tiene listo", () => {
     const formas = (banco: typeof BANCO | null, enLinea: boolean) => {
-      const { transferencia, enLinea: tarjeta } = cuentaDelCliente(tablero({}), 2, { banco, enLinea });
+      const { transferencia, enLinea: tarjeta } = cuentaDelCliente(tablero({ comandas: [comanda(1, 2, [linea("Torre", 260)])] }), 2, { banco, enLinea });
       return [transferencia, tarjeta];
     };
     expect(formas(null, false)).toEqual([null, false]);

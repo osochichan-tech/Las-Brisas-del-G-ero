@@ -7,7 +7,7 @@ const tel = await ctx.newPage(); tel.errores = []; tel.on("pageerror", (e) => te
 const [mesero, mesero2, cocina, barra] = await Promise.all([aparato(b, 820, 1180, "/mesas"), aparato(b, 393, 852, "/mesas"), aparato(b, 1180, 820, "/cocina"), aparato(b, 1180, 820, "/barra")]);
 for (const p of [mesero, mesero2, cocina, barra]) p.context().setDefaultTimeout(6000);
 const pendiente = (p, mesa) => p.locator("li[data-tipo]").filter({ hasText: new RegExp(`Mesa ${mesa}(?!\\d)`) });
-const papel = (mesa, p = cocina) => p.locator("ul > li").filter({ hasText: new RegExp(`Mesa ${mesa}(?!\\d)`) });
+const papel = (mesa, p = cocina) => p.locator("ul > li").filter({ hasText: new RegExp(`Mesa ${mesa}(?!\\d)`) }).filter({ has: p.getByRole("button", { name: "Ya está" }) });
 const placa = (p, mesa) => p.locator("button[data-aviso]").filter({ hasText: new RegExp(`^(Mesa )?${mesa}(?!\\d)`) }).first();
 const texto = async (l) => (await l.innerText()).replace(/\s+/g, " ").trim();
 const espera = (l, estado = "visible") => l.first().waitFor({ state: estado, timeout: 4000 }).then(() => true, () => false);
@@ -49,12 +49,13 @@ await boton(pendiente(mesero, 6), "Ya la entregué").tap(); await espera(pendien
 
 console.log("4. La cuenta");
 await cerrar(); await tel.locator("[data-abrir-llamada]").tap(); await tel.waitForTimeout(400); await tel.locator("[data-dialogo-llamada]").getByRole("button", { name: "La cuenta, por favor" }).tap();
-revisar(await espera(pendiente(mesero, 6)) && /pide la cuenta/.test(await texto(pendiente(mesero, 6))) && /\$404/.test(await texto(pendiente(mesero, 6))), `le llega: «${await texto(pendiente(mesero, 6))}»`);
-await boton(pendiente(mesero, 6), "Ver cuenta").tap(); await mesero.waitForTimeout(600); const hoja = mesero.getByRole("dialog"); revisar(/Entregada/.test(await texto(hoja)), "la hoja trae la comanda entregada");
-await boton(hoja, /Ya pagó \$404/).tap(); await mesero.waitForTimeout(700); revisar(/libre/i.test(await texto(placa(mesero, 6))) && await espera(pendiente(mesero, 6), "detached"), "al cobrar, la mesa queda libre y la llamada se quita");
+const cuenta = tel.locator("[data-dialogo-cuenta]"); revisar(await espera(cuenta.getByText("$404", { exact: true })), "el teléfono dice cuánto es"); await boton(cuenta, /En efectivo/).tap(); await cuenta.getByText("$500", { exact: true }).tap(); await boton(cuenta, "Pedir la cuenta").tap();
+revisar(await espera(pendiente(mesero, 6)) && /pide la cuenta.*\$404.*Paga con \$500, son \$96 de cambio/.test(await texto(pendiente(mesero, 6))), `le llega: «${await texto(pendiente(mesero, 6))}»`);
+await boton(pendiente(mesero, 6), "Cobrar").tap(); await mesero.waitForTimeout(600); const hoja = mesero.getByRole("dialog"); revisar(/Por cobrar \$404.*Cambio \$96/.test(await texto(hoja)), "al cobrar ya viene cuánto cambio darle");
+await boton(hoja, "Ya pagó $404").tap(); await mesero.waitForTimeout(700); revisar(/libre/i.test(await texto(placa(mesero, 6))) && await espera(pendiente(mesero, 6), "detached"), "al cobrar, la mesa queda libre y la llamada se quita");
 await boton(mesero.locator("body"), "Deshacer").tap(); await mesero.waitForTimeout(500); revisar(/\$404/.test(await texto(placa(mesero, 6))), `«Deshacer» regresa la cuenta («${await texto(placa(mesero, 6))}»)`);
-await placa(mesero, 6).tap(); await mesero.waitForTimeout(600); await boton(mesero.getByRole("dialog"), /Ya pagó/).tap(); await mesero.waitForTimeout(500);
-const [fila] = await sql`select status, total, paid_at is not null as pagada from orders where mesa_id is not null order by id desc limit 1`; revisar(fila.status === "entregado" && fila.pagada && fila.total === 404, `en la base: ${JSON.stringify(fila)}`);
+await placa(mesero, 6).tap(); await mesero.waitForTimeout(600); revisar(/Entregada/.test(await texto(hoja)), "desde el plano, la hoja de la mesa trae la comanda entregada"); await boton(hoja, "Cobrar $404").tap(); await boton(hoja, "Ya pagó $404").tap(); await mesero.waitForTimeout(500);
+const [fila] = await sql`select o.status, o.total, o.paid_at = p.cerrado_at as pagada, p.metodo, p.monto, p.cobrado_por from orders o join pagos p on p.mesa_id = o.mesa_id and p.quitado_at is null order by o.id desc, p.created_at desc limit 1`; revisar(fila.status === "entregado" && fila.pagada && fila.total === 404 && fila.monto === 404 && fila.cobrado_por === "Dueño", `en la base: ${JSON.stringify(fila)}`);
 
 console.log("5. Cuando el internet falla");
 await mesero.context().setOffline(true); await boton(pendiente(mesero, 4), "Mandar a cocina y barra").tap(); await mesero.waitForTimeout(500);

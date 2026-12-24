@@ -10,7 +10,7 @@ import { z } from "zod";
 const MESA = 7; // la del teléfono
 // Al mesero casi no le queda nada pendiente: así lo que pide el teléfono se ve en cuanto llega
 const comandas = SABADO.comandas.filter((c) => c.estado !== "nuevo" && c.partes.every((p) => p.estado !== "listo"));
-const { tableros, fuera, publicar, pagarEnLinea, leerBanco, pantalla } = crearMundo({ ...SABADO, comandas, apartada: MESA });
+const { tableros, fuera, publicar, llamar, pagarEnLinea, leerBanco, pantalla } = crearMundo({ ...SABADO, comandas, apartada: MESA });
 
 // ---------- La carta, tal como la manda Supabase ----------
 const TABLAS = Object.fromEntries(Object.entries(carta).map(([url, texto]) => [url.match(/v1\/(\w+)/)![1], texto as string]));
@@ -30,9 +30,7 @@ function telefono(ruta: string, consulta: URLSearchParams, cuerpo: string): [num
   const tablero = tableros.cubitos; const ahora = new Date().toISOString();
   if (ruta === "llamada") {
     const llamada = leer(cuerpo, llamadaSchema); if (!llamada) return [400, { error: "invalido" }];
-    const { mesa, motivo, como, con } = llamada; const misma = (l: { mesa: number; motivo: string }) => l.mesa === mesa && l.motivo === motivo;
-    tableros.cubitos = { ...tablero, llamadas: [...tablero.llamadas.filter((l) => !misma(l)), { id: ++numero, mesa, motivo, desde: ahora, vista: false, como, con }] };
-    publicar(enVivo, "cubitos"); return [200, { ok: true }];
+    llamar("cubitos", llamada); publicar(enVivo, "cubitos"); return [200, { ok: true }];
   }
   if (ruta === "cuenta") {
     const quien = mesaSchema.safeParse({ sucursal: consulta.get("sucursal"), mesa: Number(consulta.get("mesa")), codigo: consulta.get("codigo") }).data;
@@ -62,20 +60,21 @@ function telefono(ruta: string, consulta: URLSearchParams, cuerpo: string): [num
 const marcos = Object.fromEntries([...document.querySelectorAll("iframe")].map((m) => [m.id, m])) as Record<"cliente" | "mesero" | "cocina" | "barra" | "dueno", HTMLIFrameElement>;
 const enVivo = { publish: (canal: string, datos: unknown) => { for (const m of Object.values(marcos)) m.contentWindow!.postMessage({ canal, datos: superjson.stringify({ canal, datos }) }, "*"); despues(); } };
 
-async function contestar({ ruta, metodo, cuerpo }: { ruta: string; metodo: string; cuerpo: string }): Promise<[number, string]> {
+const APARATOS: Record<string, string> = { mesero: "Teléfono de Juan", cocina: "Tableta de la cocina", barra: "Tableta de la barra" }; // los demás, el dueño
+async function contestar({ ruta, metodo, cuerpo }: { ruta: string; metodo: string; cuerpo: string }, quien: string): Promise<[number, string]> {
   const url = new URL(ruta, "https://muestra"); const partes = url.pathname.split("/").filter(Boolean);
   if (partes[0] === "rest") return [200, TABLAS[partes[2]] ?? "[]"];
   const nombre = partes.slice(1).join("/");
   if (nombre.startsWith("mesa/")) { const [estado, datos] = telefono(partes[2], url.searchParams, cuerpo); return [estado, JSON.stringify(datos)]; }
   if (nombre === "asistente") return [200, JSON.stringify({ respuesta: "En esta muestra no contesto. En la página de verdad sí: pregúntame por la carta, los horarios o las sucursales." })];
   const respuesta = (pantalla.backend as Record<string, any>)[`${nombre}_${metodo}`]; if (respuesta === undefined) return [404, superjson.stringify({ error: "No está en la muestra" })];
-  const datos = typeof respuesta === "function" ? await respuesta({ url: ruta, method: metodo, body: cuerpo }, { realtime: enVivo }) : respuesta;
+  const datos = typeof respuesta === "function" ? await respuesta({ url: ruta, method: metodo, body: cuerpo }, { realtime: enVivo, nombre: APARATOS[quien] }) : respuesta;
   return [200, superjson.stringify(datos)];
 }
 addEventListener("message", async ({ source, data }) => {
   const marco = Object.values(marcos).find((m) => m.contentWindow === source); if (!marco) return;
   if (data.nota) return decir(data.nota);
-  if (data.id) { const [estado, cuerpo] = await contestar(data); await new Promise((r) => setTimeout(r, 120)); marco.contentWindow!.postMessage({ para: data.id, estado, cuerpo }, "*"); }
+  if (data.id) { const [estado, cuerpo] = await contestar(data, marco.id); await new Promise((r) => setTimeout(r, 120)); marco.contentWindow!.postMessage({ para: data.id, estado, cuerpo }, "*"); }
 });
 
 // ---------- La página de afuera ----------

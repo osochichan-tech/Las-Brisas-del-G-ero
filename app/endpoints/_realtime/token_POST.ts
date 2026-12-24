@@ -24,6 +24,7 @@ export async function handle(request: Request) {
       channels.query(["admin-orders"]),
       channels.query(["admin-reservations"]),
       channels.query(["admin-reviews"]),
+      channels.query(["admin-caja"]),
       ...sucursales.map((sucursal) => channels.query(["aparatos", sucursal])),
     );
   }

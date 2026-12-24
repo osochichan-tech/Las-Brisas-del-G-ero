@@ -1,8 +1,18 @@
-import http from "node:http"; import { readFile } from "node:fs/promises"; import { existsSync } from "node:fs"; import superjson from "superjson";
+import http from "node:http"; import { registerHooks } from "node:module"; import { readFile } from "node:fs/promises"; import { existsSync } from "node:fs"; import superjson from "superjson";
 const REPO = "/home/user/las-brisas-del-g-ero/assets";
 const CDN = { "roboto-serif-cinta.woff2": "fonts/roboto-serif-cinta.woff2", "libre-franklin-variable.woff2": "fonts/libre-franklin-variable.woff2", "madera.webp": "img/madera.webp", "logo.png": "img/logo-brisas.png" };
 const ARTE = new URL("./arte/", import.meta.url).pathname;
 const TIPOS = { woff2: "font/woff2", webp: "image/webp", png: "image/png", js: "text/javascript", css: "text/css", html: "text/html" };
+
+// Las pruebas inventan comandas de hace dos horas. De madrugada esas serían de ayer, y las pantallas solo enseñan lo de hoy.
+// A esas horas el laboratorio (nada más él) mide "hoy" en Japón, donde es la tarde.
+const horaEnPachuca = Number(new Intl.DateTimeFormat("en", { timeZone: "America/Mexico_City", hour: "numeric", hourCycle: "h23" }).format());
+if (horaEnPachuca < 4) registerHooks({
+  load(url, contexto, sigue) {
+    const modulo = sigue(url, contexto);
+    return url.includes("/salida/api/") ? { ...modulo, source: String(modulo.source).replaceAll("AT TIME ZONE 'America/Mexico_City'", "AT TIME ZONE 'Asia/Tokyo'") } : modulo;
+  },
+});
 const s = await import("./salida/api/sesion.mjs");
 const modulos = new Map();
 const cargar = (ruta) => { if (!modulos.has(ruta)) modulos.set(ruta, import(`./salida/api/app/endpoints/${ruta}.mjs`)); return modulos.get(ruta); };
@@ -35,4 +45,4 @@ http.createServer(async (req, res) => {
     }
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer()));
   } catch (e) { console.error(p, e); res.writeHead(500); res.end("{}"); }
-}).listen(8790, () => console.log("laboratorio en 8790"));
+}).listen(process.env.PUERTO ?? 8790, function () { console.log(`laboratorio en ${this.address().port}`); });

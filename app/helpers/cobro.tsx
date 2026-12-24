@@ -40,6 +40,7 @@ export const tocaA = (falta: number, entre: number) => Math.ceil(falta / entre);
 
 /** Lo que dijo el cliente en su teléfono, en palabras para quien lo va a atender. */
 export function queLlevar({ como, con }: { como: Metodo | null; con: number | null }, falta: number): string | null {
+  if (falta <= 0) return null; // ya dieron de más: hay que regresarles, no cobrarles
   switch (como) {
     case "efectivo":
       if (con === falta) return "Paga justo, en efectivo";

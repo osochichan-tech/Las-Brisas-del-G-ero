@@ -4,7 +4,7 @@
 // datos (ver pages/*.__example).
 //
 // Lo inventado son los clientes. Lo que pasa al tocar cada botón sale de la
-// misma función que usa el servidor: `aplicar`, en tablero.
+// misma función que usa el servidor: `aplicarCompleto`, en tablero.
 // =============================================================================
 import superjson from "superjson";
 import type { schema as aparatosSchema } from "../endpoints/admin/aparatos_POST.schema";
@@ -21,13 +21,16 @@ import { SUCURSALES, totalDe, type LineaComanda, type Sucursal } from "./comanda
 import { ESTACIONES, type Estacion } from "./estaciones";
 import type { Aparato } from "./puestos";
 import { channels } from "./realtimeChannels";
-import { aplicar, cambiar, conPago, debeAlgo, resumirMesas, YA_HAY_OTRA_CUENTA, type Accion, type Cobrada, type Comanda, type Llamada, type Tablero } from "./tablero";
+import {
+  aplicarCompleto, cambiar, conPago, CUANTAS_COBRADAS, debeAlgo, resumirMesas, sigueAbierta, YA_HAY_OTRA_CUENTA,
+  type Accion, type Cobrada, type Comanda, type Llamada, type Tablero,
+} from "./tablero";
 import type { User } from "./User";
 
 type EnVivo = { publish: (canal: string, datos: unknown) => void };
 /** Lo que Floot le pasa a cada respuesta de muestra. No es un Request: la dirección viene sin dominio y el cuerpo ya es texto. */
 type Peticion = { url: string; method: string; body?: string };
-type Contexto = { realtime: EnVivo };
+type Contexto = { realtime: EnVivo; nombre?: string }; // nombre: el aparato que lo pide, si no es el dueño
 
 const parametro = ({ url }: Peticion, nombre: string) => new URLSearchParams(url.split("?")[1]).get(nombre);
 const cuerpo = <T extends z.ZodType>({ body }: Peticion) => superjson.parse<z.infer<T>>(body ?? "");
@@ -133,6 +136,9 @@ export const VINCULADOS: Vinculado[] = [
   { id: 3, nombre: "Tableta de la barra", puesto: "barra", visto: hace(26 * 60).toISOString() },
 ];
 
+// Quien les cobró a los que ya se fueron
+const COBRO: Record<Sucursal, string> = { cubitos: "Teléfono de Juan", plutarco: "Teléfono de Rosa" };
+
 const BANCO: Banco = { banco: "Banco de ejemplo", clabe: "0".repeat(18), titular: "Quien reciba el dinero" };
 
 /** Una cuenta cerrada, con lo que hace falta para volver a abrirla. */
@@ -148,8 +154,8 @@ export function crearMundo(opciones: Opciones = {}) {
 
   // Lo que ya no está en ningún tablero. En la base de datos nada se borra, y por eso se puede deshacer
   const fuera = new Map<number, Comanda>();
-  const cerradas: Cerrada[] = []; // las de cada sucursal, la más reciente primero
-  const quitados: PagoDeHoy[] = [];
+  const cerradas: Cerrada[] = []; // las de las dos sucursales, la más reciente primero
+  let pagosDeHoy: PagoDeHoy[] = []; // también los que se quitaron
   let banco: Banco | null = BANCO;
 
   const panel = panelDeMuestra();
@@ -165,90 +171,93 @@ export function crearMundo(opciones: Opciones = {}) {
     return tablero;
   }
 
-  function hacer(sucursal: Sucursal, accion: Accion) {
-    const ahora = new Date().toISOString();
+  function hacer(sucursal: Sucursal, accion: Accion, nombre: string) {
+    if (accion.tipo === "pagar" && pagosDeHoy.some((p) => p.id === accion.id)) return; // el mismo pago, mandado otra vez
     const antes = conLoGuardado(sucursal, accion);
-    if (accion.tipo === "quitarPago") quitados.push(...antes.pagos.filter((p) => p.id === accion.id && p.metodo !== "enlinea").map((p) => ({ ...p, sucursal, quitado: true })));
-    poner(sucursal, antes, aplicar(antes, accion, ahora), (c) => {
-      switch (accion.tipo) {
-        case "confirmar": case "parte": case "corregir": case "cancelar":
-          return c.id === accion.id ? cambiar(c, accion, ahora) : c;
-        default:
-          return c;
-      }
-    });
+    poner(sucursal, antes, aplicarCompleto(antes, accion, new Date().toISOString()), nombre);
+  }
+
+  /** Llaman desde una mesa. Si ya estaban llamando no pierden su lugar en la fila: nada más cambia lo que dijeron. */
+  function llamar(sucursal: Sucursal, { mesa, motivo, como, con }: Pick<Llamada, "mesa" | "motivo" | "como" | "con">) {
+    const tablero = tableros[sucursal];
+    const misma = (l: Llamada) => l.mesa === mesa && l.motivo === motivo;
+    const { id, desde } = tablero.llamadas.find(misma) ?? { id: ++folio, desde: new Date().toISOString() };
+    tableros[sucursal] = { ...tablero, llamadas: [...tablero.llamadas.filter((l) => !misma(l)), { id, mesa, motivo, desde, vista: false, como, con }] };
   }
 
   /** Lo que paga un cliente desde su teléfono: no lo anota nadie, y al mesero solo se le avisa. */
   function pagarEnLinea(sucursal: Sucursal, pago: Pago) {
     const antes = tableros[sucursal];
-    const despues = conPago(antes, pago);
-    if (despues === antes) return;
+    const queda = conPago(antes, pago);
+    if (queda === antes) return;
     const aviso: Llamada = { id: ++folio, mesa: pago.mesa, motivo: "pagada", desde: pago.hora, vista: false, como: "enlinea", con: pago.monto };
-    poner(sucursal, antes, { ...despues, llamadas: [...despues.llamadas, aviso] });
+    poner(sucursal, antes, { ...queda, llamadas: [...queda.llamadas, aviso] }, "El cliente");
   }
 
   /** La cuenta que se volvería a abrir si se quita ese pago. */
   const cerradaCon = (accion: Accion) =>
     accion.tipo === "quitarPago" ? cerradas.find((c) => c.pagos.some((p) => p.id === accion.id && p.metodo !== "enlinea")) : undefined;
 
-  /** Para deshacer hay que volver a sacar lo guardado: una comanda cancelada, o una cuenta ya cerrada. */
+  /** Para deshacer hay que volver a sacar lo guardado: una cuenta ya cerrada, o una comanda que ya no se veía. */
   function conLoGuardado(sucursal: Sucursal, accion: Accion): Tablero {
     const tablero = tableros[sucursal];
-    if (accion.tipo === "cancelar" && !accion.cancelada) {
-      const suya = fuera.get(accion.id);
-      return suya ? { ...tablero, comandas: [...tablero.comandas, suya] } : tablero;
-    }
     const cerrada = cerradaCon(accion);
-    if (!cerrada) return tablero;
-
-    cerradas.splice(cerradas.indexOf(cerrada), 1);
-    const suyas = cerrada.comandas.map((id) => tablero.comandas.find((c) => c.id === id) ?? fuera.get(id)!);
-    return {
-      ...tablero,
-      comandas: [...tablero.comandas.filter((c) => !suyas.includes(c)), ...suyas.map((c) => ({ ...c, pagada: false }))],
-      llamadas: [...tablero.llamadas, ...cerrada.llamadas],
-      pagos: [...tablero.pagos, ...cerrada.pagos],
-    };
+    if (cerrada) {
+      cerradas.splice(cerradas.indexOf(cerrada), 1);
+      const suyas = cerrada.comandas.map((id) => tablero.comandas.find((c) => c.id === id) ?? fuera.get(id)!);
+      const pidieronOtraVez = tablero.llamadas.some((l) => l.mesa === cerrada.mesa && l.motivo === "cuenta");
+      return {
+        ...tablero,
+        comandas: [...tablero.comandas.filter((c) => !suyas.includes(c)), ...suyas.map((c) => ({ ...c, pagada: false }))],
+        llamadas: pidieronOtraVez ? tablero.llamadas : [...tablero.llamadas, ...cerrada.llamadas],
+        pagos: [...tablero.pagos, ...cerrada.pagos],
+        cobradas: ultimas(sucursal),
+      };
+    }
+    switch (accion.tipo) {
+      case "confirmar": case "parte": case "corregir": case "cancelar": {
+        const suya = !tablero.comandas.some((c) => c.id === accion.id) && fuera.get(accion.id);
+        return suya ? { ...tablero, comandas: [...tablero.comandas, suya] } : tablero;
+      }
+      default:
+        return tablero;
+    }
   }
 
-  /** Cambia el tablero y guarda lo que salió de él. */
-  function poner(sucursal: Sucursal, antes: Tablero, despues: Tablero, comoQuedo = (c: Comanda) => c) {
-    for (const c of antes.comandas) {
-      if (despues.comandas.some(({ id }) => id === c.id)) continue;
-      const quedo = comoQuedo(c);
-      fuera.set(c.id, { ...quedo, pagada: quedo.estado !== "cancelado" });
-    }
-    const [nueva] = despues.cobradas;
-    if (nueva && !cerradas.some((c) => c.pagos[0].id === nueva.pagos[0].id)) {
-      const suyo = (x: { mesa: number }) => x.mesa === nueva.mesa;
+  /** Guarda en qué cambió una sucursal, igual que guardarCambios (en mesas). Lo que se cerró sale del tablero, pero no se pierde. */
+  function poner(sucursal: Sucursal, antes: Tablero, queda: Tablero, nombre: string) {
+    for (const c of queda.comandas) if (!sigueAbierta(c)) fuera.set(c.id, c);
+
+    const cerrada = queda.cobradas.find((c) => !antes.cobradas.includes(c));
+    const siguen = [...queda.pagos, ...(cerrada?.pagos ?? [])];
+    const quitados = antes.pagos.filter((p) => !siguen.some((s) => s.id === p.id));
+    pagosDeHoy = [
+      ...pagosDeHoy.map((p) => (quitados.some((q) => q.id === p.id) ? { ...p, quitadoPor: nombre } : p)),
+      ...siguen.filter((p) => !antes.pagos.some((a) => a.id === p.id)).map((p) => ({ ...p, sucursal, cobradoPor: nombre, quitadoPor: null })),
+    ];
+    if (cerrada) {
+      const debian = antes.comandas.filter((c) => !c.pagada).map((c) => c.id);
       cerradas.unshift({
-        ...nueva,
+        ...cerrada,
         sucursal,
-        comandas: antes.comandas.filter((c) => suyo(c) && !c.pagada).map((c) => c.id),
-        llamadas: antes.llamadas.filter((l) => suyo(l) && l.motivo === "cuenta"),
+        comandas: queda.comandas.filter((c) => c.pagada && debian.includes(c.id)).map((c) => c.id),
+        llamadas: antes.llamadas.filter((l) => l.mesa === cerrada.mesa && l.motivo === "cuenta"),
       });
     }
+
     tableros[sucursal] = {
-      ...despues,
-      llamadas: despues.llamadas.map((l) => (l.id < 0 ? { ...l, id: ++folio } : l)), // la que mandó el mesero trae un número prestado
+      ...queda,
+      comandas: queda.comandas.filter(sigueAbierta).sort((a, b) => a.pedida.localeCompare(b.pedida)),
+      llamadas: queda.llamadas.map((l) => (l.id < 0 ? { ...l, id: ++folio } : l)), // la que mandó el mesero trae un número prestado
       cobradas: ultimas(sucursal),
     };
   }
 
   const ultimas = (sucursal: Sucursal): Cobrada[] =>
-    cerradas.filter((c) => c.sucursal === sucursal).slice(0, 5).map(({ mesa, hora, pagos }) => ({ mesa, hora, pagos }));
+    cerradas.filter((c) => c.sucursal === sucursal).slice(0, CUANTAS_COBRADAS).map(({ mesa, hora, pagos }) => ({ mesa, hora, pagos }));
 
   /** Todo lo que entró hoy, como lo ve el dueño. */
-  const caja = (): Caja => {
-    const sucursales = Object.keys(SUCURSALES) as Sucursal[];
-    const pagos = [
-      ...sucursales.flatMap((sucursal) => tableros[sucursal].pagos.map((p) => ({ ...p, sucursal, quitado: false }))),
-      ...cerradas.flatMap(({ sucursal, pagos }) => pagos.map((p) => ({ ...p, sucursal, quitado: false }))),
-      ...quitados,
-    ];
-    return { pagos: pagos.sort((a, b) => b.hora.localeCompare(a.hora)), banco };
-  };
+  const caja = (): Caja => ({ pagos: [...pagosDeHoy].sort((a, b) => b.hora.localeCompare(a.hora)), banco });
 
   // Los que ya se fueron: cada quien pidió, le llevaron todo y pagó
   for (const [sucursal, cuentas] of Object.entries(yaPagaron ?? {}) as [Sucursal, YaPago[]][]) {
@@ -256,8 +265,10 @@ export function crearMundo(opciones: Opciones = {}) {
       const id = 60 + cerradas.length;
       const suya = comanda(id, mesa, { pedida: minutos + 50, confirmada: minutos + 48, cocina: minutos + 30, barra: minutos + 40, entregada: true }, ...lineas);
       const hora = hace(minutos).toISOString();
+      const suPago: Pago = { id: `pago-${id}`, mesa, metodo, monto: suya.total, hora };
       fuera.set(id, { ...suya, pagada: true });
-      cerradas.unshift({ sucursal, mesa, hora, pagos: [{ id: `pago-${id}`, mesa, metodo, monto: suya.total, hora }], comandas: [id], llamadas: [] });
+      cerradas.unshift({ sucursal, mesa, hora, pagos: [suPago], comandas: [id], llamadas: [] });
+      pagosDeHoy.push({ ...suPago, sucursal, cobradoPor: COBRO[sucursal], quitadoPor: null });
     }
     tableros[sucursal].cobradas = ultimas(sucursal);
   }
@@ -293,11 +304,11 @@ export function crearMundo(opciones: Opciones = {}) {
       "aparato/sesion_GET": { aparato: vinculado ?? null },
       "auth/logout_POST": { success: true, message: "" },
       "admin/tablero_GET": (peticion: Peticion) => leer(parametro(peticion, "sucursal") as Sucursal),
-      "admin/tablero_POST": (peticion: Peticion, { realtime }: Contexto) => {
+      "admin/tablero_POST": (peticion: Peticion, { realtime, nombre = "Dueño" }: Contexto) => {
         const { sucursal, accion } = cuerpo<typeof tableroSchema>(peticion);
         const cerrada = cerradaCon(accion);
         if (cerrada && debeAlgo(tableros[sucursal], cerrada.mesa)) return { error: YA_HAY_OTRA_CUENTA };
-        hacer(sucursal, accion);
+        hacer(sucursal, accion, nombre);
         return publicar(realtime, sucursal);
       },
       "admin/caja_GET": caja,
@@ -358,7 +369,7 @@ export function crearMundo(opciones: Opciones = {}) {
       },
     },
   };
-  return { tableros, fuera, publicar, pagarEnLinea, leerBanco: () => banco, pantalla };
+  return { tableros, fuera, publicar, llamar, pagarEnLinea, leerBanco: () => banco, pantalla };
 }
 
 const codigo = () => Math.random().toString(36).slice(2, 8).padEnd(6, "x");

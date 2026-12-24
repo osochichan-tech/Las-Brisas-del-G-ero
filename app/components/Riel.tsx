@@ -31,9 +31,7 @@ type Props = {
  *  lo que prepara cada quien. La más vieja, primero. A la barra, además, le llegan las cuentas. */
 export function Riel({ estacion, sucursal, cambiarSucursal, titulo, className = "" }: Props) {
   const { aviso, avisar, quitar } = useAviso();
-  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, (accion) =>
-    avisar({ texto: "No se guardó. Revisa el internet.", boton: "Reintentar", alTocar: () => hacer(accion) }),
-  );
+  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, avisar);
   const ahora = useAhora(desfase);
   usePantallaEncendida();
 

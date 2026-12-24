@@ -7,7 +7,7 @@ import { avisarPantallas, cambiarCodigo, guardarAccion, ponerMesas } from "../..
 
 export async function handle(request: Request) {
   const { sucursal, accion, cuantas, numero } = superjson.parse<any>(await request.text());
-  if (accion) await guardarAccion(sucursal, accion);
+  if (accion) await guardarAccion(sucursal, accion, { quien: "dueño", nombre: "Prueba" });
   if (cuantas) await ponerMesas(sucursal, cuantas);
   if (numero) await cambiarCodigo(sucursal, numero);
   return new Response(superjson.stringify(await avisarPantallas(sucursal)), { headers: { "Content-Type": "application/json" } });

@@ -71,7 +71,7 @@ export function BarraRestaurante({ pantalla, sucursal, cambiarSucursal, timbre, 
 
       <p className={styles.franja} role="status">
         {cortada
-          ? "Sin conexión: no están llegando pedidos nuevos. Revisa el internet."
+          ? "Sin conexión: no llegan pedidos nuevos. Revisa el internet. No cierres esta pantalla: puede haber algo sin guardar."
           : timbre?.dormido && "Toca la pantalla una vez: el navegador no deja sonar el timbre hasta entonces."}
       </p>
     </header>

@@ -41,7 +41,7 @@ export function HojaMesa({ mesa, sucursal, ahora, alCobrar, alMandarCuenta, alCo
         {falta !== 0 && (
           <>
             {pagos.length > 0 && <p>Pagan entre varios: ya dieron {pesos(mesa.total - falta)} de {pesos(mesa.total)}.</p>}
-            <Boton onClick={alCobrar}>Cobrar {falta > 0 && pesos(falta)}</Boton>
+            <Boton onClick={alCobrar}>{falta > 0 ? `Cobrar ${pesos(falta)}` : `Regresarles ${pesos(-falta)}`}</Boton>
             {cuenta ? <p>La cuenta ya está en la barra.</p> : <Boton tono="contorno" onClick={alMandarCuenta}>Mandar la cuenta a la barra</Boton>}
           </>
         )}

@@ -42,7 +42,7 @@ export type Llamada = {
 };
 /** Una cuenta ya cerrada, por si hay que regresarla. */
 export type Cobrada = { mesa: number; hora: string; pagos: Pago[] };
-const CUANTAS_COBRADAS = 5;
+export const CUANTAS_COBRADAS = 5; // las que se quedan a la vista
 
 /** Lo abierto en una sucursal. Lo cancelado no aparece, ni lo que ya se pagó y se entregó. */
 export type Tablero = {
@@ -79,8 +79,11 @@ export const accionSchema = z.discriminatedUnion("tipo", [
 export type Accion = z.infer<typeof accionSchema>;
 type AccionDeComanda = Exclude<Accion, { tipo: "atender" | "pedirCuenta" | "pagar" | "quitarPago" }>;
 
-/** El tablero como queda después de la acción. */
-export function aplicar(tablero: Tablero, accion: Accion, ahora: string): Tablero {
+/** El tablero como queda después de la acción, para verlo en la pantalla: nada más lo que sigue abierto. */
+export const aplicar = (tablero: Tablero, accion: Accion, ahora: string): Tablero => soloLoAbierto(tablero, aplicarCompleto(tablero, accion, ahora));
+
+/** Igual, pero todavía con lo que se acaba de pagar o de cancelar: el servidor tiene que guardar cómo quedó. */
+export function aplicarCompleto(tablero: Tablero, accion: Accion, ahora: string): Tablero {
   const { comandas, llamadas, pagos, cobradas } = tablero;
   switch (accion.tipo) {
     case "atender": {
@@ -106,10 +109,13 @@ export function aplicar(tablero: Tablero, accion: Accion, ahora: string): Tabler
     case "quitarPago": {
       // Lo que pagaron desde el celular no se quita aquí: ese dinero solo lo puede regresar la empresa de cobros
       const es = (p: Pago) => p.id === accion.id && p.metodo !== "enlinea";
+      const suelto = pagos.find(es);
+      // Si ya habían dado de más, al quitarlo puede quedar justa
+      if (suelto) return cerrarSiYa({ ...tablero, pagos: pagos.filter((p) => p !== suelto) }, suelto.mesa, ahora);
+
       const cerrada = cobradas.find((c) => c.pagos.some(es));
-      if (cerrada && debeAlgo(tablero, cerrada.mesa)) return tablero; // ver YA_HAY_OTRA_CUENTA
-      // Si con ese pago se había cerrado la cuenta, las comandas que regresan las manda el servidor
-      return { ...tablero, pagos: pagos.filter((p) => !es(p)), cobradas: cobradas.filter((c) => c !== cerrada) };
+      if (!cerrada || debeAlgo(tablero, cerrada.mesa)) return tablero; // ver YA_HAY_OTRA_CUENTA
+      return { ...tablero, cobradas: cobradas.filter((c) => c !== cerrada) }; // las comandas que regresan las manda el servidor
     }
 
     default: {
@@ -117,28 +123,29 @@ export function aplicar(tablero: Tablero, accion: Accion, ahora: string): Tabler
       if (!suya) return tablero;
       const cambiada = cambiar(suya, accion, ahora);
       if (cambiada === suya) return tablero;
-      const queda = { ...tablero, comandas: comandas.map((c) => (c === suya ? cambiada : c)).filter(sigueAbierta) };
+      const queda = { ...tablero, comandas: comandas.map((c) => (c === suya ? cambiada : c)) };
       // Si le quitaron algo a la cuenta, puede que ya alcance con lo que habían dado
       return cambiada.total < suya.total || cambiada.estado === "cancelado" ? cerrarSiYa(queda, suya.mesa, ahora) : queda;
     }
   }
 }
 
-const sigueAbierta = ({ estado, pagada }: Comanda) => estado !== "cancelado" && !(pagada && estado === "entregado");
+export const sigueAbierta = ({ estado, pagada }: Comanda) => estado !== "cancelado" && !(pagada && estado === "entregado");
+
+const soloLoAbierto = (antes: Tablero, queda: Tablero): Tablero =>
+  queda === antes ? antes : { ...queda, comandas: queda.comandas.filter(sigueAbierta) };
 
 // ---------- La cuenta ----------
 
 /** Lo que le falta pagar a una mesa. Es negativo si dieron de más (pagaron una parte y luego les quitaron un platillo). */
 const faltaPagar = ({ comandas, pagos }: Tablero, mesa: number) =>
-  comandas.reduce((suma, c) => (c.mesa === mesa && !c.pagada ? suma + c.total : suma), 0) - sumar(pagos.filter((p) => p.mesa === mesa));
+  comandas.reduce((suma, c) => (c.mesa === mesa && porPagar(c) ? suma + c.total : suma), 0) - sumar(pagos.filter((p) => p.mesa === mesa));
+
+const porPagar = ({ estado, pagada }: Comanda) => estado !== "cancelado" && !pagada;
 
 export const debeAlgo = (tablero: Tablero, mesa: number) => faltaPagar(tablero, mesa) !== 0;
 
-/** Una cuenta cobrada se puede volver a abrir, pero no si en esa mesa ya hay otra: quizá es de otra gente, y se les
- *  juntaría con la suya. Esto es lo que contesta el servidor. */
-export const YA_HAY_OTRA_CUENTA = "En esa mesa ya hay otra cuenta abierta. Quita el pago cuando la cobren.";
-
-/** El tablero con un pago más. Nunca se anota de más, ni dos veces el mismo. */
+/** Con un pago más, venga de donde venga. Nunca se anota de más, ni dos veces el mismo. Completo, como el de arriba. */
 export function conPago(tablero: Tablero, pago: Pago): Tablero {
   const { pagos, cobradas } = tablero;
   const falta = faltaPagar(tablero, pago.mesa);
@@ -154,7 +161,7 @@ function cerrarSiYa(tablero: Tablero, mesa: number, hora: string): Tablero {
   const suyos = pagos.filter((p) => p.mesa === mesa);
   return {
     ...tablero,
-    comandas: comandas.map((c) => (c.mesa === mesa ? { ...c, pagada: true } : c)).filter(sigueAbierta),
+    comandas: comandas.map((c) => (c.mesa === mesa && porPagar(c) ? { ...c, pagada: true } : c)),
     llamadas: llamadas.filter((l) => !(l.mesa === mesa && l.motivo === "cuenta")),
     pagos: pagos.filter((p) => p.mesa !== mesa),
     cobradas: suyos.length ? [{ mesa, hora, pagos: suyos }, ...cobradas].slice(0, CUANTAS_COBRADAS) : cobradas,
@@ -163,10 +170,18 @@ function cerrarSiYa(tablero: Tablero, mesa: number, hora: string): Tablero {
 
 const PARA_DESHACER = 15; // minutos
 
-/** ¿La barra todavía puede deshacer esta cuenta? Pasado un rato ya se fueron: entonces solo el dueño, desde su caja.
- *  Lo pagado en línea solo lo regresa la empresa de cobros. */
+/** ¿La barra todavía puede deshacer esta cuenta? Lo pagado en línea solo lo regresa la empresa de cobros. */
 export const sePuedeDeshacer = ({ mesa, hora, pagos }: Cobrada, mesas: Mesa[], ahora: number): boolean =>
-  minutosDesde(hora, ahora) < PARA_DESHACER && pagos.some((p) => p.metodo !== "enlinea") && !mesas.some((m) => m.numero === mesa && m.falta !== 0);
+  !yaPasoRato(hora, ahora) && pagos.some((p) => p.metodo !== "enlinea") && !mesas.some((m) => m.numero === mesa && m.falta !== 0);
+
+/** Pasado un rato ya se fueron: entonces solo el dueño puede volver a abrir la cuenta, desde su caja. */
+export const yaPasoRato = (hora: string, ahora: number) => minutosDesde(hora, ahora) >= PARA_DESHACER;
+
+// Lo que contesta el servidor cuando entiende pero no se puede. La persona lo lee tal cual, así que dice qué hacer.
+// Con otra cuenta abierta no se regresa la de antes: quizá es de otra gente, y se les juntaría con la suya.
+export const YA_HAY_OTRA_CUENTA = "En esa mesa ya hay otra cuenta abierta. Quita el pago cuando la cobren.";
+export const YA_PASO_RATO = `Esa cuenta se cobró hace más de ${PARA_DESHACER} minutos. Ahora solo el dueño la puede regresar, desde su caja.`;
+export const diceQueNo = (mensaje: string) => mensaje === YA_HAY_OTRA_CUENTA || mensaje === YA_PASO_RATO;
 
 /** Una comanda después de la acción. Si ya no viene al caso (otra persona se adelantó), regresa la misma. */
 export function cambiar(comanda: Comanda, accion: AccionDeComanda, ahora: string): Comanda {

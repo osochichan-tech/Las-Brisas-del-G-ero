@@ -59,6 +59,11 @@ describe("queLlevar: lo que dijo el cliente, en palabras para quien va a la mesa
     expect(queLlevar({ como: "efectivo", con: 700 }, 810)).toBe("Paga en efectivo");
   });
 
+  it("si ya dieron de más no dice nada: a ellos hay que regresarles, no cobrarles", () => {
+    expect(queLlevar({ como: "efectivo", con: 500 }, -50)).toBeNull();
+    expect(queLlevar({ como: "terminal", con: null }, -50)).toBeNull();
+  });
+
   it("con tarjeta o transferencia, qué hace falta", () => {
     expect(queLlevar({ como: "terminal", con: null }, 605)).toContain("terminal");
     expect(queLlevar({ como: "transferencia", con: null }, 605)).toContain("app del banco");

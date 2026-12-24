@@ -118,11 +118,11 @@ const partes = {
     await p.ir("dueno");
     ver(/Efectivo \$1,601/.test(await texto(p.dueno.locator("main"))), "y la caja lo descuenta");
     await p.dueno.getByText("Ver los 8 pagos").first().tap();
-    ver(await espera(p.dueno.getByText("Quitado")), "pero el pago quitado no desaparece: el dueño lo ve tachado");
+    ver(await espera(p.dueno.getByText("Lo quitó: Tableta de la barra")), "pero el pago quitado no desaparece: el dueño lo ve tachado, y quién lo quitó");
     await p.foto("10");
     // La mesa 7 debe otra vez. Los que comieron ahí antes ya se fueron: su cuenta no se puede volver a abrir encima
     await p.dueno.getByRole("button", { name: /^Quitar el pago de .* de la mesa 7$/ }).first().tap();
-    ver((await espera(p.dueno.getByText("En esa mesa ya hay otra cuenta abierta"))) && (await p.dueno.getByText("Quitado").count()) === 1, "una cuenta de antes no se revuelve con la que está abierta: lo explica");
+    ver((await espera(p.dueno.getByText("En esa mesa ya hay otra cuenta abierta"))) && (await p.dueno.getByText(/^Lo quitó:/).count()) === 1, "una cuenta de antes no se revuelve con la que está abierta: lo explica");
     await p.foto("10-b");
     return p;
   },

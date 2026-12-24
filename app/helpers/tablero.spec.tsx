@@ -2,7 +2,8 @@ import type { Metodo, Pago } from "./cobro";
 import type { LineaComanda } from "./comanda";
 import type { Estacion } from "./estaciones";
 import {
-  aplicar, cambiar, conPago, corregir, elMasNuevo, haceCuanto, partesEn, porAtender, porCobrar, porPreparar, resumirMesas, sePuedeDeshacer,
+  aplicar, aplicarCompleto, cambiar, conPago, corregir, diceQueNo, elMasNuevo, haceCuanto, partesEn, porAtender, porCobrar, porPreparar, resumirMesas,
+  sePuedeDeshacer, YA_HAY_OTRA_CUENTA, YA_PASO_RATO,
   type Accion, type Comanda, type Llamada, type Parte, type Tablero,
 } from "./tablero";
 
@@ -270,6 +271,22 @@ describe("pagar", () => {
     expect(aplicar(aplicar(CENARON, paga(605), AHORA), { tipo: "quitarPago", id: "p1" }, AHORA).cobradas).toEqual([]);
   });
 
+  it("si dieron de más y se quita justo lo que sobra, la cuenta se cierra con lo demás", () => {
+    // Dieron $60 y $40, y luego les quitaron platillos hasta quedar en $40
+    const deMas = tablero({
+      comandas: [servida(1, 4, 40)],
+      llamadas: [llamada({ mesa: 4, motivo: "cuenta" })],
+      pagos: [60, 40].map((monto, i) => ({ id: `p${i + 1}`, mesa: 4, metodo: "efectivo", monto, hora: aLas("19:2" + i) })),
+    });
+    const queda = aplicar(deMas, { tipo: "quitarPago", id: "p1" }, AHORA);
+    expect([queda.comandas, queda.pagos, queda.llamadas]).toEqual([[], [], []]);
+    expect(queda.cobradas.map((c) => [c.hora, c.pagos.map((p) => p.id)])).toEqual([[AHORA, ["p2"]]]);
+  });
+
+  it("quitar un pago que no está no mueve nada", () => {
+    expect(aplicar(CENARON, { tipo: "quitarPago", id: "p9" }, AHORA)).toBe(CENARON);
+  });
+
   it("se acuerda de las últimas cinco cobradas, la más reciente primero", () => {
     let hoy = tablero({ comandas: [1, 2, 3, 4, 5, 6].map((mesa) => servida(mesa, mesa, 100)) });
     for (const mesa of [1, 2, 3, 4, 5, 6]) hoy = aplicar(hoy, paga(100, { id: `p${mesa}`, mesa }), AHORA);
@@ -299,6 +316,40 @@ describe("pagar", () => {
     const pagada = conPago(CENARON, pago);
     expect(pagada.cobradas).toEqual([{ mesa: 4, hora: AHORA, pagos: [pago] }]);
     expect(aplicar(pagada, { tipo: "quitarPago", id: "p1" }, AHORA)).withContext("ese dinero no está en la caja: aquí no se puede regresar").toEqual(pagada);
+  });
+});
+
+describe("aplicarCompleto: lo que necesita el servidor para guardar", () => {
+  const paga = (monto: number): Accion => ({ tipo: "pagar", id: "p1", mesa: 4, metodo: "efectivo", monto });
+  const DOS = tablero({ comandas: [servida(1, 4, 100), comanda({ id: 2, lineas: [COCTEL, MOJARRA], total: 200 })] });
+
+  it("todavía trae lo que se pagó o se canceló, para saber cómo quedó", () => {
+    expect(aplicarCompleto(DOS, paga(300), AHORA).comandas.map((c) => [c.id, c.estado, c.pagada])).toEqual([[1, "entregado", true], [2, "nuevo", true]]);
+    expect(aplicarCompleto(DOS, { tipo: "cancelar", id: 2, cancelada: true }, AHORA).comandas.map((c) => c.estado)).toEqual(["entregado", "cancelado"]);
+  });
+
+  it("si al corregir se completa la cuenta, trae la comanda corregida y ya pagada", () => {
+    const aMedias = tablero({ comandas: [servida(1, 4, 300, { lineas: [{ ...MOJARRA, qty: 3 }] })], pagos: [{ id: "p1", mesa: 4, metodo: "efectivo", monto: 200, hora: AHORA }] });
+    const [corregida] = aplicarCompleto(aMedias, { tipo: "corregir", id: 1, cantidades: [2] }, AHORA).comandas;
+    expect([corregida.total, corregida.pagada]).toEqual([200, true]);
+  });
+
+  it("una cancelada no se cobra", () => {
+    const conCancelada = tablero({ comandas: [servida(1, 4, 100), comanda({ id: 2, estado: "cancelado", total: 200 })] });
+    const cobrada = aplicarCompleto(conCancelada, paga(500), AHORA);
+    expect(cobrada.cobradas[0].pagos[0].monto).toBe(100);
+    expect(cobrada.comandas.map((c) => c.pagada)).toEqual([true, false]);
+  });
+
+  it("si no cambia nada regresa el mismo tablero: no hay nada que guardar", () => {
+    expect(aplicarCompleto(DOS, { tipo: "parte", id: 1, estacion: "cocina", estado: "listo", de: "preparando" }, AHORA)).toBe(DOS);
+  });
+});
+
+describe("cuando el servidor dice que no", () => {
+  it("es un aviso para la persona, no una falla del internet: reintentar no sirve", () => {
+    expect([YA_HAY_OTRA_CUENTA, YA_PASO_RATO].map(diceQueNo)).toEqual([true, true]);
+    expect(["No se pudo guardar", "Failed to fetch", "Inicia sesión"].map(diceQueNo)).toEqual([false, false, false]);
   });
 });
 
@@ -357,6 +408,12 @@ describe("corregir", () => {
   it("no acepta quitar todo ni una lista que no es la de esa comanda", () => {
     expect(corregir(lineas, [0, 0])).toBeNull();
     expect(corregir(lineas, [1])).toBeNull();
+  });
+
+  it("si llega dos veces, porque falló el internet, la segunda no les quita nada a los otros renglones", () => {
+    const quedan = corregir([...lineas, { ...lineas[0], itemId: 99 }], [0, 1, 2])!;
+    expect(quedan.map((l) => l.qty)).toEqual([1, 2]);
+    expect(corregir(quedan, [0, 1, 2])).toBeNull();
   });
 });
 

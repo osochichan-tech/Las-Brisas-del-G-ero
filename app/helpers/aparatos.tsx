@@ -74,16 +74,16 @@ export async function vincular(request: Request, pase: string) {
 }
 
 /** Qué aparato hace la petición, o null si no está vinculado o el dueño ya lo quitó. De paso anota que se usó. */
-export async function aparatoDe(request: Request): Promise<(Aparato & { id: number }) | null> {
+export async function aparatoDe(request: Request): Promise<(Aparato & { id: number; nombre: string }) | null> {
   const llave = llaveDe(request);
   if (!llave) return null;
   const fila = await db
     .updateTable("aparatos")
     .set({ vistoAt: new Date() })
     .where("llaveHash", "=", huella(llave))
-    .returning(["id", "puesto", "sucursal"])
+    .returning(["id", "nombre", "puesto", "sucursal"])
     .executeTakeFirst();
-  return (fila as Aparato & { id: number }) ?? null;
+  return (fila as Aparato & { id: number; nombre: string }) ?? null;
 }
 
 /** Lo desvincula. Las pantallas de esa sucursal vuelven a leer, y a la que se quitó ya no la dejan. */

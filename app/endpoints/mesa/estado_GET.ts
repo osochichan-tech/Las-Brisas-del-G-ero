@@ -18,9 +18,9 @@ export async function handle(request: Request) {
     const folios = foliosSchema.safeParse(new URL(request.url).searchParams.get("folios")?.split(","));
     if (!folios.success) return responder({ error: "invalido" }, 400);
 
-    const filas = await db.selectFrom("orders").select(["folio", "status", "total", "items"]).where("folio", "in", folios.data).execute();
+    const filas = await db.selectFrom("orders").select(["folio", "status", "paidAt", "total", "items"]).where("folio", "in", folios.data).execute();
     return responder({
-      pedidos: filas.map((f) => ({ folio: f.folio!, estado: f.status, total: f.total, lineas: paraElTelefono(f.items as LineaComanda[]) })),
+      pedidos: filas.map((f) => ({ folio: f.folio!, estado: f.status, pagada: f.paidAt !== null, total: f.total, lineas: paraElTelefono(f.items as LineaComanda[]) })),
     } satisfies OutputType);
   });
 }
