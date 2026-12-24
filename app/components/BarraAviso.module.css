@@ -1,6 +1,6 @@
 .lugar {
   position: fixed;
-  inset: auto 0 calc(1rem + env(safe-area-inset-bottom));
+  inset: auto 0 calc(1rem + env(safe-area-inset-bottom) + var(--hueco-insignia));
   z-index: 40;
   display: grid;
   justify-items: center;
@@ -20,6 +20,7 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
   pointer-events: auto;
 }
+.barra:not(:has(button)) { padding-inline: 1.25rem; } /* sin botón, el texto queda igual de lejos de las dos orillas */
 .barra p { flex: 1; padding-block: 0.5rem; }
 .barra button {
   flex: none;

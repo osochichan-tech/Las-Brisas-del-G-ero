@@ -9,10 +9,12 @@ import BarraPage from "./app/pages/barra";
 import CodigosPage from "./app/pages/mesas.qr";
 import LoginPage from "./app/pages/login";
 import AdminPage from "./app/pages/admin";
+import AparatosPage from "./app/pages/aparatos";
+import VincularPage from "./app/pages/vincular";
 const cliente = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } });
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={cliente}><AuthProvider><BrowserRouter><Routes>
     <Route path="/mesas" element={<MesasPage />} /><Route path="/cocina" element={<CocinaPage />} /><Route path="/barra" element={<BarraPage />} />
-    <Route path="/mesas/qr" element={<CodigosPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/admin" element={<AdminPage />} />
+    <Route path="/mesas/qr" element={<CodigosPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/admin" element={<AdminPage />} /><Route path="/aparatos" element={<AparatosPage />} /><Route path="/vincular" element={<VincularPage />} />
   </Routes></BrowserRouter></AuthProvider></QueryClientProvider>,
 );

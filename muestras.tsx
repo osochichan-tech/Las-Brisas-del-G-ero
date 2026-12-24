@@ -2,10 +2,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react"; import { createRoot } from "react-dom/client"; import { MemoryRouter, Route, Routes, useLocation } from "react-router"; import superjson from "superjson";
 import "./app/base.css"; import { AuthProvider } from "./app/helpers/useAuth"; import { pending } from "./dobles/floot-examples";
-import MesasPage from "./app/pages/mesas"; import CocinaPage from "./app/pages/cocina"; import BarraPage from "./app/pages/barra"; import CodigosPage from "./app/pages/mesas.qr"; import LoginPage from "./app/pages/login"; import AdminPage from "./app/pages/admin";
-import mesas from "./app/pages/mesas.__example"; import cocina from "./app/pages/cocina.__example"; import barra from "./app/pages/barra.__example"; import admin from "./app/pages/admin.__example"; import qr from "./app/pages/mesas.qr.__example";
-const q = new URLSearchParams(location.search); const pagina = q.get("pagina")!; const d = { mesas, cocina, barra, admin, "mesas.qr": qr }[pagina]!; let pantalla = d.screens[Number(q.get("n") ?? 0)];
-const w = window as any; w.muestras = Object.entries({ mesas, cocina, barra, admin, "mesas.qr": qr }).flatMap(([p, x]) => x.screens.map((s, n) => ({ pagina: p, n, title: s.title }))); w.sinFixture = []; w.perdidos = [];
+import MesasPage from "./app/pages/mesas"; import CocinaPage from "./app/pages/cocina"; import BarraPage from "./app/pages/barra"; import CodigosPage from "./app/pages/mesas.qr"; import LoginPage from "./app/pages/login"; import AdminPage from "./app/pages/admin"; import AparatosPage from "./app/pages/aparatos"; import VincularPage from "./app/pages/vincular";
+import mesas from "./app/pages/mesas.__example"; import cocina from "./app/pages/cocina.__example"; import barra from "./app/pages/barra.__example"; import admin from "./app/pages/admin.__example"; import qr from "./app/pages/mesas.qr.__example"; import aparatos from "./app/pages/aparatos.__example";
+const q = new URLSearchParams(location.search); const pagina = q.get("pagina")!; const d = { mesas, cocina, barra, admin, "mesas.qr": qr, aparatos }[pagina]!; let pantalla = d.screens[Number(q.get("n") ?? 0)];
+const w = window as any; w.muestras = Object.entries({ mesas, cocina, barra, admin, "mesas.qr": qr, aparatos }).flatMap(([p, x]) => x.screens.map((s, n) => ({ pagina: p, n, title: s.title }))); w.sinFixture = []; w.perdidos = [];
 let cable: any; const enVivo = { publish: (canal: string, datos: unknown) => (cable ? cable.onmessage({ data: superjson.stringify({ canal, datos }) }) : w.perdidos.push(canal)), disconnect() {} };
 w.EventSource = class { onopen?: () => void; constructor() { cable = this; setTimeout(() => this.onopen?.(), 30); } close() {} };
 window.fetch = async (a: any, b?: any) => {
@@ -30,7 +30,7 @@ w.irA = (n: number) => {
   parar = pantalla.realtime?.script?.(enVivo);
   raiz.render(
     <QueryClientProvider key={n} client={new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } })}><AuthProvider><MemoryRouter initialEntries={[ruta]}><Encendida ruta={ruta}><Routes>
-      <Route path="/mesas" element={<MesasPage />} /><Route path="/cocina" element={<CocinaPage />} /><Route path="/barra" element={<BarraPage />} /><Route path="/mesas/qr" element={<CodigosPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/admin" element={<AdminPage />} />
+      <Route path="/mesas" element={<MesasPage />} /><Route path="/cocina" element={<CocinaPage />} /><Route path="/barra" element={<BarraPage />} /><Route path="/mesas/qr" element={<CodigosPage />} /><Route path="/login" element={<LoginPage />} /><Route path="/admin" element={<AdminPage />} /><Route path="/aparatos" element={<AparatosPage />} /><Route path="/vincular" element={<VincularPage />} />
     </Routes></Encendida></MemoryRouter></AuthProvider></QueryClientProvider>,
   );
 };

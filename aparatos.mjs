@@ -26,3 +26,6 @@ export async function aparato(b, ancho, alto, ruta) {
   const p = await c.newPage(); p.errores = []; p.on("pageerror", (e) => p.errores.push(e.message)); p.on("console", (m) => m.type() === "error" && p.errores.push(m.text()));
   await p.goto(`${LAB}/__entrar`); await p.goto(LAB + ruta); return p;
 }
+
+/** Para no abrir treinta páginas a la vez: porTurnos(8, f) deja correr ocho y las demás esperan su turno. */
+export const porTurnos = (cuantos, f) => { let libres = cuantos; const cola = []; return async (...x) => { if (libres) libres--; else await new Promise((r) => cola.push(r)); try { return await f(...x); } finally { const sigue = cola.shift(); if (sigue) sigue(); else libres++; } }; };

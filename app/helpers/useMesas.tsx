@@ -12,6 +12,7 @@ import { postTablero } from "../endpoints/admin/tablero_POST.schema";
 import type { Sucursal } from "./comanda";
 import { aplicar, elMasNuevo, type Accion, type Tablero } from "./tablero";
 import { AUTH_QUERY_KEY } from "./useAuth";
+import { APARATO_QUERY_KEY } from "./useQuien";
 
 const SIN_SESION = "Inicia sesión"; // lo que contesta requireAdmin
 
@@ -19,9 +20,20 @@ export function useMesas(sucursal: Sucursal, alFallar?: (accion: Accion) => void
   const cache = useQueryClient();
   const clave = ["tablero", sucursal];
 
+  // Si la sesión venció, o el dueño quitó este aparato, se vuelve a preguntar quién es: la ruta protegida manda a entrar
+  const revisarSesion = ({ message }: Error) => {
+    if (message !== SIN_SESION) return;
+    cache.invalidateQueries({ queryKey: AUTH_QUERY_KEY });
+    cache.invalidateQueries({ queryKey: APARATO_QUERY_KEY });
+  };
+
   const { data, dataUpdatedAt, isError, refetch } = useLiveQuery({
     queryKey: clave,
-    queryFn: () => getTablero(sucursal),
+    queryFn: () =>
+      getTablero(sucursal).catch((error: Error) => {
+        revisarSesion(error);
+        throw error;
+      }),
     // Todo lo que llega pasa por aquí: lo que se pide, los avisos en vivo y las respuestas de abajo
     structuralSharing: (antes, ahora) => elMasNuevo(antes as Tablero | undefined, ahora as Tablero),
     // Al prender la pantalla del teléfono o al volver el internet se lee de nuevo: pudo pasar algo mientras tanto
@@ -39,7 +51,7 @@ export function useMesas(sucursal: Sucursal, alFallar?: (accion: Accion) => void
     retry: (veces, error) => veces < 2 && error.message !== SIN_SESION,
     onSuccess: (tablero) => cache.setQueryData(clave, tablero),
     onError: (error, accion) => {
-      if (error.message === SIN_SESION) cache.invalidateQueries({ queryKey: AUTH_QUERY_KEY }); // AdminRoute manda a entrar
+      revisarSesion(error);
       alFallar?.(accion);
     },
   });

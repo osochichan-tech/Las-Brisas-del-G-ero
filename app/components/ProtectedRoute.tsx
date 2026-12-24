@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
+import { pantallasDe, type Pantalla } from "../helpers/puestos";
 import { useAuth } from "../helpers/useAuth";
+import { useQuien } from "../helpers/useQuien";
 import { useSesionViva } from "../helpers/useSesionViva";
 import type { User } from "../helpers/User";
 import { Boton } from "./Boton";
@@ -35,3 +37,15 @@ const soloPara = (roles: User["role"][]) =>
 // Las rutas protegidas se crean aquí y se importan en cada página
 export const AdminRoute = soloPara(["admin"]);
 export const UserRoute = soloPara(["user", "admin"]);
+
+/** Las pantallas del restaurante: entra el dueño con su cuenta, o un aparato vinculado a las que le tocan. */
+export function PersonalRoute({ children }: { children: ReactNode }) {
+  const quien = useQuien();
+  const { pathname } = useLocation();
+
+  if (quien === undefined) return <Centro titulo="Entrando…" className={styles.entrando} />;
+  if (quien === null || quien === "dueño") return <AdminRoute>{children}</AdminRoute>;
+
+  const suyas = pantallasDe(quien);
+  return suyas.includes(pathname as Pantalla) ? children : <Navigate to={suyas[0]} replace />;
+}

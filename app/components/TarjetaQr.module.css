@@ -18,7 +18,7 @@
 
 @media print {
   .tarjeta { height: 100%; padding-bottom: 0; background: none; box-shadow: none; }
-  .mural { height: 34mm; object-fit: cover; object-position: 50% 30%; }
+  .mural { height: calc(34mm - var(--hueco-insignia) / 2); object-fit: cover; object-position: 50% 30%; }
   .logo { width: 34mm; margin-top: -11mm; }
   .mesa { margin-top: 1mm; font-size: 24pt; }
   .tarjeta svg { width: 48mm; margin-block: 1mm 2mm; }

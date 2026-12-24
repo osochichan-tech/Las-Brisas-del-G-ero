@@ -21,7 +21,7 @@
 .vacia { display: grid; justify-items: center; gap: 0.5rem; padding-block: 1.5rem; color: var(--color-tinta); font-size: 1.25rem; font-weight: 700; }
 .cubiertos { width: 9rem; filter: drop-shadow(0 3px 2px rgb(40 16 4 / 0.5)); }
 
-.pie { display: grid; gap: 0.625rem; padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom)); background: var(--color-abismo); }
+.pie { display: grid; gap: 0.625rem; padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); background: var(--color-abismo); }
 .total { display: flex; justify-content: space-between; font: 700 1.25rem var(--fuente-titulos); }
 .falta { color: var(--color-dorado); font-weight: 700; }
 

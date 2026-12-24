@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { Centro } from "../components/Centro";
 import { OAuthButtonGroup } from "../components/OAuthButtonGroup";
 import { useAuth } from "../helpers/useAuth";
@@ -14,9 +14,13 @@ export default function LoginPage() {
     <Centro titulo="Panel del restaurante">
       <title>Entrar | Las Brisas del Güero</title>
       <meta name="robots" content="noindex" />
-      <p>Solo para el dueño. Entra con tu cuenta de Google para ver las mesas, la cocina, la barra, los pedidos y las reservaciones.</p>
+      <p>El dueño entra aquí con su cuenta de Google.</p>
       <OAuthButtonGroup className={styles.botones} disabled={authState.type === "loading"} />
-      <a href="/" className={styles.pagina}>Volver a la página</a>
+      <p>La cocina, la barra y los meseros no necesitan cuenta.</p>
+      <div className={styles.enlaces}>
+        <Link to="/vincular">Vincular este aparato</Link>
+        <a href="/">Volver a la página</a>
+      </div>
     </Centro>
   );
 }

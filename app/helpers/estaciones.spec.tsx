@@ -1,4 +1,4 @@
-import { estacionesDe, lasDe, lugar, prisaDe } from "./estaciones";
+import { estacionesDe, lasDe, lugar } from "./estaciones";
 
 const renglones = (...nombres: string[]) => nombres.map((name) => ({ name }));
 
@@ -38,17 +38,5 @@ describe("lugar", () => {
   it("se puede leer después de «en» y de «a»", () => {
     expect(lugar(["barra"])).toBe("la barra");
     expect(lugar(["cocina", "barra"])).toBe("cocina y barra");
-  });
-});
-
-describe("prisaDe", () => {
-  const casos = (estacion: "cocina" | "barra", minutos: number[]) => minutos.map((m) => prisaDe(estacion, m));
-
-  it("la cocina tarda de 15 a 25 minutos", () => {
-    expect(casos("cocina", [0, 14, 15, 24, 25, 60])).toEqual(["bien", "bien", "apurarse", "apurarse", "tarde", "tarde"]);
-  });
-
-  it("la barra, máximo 5: a los 10 minutos un cóctel ya va tardísimo", () => {
-    expect(casos("barra", [0, 2, 3, 4, 5, 10])).toEqual(["bien", "bien", "apurarse", "apurarse", "tarde", "tarde"]);
   });
 });

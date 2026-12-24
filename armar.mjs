@@ -17,5 +17,5 @@ rmSync("salida/web", { recursive: true, force: true }); rmSync("salida/api", { r
 const comun = { bundle: true, logLevel: "warning", plugins: [doble] };
 await Promise.all([
   build({ ...comun, entryPoints: ["principal.tsx", "muestras.tsx"], alias: { "@floot/examples": "./dobles/floot-examples.ts" }, outdir: "salida/web", format: "esm", jsx: "automatic", external: ["/_cdn/*"], loader: { ".module.css": "local-css" }, define: { "process.env.NODE_ENV": '"production"' }, minify: false, sourcemap: "inline" }),
-  build({ ...comun, entryPoints: [...globSync("app/endpoints/{mesa,admin,_realtime}/*_{GET,POST}.ts"), "sesion.ts"], outdir: "salida/api", outbase: ".", format: "esm", platform: "node", packages: "external", splitting: true, outExtension: { ".js": ".mjs" }, alias: { "@floot/realtime": "./dobles/realtime-servidor.ts" } }),
+  build({ ...comun, entryPoints: [...globSync("app/endpoints/{mesa,admin,aparato,_realtime}/*_{GET,POST}.ts"), "sesion.ts"], outdir: "salida/api", outbase: ".", format: "esm", platform: "node", packages: "external", splitting: true, outExtension: { ".js": ".mjs" }, alias: { "@floot/realtime": "./dobles/realtime-servidor.ts" } }),
 ]);

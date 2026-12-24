@@ -2,17 +2,17 @@ import { onlineManager } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import { SUCURSALES, type Sucursal } from "../helpers/comanda";
+import { PANTALLAS, pantallasDe, type Pantalla } from "../helpers/puestos";
 import { useAuth } from "../helpers/useAuth";
+import { useQuien } from "../helpers/useQuien";
 import type { Timbre } from "../helpers/useTimbre";
 import { Campana } from "./Campana";
 import { useRealtimeConnectionStatus } from "./FlootRealtimeProvider";
 import { Logo } from "./Logo";
 import styles from "./BarraRestaurante.module.css";
 
-const PANTALLAS = { "/mesas": "Mesas", "/cocina": "Cocina", "/barra": "Barra", "/mesas/qr": "Códigos QR", "/admin": "Panel del dueño" };
-
 type Props = {
-  pantalla: keyof typeof PANTALLAS;
+  pantalla: Pantalla;
   sucursal?: Sucursal; // el panel es de las dos
   cambiarSucursal?: () => void;
   timbre?: Timbre;
@@ -22,6 +22,8 @@ type Props = {
 /** La barra de arriba: en qué pantalla y sucursal estás, el timbre y el menú. */
 export function BarraRestaurante({ pantalla, sucursal, cambiarSucursal, timbre, className = "" }: Props) {
   const { logout } = useAuth();
+  const quien = useQuien();
+  const pantallas = quien ? pantallasDe(quien) : [];
 
   // Dos señales: la conexión en vivo puede tardar minutos en notar que se cayó el WiFi; el navegador lo sabe al instante
   const enVivo = useRealtimeConnectionStatus() === "connected";
@@ -47,16 +49,25 @@ export function BarraRestaurante({ pantalla, sucursal, cambiarSucursal, timbre, 
         </button>
       )}
 
-      {/* popover: el navegador ya sabe abrir y cerrar menús (tocar afuera, tecla Esc) sin ninguna librería */}
-      <button type="button" className={styles.boton} popoverTarget="menu-restaurante">Menú</button>
-      <nav id="menu-restaurante" popover="auto" className={styles.menu} aria-label="Pantallas del restaurante">
-        {Object.entries(PANTALLAS).map(([ruta, nombre]) => (
-          <Link key={ruta} to={ruta} aria-current={ruta === pantalla ? "page" : undefined}>{nombre}</Link>
-        ))}
-        <hr />
-        {cambiarSucursal && <button type="button" onClick={cambiarSucursal}>Cambiar de sucursal</button>}
-        <button type="button" onClick={logout}>Salir</button>
-      </nav>
+      {/* La tableta de la cocina no tiene a dónde ir: sin menú, nadie se sale por accidente */}
+      {pantallas.length > 1 && (
+        <>
+          {/* popover: el navegador ya sabe abrir y cerrar menús (tocar afuera, tecla Esc) sin ninguna librería */}
+          <button type="button" className={styles.boton} popoverTarget="menu-restaurante">Menú</button>
+          <nav id="menu-restaurante" popover="auto" className={styles.menu} aria-label="Pantallas del restaurante">
+            {pantallas.map((ruta) => (
+              <Link key={ruta} to={ruta} aria-current={ruta === pantalla ? "page" : undefined}>{PANTALLAS[ruta]}</Link>
+            ))}
+            {quien === "dueño" && (
+              <>
+                <hr />
+                {cambiarSucursal && <button type="button" onClick={cambiarSucursal}>Cambiar de sucursal</button>}
+                <button type="button" onClick={logout}>Salir</button>
+              </>
+            )}
+          </nav>
+        </>
+      )}
 
       <p className={styles.franja} role="status">
         {cortada

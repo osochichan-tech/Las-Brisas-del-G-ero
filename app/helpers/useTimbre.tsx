@@ -23,6 +23,8 @@ export function useTimbre(avisos: string[] | undefined, { insistir }: { insistir
     };
     window.addEventListener("click", despertar);
     window.addEventListener("keydown", despertar);
+    // Quien viene de otra pantalla, o acaba de vincular el aparato, ya la tocó: casi siempre basta con eso
+    if (navigator.userActivation?.hasBeenActive) despertar();
     return () => {
       window.removeEventListener("click", despertar);
       window.removeEventListener("keydown", despertar);

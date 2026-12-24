@@ -22,7 +22,7 @@ export default function CodigosPage() {
   );
 }
 
-function Codigos({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucursal: () => void }) {
+function Codigos({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucursal?: () => void }) {
   const cache = useQueryClient();
   const { aviso, avisar, quitar } = useAviso();
   const { tablero, fallo, reintentar } = useMesas(sucursal);

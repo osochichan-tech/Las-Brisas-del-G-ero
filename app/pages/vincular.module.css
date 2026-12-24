@@ -1,0 +1,16 @@
+.formulario { display: grid; gap: 0.75rem; width: min(20rem, 100%); margin-top: 0.5rem; }
+.codigo {
+  width: 100%;
+  min-height: 4rem;
+  padding: 0 0.75rem;
+  border: 1.5px solid var(--color-orilla);
+  border-radius: 6px;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font: 800 2rem/1 var(--fuente-titulos);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: lowercase; /* así salen en la pantalla del dueño; en mayúsculas también sirve */
+}
+/* Vacío no se ve, pero sigue ahí: un lector de pantalla solo anuncia cambios en algo que ya existía */
+.error:not(:empty) { padding: 0.75rem 1rem; border-radius: 6px; background: var(--color-dorado); color: var(--color-tinta); font-weight: 700; }

@@ -31,6 +31,18 @@ export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export type UserRole = "admin" | "user";
 
+export interface Aparatos {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  llaveHash: string | null;
+  nombre: string;
+  paseHash: string | null;
+  paseVence: Timestamp | null;
+  puesto: string;
+  sucursal: string;
+  vistoAt: Generated<Timestamp>;
+}
+
 export interface AsistenteLimites {
   cubeta: string;
   cuenta: Generated<number>;
@@ -183,6 +195,7 @@ export interface Users {
 }
 
 export interface DB {
+  aparatos: Aparatos;
   asistenteLimites: AsistenteLimites;
   llamadas: Llamadas;
   loginAttempts: LoginAttempts;

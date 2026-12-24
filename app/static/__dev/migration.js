@@ -34,6 +34,20 @@ const PASOS = [
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at timestamptz`,
   `CREATE UNIQUE INDEX IF NOT EXISTS orders_folio_key ON orders (folio)`,
   `CREATE INDEX IF NOT EXISTS orders_mesa_abierta ON orders (mesa_id) WHERE mesa_id IS NOT NULL AND paid_at IS NULL`,
+
+  // Las tabletas y teléfonos vinculados (ver helpers/aparatos). Del pase, que sirve una vez,
+  // y de la llave se guarda solo su huella. Sin llave_hash: todavía nadie usa ese pase.
+  `CREATE TABLE IF NOT EXISTS aparatos (
+     id serial PRIMARY KEY,
+     sucursal text NOT NULL CHECK (sucursal IN ('cubitos', 'plutarco')),
+     puesto text NOT NULL CHECK (puesto IN ('mesero', 'cocina', 'barra')),
+     nombre text NOT NULL CHECK (length(nombre) BETWEEN 1 AND 40),
+     pase_hash text UNIQUE,
+     pase_vence timestamptz,
+     llave_hash text UNIQUE,
+     visto_at timestamptz NOT NULL DEFAULT now(),
+     created_at timestamptz NOT NULL DEFAULT now()
+   )`,
 ];
 
 export default async function (ctx) {

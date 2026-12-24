@@ -3,7 +3,7 @@ import postgres from "postgres"; import superjson from "superjson";
 const API = "http://localhost:8790/_api"; const sql = postgres(process.env.FLOOT_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5544/floot");
 const galleta = (await fetch("http://localhost:8790/__entrar")).headers.get("set-cookie").split(";")[0];
 const admin = async (ruta, cuerpo) => { const r = await fetch(`${API}/admin/${ruta}`, { method: "POST", headers: { cookie: galleta, "content-type": "application/json" }, body: superjson.stringify(cuerpo) }); const d = superjson.parse(await r.text()); if (d.error) throw new Error(d.error); return d; };
-await sql`truncate orders, llamadas, mesas restart identity cascade`; await sql`select setval('orders_id_seq', 124)`;
+await sql`truncate orders, llamadas, mesas, aparatos restart identity cascade`; await sql`select setval('orders_id_seq', 124)`;
 await admin("codigos", { sucursal: "cubitos", cuantas: 7 }); await admin("codigos", { sucursal: "plutarco", cuantas: 16 });
 const mesas = Object.fromEntries((await sql`select numero, codigo from mesas where sucursal='cubitos'`).map((m) => [m.numero, m.codigo]));
 const tel = async (ruta, cuerpo) => { const r = await fetch(`${API}/mesa/${ruta}`, { method: "POST", headers: { origin: "http://localhost:8765" }, body: JSON.stringify(cuerpo) }); const d = await r.json(); if (!r.ok) throw new Error(`${ruta} ${JSON.stringify(cuerpo)} ${JSON.stringify(d)}`); return d; };
@@ -32,4 +32,5 @@ await pide(4, 2, l(30, 2, { tamano: "Mediano" }), l(13, 1, { nota: "Con la salsa
 await tel("llamada", { sucursal: "cubitos", mesa: 2, codigo: mesas[2], motivo: "cuenta" });
 await tel("llamada", { sucursal: "cubitos", mesa: 1, codigo: mesas[1], motivo: "mesero" }); await sql`update llamadas set created_at = now() - interval '1 minute' where motivo='cuenta'`;
 }
+for (const [nombre, puesto, minutos] of [["Teléfono de Juan", "mesero", 2], ["Tableta de la cocina", "cocina", 190], ["Tableta de la barra", "barra", 1560]]) await sql`insert into aparatos (sucursal, nombre, puesto, llave_hash, visto_at) values ('cubitos', ${nombre}, ${puesto}, ${"prueba-" + puesto}, now() - ${minutos + " minutes"}::interval)`;
 console.log("mesa 4:", mesas[4]); await sql.end();

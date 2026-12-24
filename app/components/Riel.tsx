@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import { SUCURSALES, type Sucursal } from "../helpers/comanda";
-import { prisaDe, type Estacion } from "../helpers/estaciones";
+import type { Estacion } from "../helpers/estaciones";
 import { enPalabras, minutosDesde, porPreparar, type Comanda as Datos } from "../helpers/tablero";
 import { useAhora } from "../helpers/useAhora";
 import { useAviso } from "../helpers/useAviso";
@@ -20,7 +20,7 @@ const NOMBRES = { cocina: "Cocina", barra: "Barra" };
 type Props = {
   estacion: Estacion;
   sucursal: Sucursal;
-  cambiarSucursal: () => void;
+  cambiarSucursal?: () => void;
   titulo: (texto: string) => ReactNode; // Floot solo acepta <title> dentro de pages/
   className?: string;
 };
@@ -71,7 +71,7 @@ export function Riel({ estacion, sucursal, cambiarSucursal, titulo, className = 
                       // El resorte lo deja meciéndose un instante, como papel recién colgado
                       transition={{ type: "spring", duration: 0.7, bounce: 0.45, layout: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
                     >
-                      <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} pinturas hora={<Espera estacion={estacion} minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
+                      <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} pinturas hora={<Espera minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
                         <Boton tono="azul" className={styles.lista} onClick={() => yaEsta(c)}>Ya está</Boton>
                       </Comanda>
                     </motion.div>
@@ -99,12 +99,7 @@ export function Riel({ estacion, sucursal, cambiarSucursal, titulo, className = 
   );
 }
 
-/** Cuánto lleva. No solo cambia de color: también lo dice, para quien no distingue los colores. */
-function Espera({ estacion, minutos }: { estacion: Estacion; minutos: number }) {
-  const nivel = prisaDe(estacion, minutos);
-  return (
-    <strong className={styles.espera} data-nivel={nivel}>
-      {minutos < 1 ? "Acaba de llegar" : enPalabras(minutos)}{nivel === "tarde" && ", va tarde"}
-    </strong>
-  );
-}
+/** Cuánto lleva esperando. No dice si va tarde: eso depende de lo que haya antes en la fila, y quien lo sabe es quien cocina. */
+const Espera = ({ minutos }: { minutos: number }) => (
+  <strong className={styles.espera}>{minutos < 1 ? "Acaba de llegar" : enPalabras(minutos)}</strong>
+);

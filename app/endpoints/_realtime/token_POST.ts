@@ -1,11 +1,12 @@
 import { createToken } from "@floot/realtime";
 import superjson from "superjson";
-import { requireAdmin } from "../../helpers/requireAdmin";
+import { requirePersonal } from "../../helpers/requirePersonal";
+import { trabajaEn } from "../../helpers/puestos";
 import { channels } from "../../helpers/realtimeChannels";
-import { SUCURSALES } from "../../helpers/comanda";
+import { SUCURSALES, type Sucursal } from "../../helpers/comanda";
 
-// Solo el administrador recibe avisos en vivo (pedidos, mesas, reservaciones y reseñas nuevas).
-// Los clientes no se conectan, así nadie más puede ver los pedidos de otros.
+// Qué avisos en vivo recibe cada quien. El dueño, todos; un aparato vinculado, nada más
+// las mesas de su sucursal. Los clientes no se conectan: nadie ve los pedidos de otros.
 const json = (data: unknown, status = 200) =>
   new Response(superjson.stringify(data), {
     status,
@@ -13,16 +14,19 @@ const json = (data: unknown, status = 200) =>
   });
 
 export async function handle(request: Request) {
-  const auth = await requireAdmin(request);
-  if (auth.response) return auth.response;
+  const { quien, id: userId, response } = await requirePersonal(request);
+  if (response) return response;
 
-  const userId = String(auth.user.id);
-  const grants = [
-    channels.query(["admin-orders"]),
-    channels.query(["admin-reservations"]),
-    channels.query(["admin-reviews"]),
-    ...Object.keys(SUCURSALES).map((sucursal) => channels.query(["tablero", sucursal])),
-  ];
+  const sucursales = (Object.keys(SUCURSALES) as Sucursal[]).filter((sucursal) => trabajaEn(quien, sucursal));
+  const grants = sucursales.map((sucursal) => channels.query(["tablero", sucursal]));
+  if (quien === "dueño") {
+    grants.push(
+      channels.query(["admin-orders"]),
+      channels.query(["admin-reservations"]),
+      channels.query(["admin-reviews"]),
+      ...sucursales.map((sucursal) => channels.query(["aparatos", sucursal])),
+    );
+  }
 
   const result = await createToken({ userId, channels: grants, ttlSeconds: 3600 });
   if (!result.ok) {

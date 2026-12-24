@@ -14,6 +14,7 @@ export default defineScreens({
     { ...sabado, route: "/barra", title: "Barra", description: "El mismo sábado: los cócteles, la Torre y las bebidas" },
     { ...sabado, route: "/admin", title: "Panel del dueño", description: "Pedidos de la página, reservaciones, reseñas y ventas" },
     { ...sabado, route: "/mesas/qr", title: "Códigos QR", description: "Son inventados: no imprimas estos" },
+    { ...sabado, route: "/aparatos", title: "Aparatos", description: "Para que la cocina, la barra y los meseros entren sin la cuenta del dueño" },
     { ...restauranteDeMuestra({ abierto: false }), title: "Recién abierto", description: "Todavía no pide nadie" },
     { ...restauranteDeMuestra({ mesas: 0, abierto: false }), title: "Sin mesas", description: "Falta decir cuántas hay" },
     { ...sabado, storage: {}, title: "Tableta nueva", description: "Primero pregunta en qué sucursal está" },

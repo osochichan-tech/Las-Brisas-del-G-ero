@@ -76,6 +76,12 @@ html { scrollbar-color: #a07a63 var(--color-abismo); }
 }
 @media print { .tablas { min-height: 0; background: none; } }
 
+/* El plan gratis de Floot pone abajo a la derecha su insignia "Made with Floot", encima de todo. Lo que
+   va pegado abajo sube este tanto para que no le tape los botones. :has() se da cuenta solo:
+   si la insignia no está (la cerraron, o ya hay plan de paga), el hueco vuelve a cero. */
+:root { --hueco-insignia: 0px; }
+:root:has(#__Floot-madewithFloot) { --hueco-insignia: 4.5rem; }
+
 /* No se ve, pero el lector de pantalla sí lo lee */
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

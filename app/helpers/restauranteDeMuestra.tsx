@@ -7,13 +7,16 @@
 // misma función que usa el servidor: `aplicar`, en tablero.
 // =============================================================================
 import superjson from "superjson";
+import type { schema as aparatosSchema } from "../endpoints/admin/aparatos_POST.schema";
 import type { schema as codigosSchema } from "../endpoints/admin/codigos_POST.schema";
 import type { AdminOrder, AdminReservation, AdminReview, OutputType as DatosDelPanel } from "../endpoints/admin/data_GET.schema";
 import type { schema as tableroSchema } from "../endpoints/admin/tablero_POST.schema";
 import type { schema as cambioSchema } from "../endpoints/admin/update_POST.schema";
 import type { z } from "zod";
+import type { Vinculado } from "./aparatos";
 import { totalDe, type LineaComanda, type Sucursal } from "./comanda";
 import { ESTACIONES, type Estacion } from "./estaciones";
+import type { Aparato } from "./puestos";
 import { channels } from "./realtimeChannels";
 import { aplicar, cambiar, type Accion, type Comanda, type Llamada, type Tablero } from "./tablero";
 import type { User } from "./User";
@@ -92,18 +95,27 @@ type Opciones = Partial<Pick<Tablero, "comandas" | "llamadas">> & {
   confirmaSola?: boolean; // para probar la cocina y la barra sin que nadie haga de mesero
   apartada?: number; // una mesa donde no se sienta nadie más
   rol?: User["role"];
+  aparatos?: Vinculado[];
+  vinculado?: Aparato; // la pantalla como la ve ese aparato, sin la cuenta del dueño
 };
+
+export const VINCULADOS: Vinculado[] = [
+  { id: 1, nombre: "Teléfono de Juan", puesto: "mesero", visto: hace(2).toISOString() },
+  { id: 2, nombre: "Tableta de la cocina", puesto: "cocina", visto: hace(190).toISOString() },
+  { id: 3, nombre: "Tableta de la barra", puesto: "barra", visto: hace(26 * 60).toISOString() },
+];
 
 /** Lo que necesita una pantalla de muestra. */
 export const restauranteDeMuestra = (opciones?: Opciones) => crearMundo(opciones).pantalla;
 
-export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = true, confirmaSola = false, apartada, rol = "admin" }: Opciones = {}) {
+export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = true, confirmaSola = false, apartada, rol = "admin", aparatos = VINCULADOS, vinculado }: Opciones = {}) {
   const tableros: Record<Sucursal, Tablero> = {
     cubitos: { leido: "", mesas: numeradas(mesas), comandas, llamadas },
     plutarco: { leido: "", mesas: numeradas(16), comandas: [], llamadas: [] },
   };
   const fuera = new Map<number, Comanda>(); // lo cobrado y lo cancelado, por si tocan "Deshacer"
   const panel = panelDeMuestra();
+  const vinculados: Record<Sucursal, Vinculado[]> = { cubitos: aparatos, plutarco: [] };
   let folio = 201;
 
   const leer = (sucursal: Sucursal): Tablero => ({ ...tableros[sucursal], leido: new Date().toISOString() });
@@ -147,7 +159,10 @@ export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = 
   const pantalla = {
     storage: { "brisas-sucursal": "cubitos" },
     backend: {
-      "auth/session_GET": { user: { id: 1, email: "muestra@ejemplo.com", displayName: "Muestra", avatarUrl: null, role: rol } satisfies User },
+      "auth/session_GET": vinculado
+        ? { error: "Not authenticated" }
+        : { user: { id: 1, email: "muestra@ejemplo.com", displayName: "Muestra", avatarUrl: null, role: rol } satisfies User },
+      "aparato/sesion_GET": { aparato: vinculado ?? null },
       "auth/logout_POST": { success: true, message: "" },
       "admin/tablero_GET": (peticion: Peticion) => leer(parametro(peticion, "sucursal") as Sucursal),
       "admin/tablero_POST": (peticion: Peticion, { realtime }: Contexto) => {
@@ -164,6 +179,24 @@ export function crearMundo({ mesas = 7, comandas = [], llamadas = [], abierto = 
             : mesas.map((m) => (m.numero === pedido.numero ? { ...m, codigo: codigo() } : m));
         tableros[pedido.sucursal] = { ...tableros[pedido.sucursal], mesas: quedan };
         return publicar(realtime, pedido.sucursal);
+      },
+      "admin/aparatos_GET": (peticion: Peticion) => vinculados[parametro(peticion, "sucursal") as Sucursal],
+      "admin/aparatos_POST": (peticion: Peticion, { realtime }: Contexto) => {
+        const pedido = cuerpo<typeof aparatosSchema>(peticion);
+        const { sucursal } = pedido;
+        const quedan = (lista: Vinculado[]) => {
+          vinculados[sucursal] = lista;
+          realtime.publish(channels.query(["aparatos", sucursal]), { __floot: "query", data: lista });
+        };
+        if ("quitar" in pedido) {
+          quedan(vinculados[sucursal].filter((a) => a.id !== pedido.quitar));
+          return { pase: null };
+        }
+        const { nombre, puesto } = pedido;
+        folio += 1;
+        const nuevo: Vinculado = { id: folio, nombre, puesto, visto: new Date().toISOString() };
+        setTimeout(() => quedan([...vinculados[sucursal], nuevo]), 9_000); // como si alguien lo hubiera escaneado
+        return { pase: { id: folio, codigo: codigo() + codigo().slice(0, 2), minutos: 10 } };
       },
       "admin/data_GET": (peticion: Peticion) => panel.leer(parametro(peticion, "kind") as DatosDelPanel["kind"]),
       "admin/menu_GET": () => ({ categories: panel.carta }),
