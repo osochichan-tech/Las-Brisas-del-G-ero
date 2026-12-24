@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="css/dinamica.css">
   <link rel="stylesheet" href="css/asistente.css">
   <link rel="stylesheet" href="css/mesa.css">
+  <link rel="stylesheet" href="css/cuenta.css">
 
   <!-- Íconos CUADRADOS: Google solo muestra un favicon cuadrado y de
        medida múltiplo de 48 px (si no, pone un globito). -->
@@ -370,6 +371,78 @@
     </div>
   </dialog>
 
+  <!-- Hoja para pagar, solo en la mesa: cuánto es, cómo vas a pagar y qué sigue. Va por pasos y
+       solo se ve uno a la vez (data-paso); los maneja js/cuenta-vista.js.
+       Aquí no hay, ni debe haber, un campo para escribir una tarjeta: eso solo se hace en la
+       página de la empresa de cobros. -->
+  <dialog class="dialogo hoja" data-dialogo-cuenta aria-labelledby="titulo-cuenta">
+    <div class="cuenta">
+      <header class="llamada__cabeza" data-agarradera>
+        <span class="hoja__asa" aria-hidden="true"></span>
+        <h2 id="titulo-cuenta" tabindex="-1">¿Cómo vas a pagar?</h2>
+        <button class="pedido__cerrar" type="button" data-cerrar-cuenta aria-label="Cerrar">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </header>
+      <p class="solo-lector" role="status" data-anuncio-cuenta></p>
+
+      <div class="cuenta__cuanto">
+        <p class="cuenta__total"><span data-texto-falta>Tu cuenta</span> <span data-cuanto-falta></span></p>
+        <p class="cuenta__dieron" data-ya-dieron></p>
+        <details class="cuenta__detalle">
+          <summary>Ver lo que pidieron</summary>
+          <div class="comanda__papel"><ul class="comanda__lineas" data-lineas-cuenta></ul></div>
+        </details>
+      </div>
+      <p class="formulario__mensaje" role="alert" data-mensaje-cuenta></p>
+
+      <section class="cuenta__paso" data-paso="escoger">
+        <button class="cuenta__forma" type="button" data-como="efectivo"><strong>En efectivo</strong> <span>Di con cuánto y te llevan el cambio</span></button>
+        <button class="cuenta__forma" type="button" data-como="terminal"><strong>Con tarjeta</strong> <span>Te llevan la terminal a la mesa</span></button>
+        <button class="cuenta__forma" type="button" data-como="transferencia"><strong>Por transferencia</strong> <span>Te damos la CLABE y el monto exacto</span></button>
+        <button class="cuenta__forma" type="button" data-como="enlinea"><strong>Con tarjeta, desde aquí</strong> <span>Pagas en tu celular, sin esperar a nadie</span></button>
+      </section>
+
+      <form class="cuenta__paso" data-paso="efectivo" novalidate hidden>
+        <fieldset class="dialogo__precios" aria-labelledby="titulo-cuenta">
+          <div class="opciones opciones--cintas cuenta__billetes" data-billetes></div>
+        </fieldset>
+        <div class="dialogo__campo" data-otra-cantidad hidden>
+          <label for="cuenta-otra">¿Cuánto vas a dar?</label>
+          <input class="dialogo__entrada" id="cuenta-otra" name="otra" type="text" inputmode="numeric" maxlength="12" autocomplete="off">
+        </div>
+        <button class="boton boton--coral" type="submit">Pedir la cuenta</button>
+      </form>
+
+      <section class="cuenta__paso" data-paso="transferencia" hidden>
+        <div class="comanda__papel cuenta__banco">
+          <dl>
+            <div><dt>CLABE</dt> <dd class="cuenta__clabe" data-clabe></dd></div>
+            <div><dt>Banco</dt> <dd data-banco></dd></div>
+            <div><dt>A nombre de</dt> <dd data-titular></dd></div>
+            <div><dt>Concepto</dt> <dd data-concepto></dd></div>
+          </dl>
+          <p class="cuenta__copiar"><button type="button" data-copiar-clabe>Copiar la CLABE</button> <span role="status" data-copiada></span></p>
+        </div>
+        <button class="boton boton--coral" type="button" data-ya-transferi>Ya hice la transferencia</button>
+      </section>
+
+      <section class="cuenta__paso" data-paso="pedida" hidden>
+        <p data-que-sigue></p>
+      </section>
+
+      <section class="cuenta__paso" data-paso="pagada" hidden>
+        <div class="comanda__papel">
+          <p class="comanda__cabeza"><span class="comanda__mesa" data-mesa-pagada></span> <span class="comanda__mesa" data-pago></span></p>
+          <p class="comanda__sello">Pagada</p>
+        </div>
+        <p>Gracias por venir.</p>
+      </section>
+
+      <button class="boton-texto cuenta__otra" type="button" data-otra-forma hidden>Pagar de otra forma</button>
+    </div>
+  </dialog>
+
   <!-- Ventana "Tu pedido": revisar platillos, datos de entrega y enviar.
        En celular sube desde abajo; en computadora es un panel a la derecha.
        data-para-llevar: solo desde casa (WhatsApp). data-para-mesa: solo con el QR. -->
@@ -496,6 +569,7 @@
         <p class="comandas__aviso" role="status" data-aviso-comanda></p>
         <ol class="comandas__lista" data-lista-comandas></ol>
         <p class="comandas__total" data-total-comandas hidden></p>
+        <button class="boton boton--contorno-oscuro" type="button" data-pedir-cuenta hidden>Pedir la cuenta</button>
       </section>
 
       <button class="boton-texto pedido__salir" type="button" data-salir-mesa data-para-mesa hidden>No estoy en el restaurante</button>

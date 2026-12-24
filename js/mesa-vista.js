@@ -7,12 +7,19 @@
 
    mesa.js decide y habla con el restaurante; aquí se dibuja y se escuchan
    los toques. El pedido en sí (platillos, cantidades, notas) sigue siendo
-   cosa de pedido-vista.js, que usa lo que se exporta aquí.
+   cosa de pedido-vista.js, que usa lo que se exporta aquí. La hoja para pagar
+   está en cuenta-vista.js.
    ============================================================= */
 
 import { SUCURSALES, almacenDeMesa, mandarLlamada, mandarPedido, mesaActual, pedirEstados, salirDeLaMesa } from "./mesa.js";
+import { leerCuenta } from "./cuenta.js";
+import { prepararHojaCuenta } from "./cuenta-vista.js";
 import { crear } from "./crear.js";
 import { jalarParaCerrar } from "./hoja.js";
+import { desocupar, estaOcupado, ocupar } from "./ocupar.js";
+import { escribirRenglones } from "./papel.js";
+import { pesos } from "./pesos.js";
+import { crearVigia } from "./vigia.js";
 
 /** { sucursal, numero, codigo }, o null si la carta se abrió sin QR. */
 export const mesa = mesaActual(location.search);
@@ -21,7 +28,10 @@ export const mesa = mesaActual(location.search);
 export const almacen = mesa ? almacenDeMesa(mesa) : undefined;
 
 const buscar = (dato) => document.querySelector(`[data-${dato}]`);
-const pesos = (n) => `$${n}`;
+
+// Con "Tu pedido" abierto se pregunta cada tanto cómo van los pedidos
+const loEstanViendo = () => buscar("dialogo-pedido").open && document.visibilityState === "visible";
+const vigia = crearVigia({ preguntar: ponerAlDia, hayQue: () => loEstanViendo() && enCamino().length > 0 });
 
 
 /* ---------- Preparar la página ---------- */
@@ -44,6 +54,15 @@ if (mesa) {
   // "¿Se te antoja algo más?" va después de lo que ya pediste, no antes
   buscar("comandas").after(buscar("pedido-vacio"));
 
+  const confirmar = prepararConfirmacion();
+  const abrirCuenta = prepararCuenta(confirmar);
+  prepararLlamada(confirmar, abrirCuenta);
+
+  // De regreso de la página de pago: carta.html?cuenta=aprobada (o rechazada). La dirección no es
+  // prueba de nada, porque cualquiera la puede escribir: si se pagó o no, lo dice el restaurante.
+  const regreso = new URLSearchParams(location.search).get("cuenta");
+  if (regreso) abrirCuenta({ aviso: regreso === "rechazada" ? "No pasó el pago. Inténtalo otra vez o escoge otra forma." : "" });
+
   // El código sale de la dirección: si compartes la carta por WhatsApp, no
   // compartes también tu mesa. Solo si la pestaña ya la recuerda; si no pudo
   // guardarla (cookies bloqueadas), se deja para que recargar funcione.
@@ -53,27 +72,41 @@ if (mesa) {
     salirDeLaMesa();
     location.replace(location.pathname);   // la misma página, sin mesa
   });
-  prepararLlamada();
 
   // Cerrar la ventana o apagar el teléfono detiene las preguntas; prenderlo las reanuda
-  buscar("dialogo-pedido").addEventListener("close", dejarDePreguntar);
-  document.addEventListener("visibilitychange", () => (loEstanViendo() ? preguntar() : dejarDePreguntar()));
+  buscar("dialogo-pedido").addEventListener("close", vigia.parar);
+  document.addEventListener("visibilitychange", () => (loEstanViendo() ? vigia.ya() : vigia.parar()));
 }
 
 
 /* ---------- Llamar al mesero ---------- */
 
-function prepararLlamada() {
-  const ESPERA = 60_000;         // ms antes de poder repetir el mismo aviso
-  const SE_LEE = 8_000;          // ms que el botón dice "Ya le avisamos"
-  const dialogo = buscar("dialogo-llamada");
-  const mensaje = buscar("mensaje-llamada");
+/** El botón de la barra dice un momento que ya se avisó: es donde tienes el dedo. */
+function prepararConfirmacion() {
+  const SE_LEE = 8_000;          // ms
   const boton = buscar("abrir-llamada");
-  const textoBoton = buscar("texto-llamada");
-  const normal = textoBoton.textContent;
+  const lugar = buscar("texto-llamada");
+  const normal = lugar.textContent;
   let regresar;                  // el temporizador que devuelve "Llamar al mesero"
 
-  boton.addEventListener("click", () => {
+  return (listo) => {
+    boton.classList.add("barra-mesa__llamar--avisado");
+    cambiarTexto(lugar, listo);
+    buscar("anuncio-pedido").textContent = listo;
+    clearTimeout(regresar);
+    regresar = setTimeout(() => {
+      boton.classList.remove("barra-mesa__llamar--avisado");
+      cambiarTexto(lugar, normal);
+    }, SE_LEE);
+  };
+}
+
+function prepararLlamada(confirmar, abrirCuenta) {
+  const ESPERA = 60_000;         // ms antes de poder repetir el mismo aviso
+  const dialogo = buscar("dialogo-llamada");
+  const mensaje = buscar("mensaje-llamada");
+
+  buscar("abrir-llamada").addEventListener("click", () => {
     mensaje.textContent = "";
     dialogo.showModal();
     dialogo.querySelector("h2").focus();
@@ -85,47 +118,66 @@ function prepararLlamada() {
   jalarParaCerrar(dialogo);
 
   for (const opcion of dialogo.querySelectorAll("[data-motivo]")) {
+    const { motivo } = opcion.dataset;
     const texto = opcion.textContent;
     opcion.addEventListener("click", async () => {
-      if (opcion.hasAttribute("aria-disabled")) return;
+      if (estaOcupado(opcion)) return;
       mensaje.textContent = "";
+      if (motivo === "cuenta") {
+        ocupar(opcion, "Un momento…");
+        if (await abrirCuenta({ quitar: dialogo })) {
+          desocupar(opcion, texto);
+          return;
+        }
+      }
       ocupar(opcion, "Avisando…");
-      const respuesta = await mandarLlamada(mesa, opcion.dataset.motivo);
+      const respuesta = await mandarLlamada(mesa, motivo);
       if (!respuesta.ok) {
         desocupar(opcion, texto);
         mensaje.textContent = respuesta.mensaje;
         return;
       }
-      // La hoja se quita sola y lo confirma el botón que tocaste al principio,
-      // justo donde tienes el dedo. Al cerrar, el foco también regresa ahí.
-      const listo = opcion.dataset.motivo === "cuenta" ? "Ya pedimos tu cuenta" : "Ya le avisamos";
+      const listo = motivo === "cuenta" ? "Ya pedimos tu cuenta" : "Ya le avisamos";
       opcion.textContent = listo;
       opcion.disabled = true;
       setTimeout(() => { opcion.disabled = false; desocupar(opcion, texto); }, ESPERA);
-      dialogo.close();
-      boton.classList.add("barra-mesa__llamar--avisado");
-      cambiarTexto(textoBoton, listo);
-      buscar("anuncio-pedido").textContent = listo;
-      clearTimeout(regresar);
-      regresar = setTimeout(() => {
-        boton.classList.remove("barra-mesa__llamar--avisado");
-        cambiarTexto(textoBoton, normal);
-      }, SE_LEE);
+      dialogo.close();           // la hoja se quita sola, y el foco regresa al botón de la barra
+      confirmar(listo);
     });
   }
 }
 
-/** Mientras se manda algo: cambia el texto y no acepta otro toque. Se usa aria-disabled
- *  y no disabled porque un botón con disabled pierde el foco, y quien va con teclado
- *  tendría que empezar desde arriba si algo falla. */
-export function ocupar(boton, texto) {
-  boton.setAttribute("aria-disabled", "true");
-  boton.textContent = texto;
-}
+/** Prepara la hoja para pagar. Regresa la función que la abre, que a su vez dice si se pudo: no se puede
+ *  sin internet, ni cuando no hay nada anotado en la mesa. Entonces lo que sirve es avisarle al mesero. */
+function prepararCuenta(confirmar) {
+  const hoja = prepararHojaCuenta({ mesa, almacen, alPedirla: () => confirmar("Ya pedimos tu cuenta") });
 
-export function desocupar(boton, texto) {
-  boton.removeAttribute("aria-disabled");
-  boton.textContent = texto;
+  async function abrir({ aviso, quitar } = {}) {
+    const cuenta = await leerCuenta(mesa);
+    if (!cuenta || (almacen.anotarCuenta(cuenta) === null && cuenta.falta === 0)) return false;
+    quitar?.close();             // la ventana desde donde se pidió
+    hoja.abrir(cuenta, aviso);
+    return true;
+  }
+
+  // También se pide desde "Tu pedido", que es donde ves cuánto llevas
+  const boton = buscar("pedir-cuenta");
+  const pedido = buscar("dialogo-pedido");
+  const texto = boton.textContent;
+  boton.addEventListener("click", async () => {
+    if (estaOcupado(boton)) return;
+    ocupar(boton, "Un momento…");
+    if (!(await abrir({ quitar: pedido }))) {
+      const respuesta = await mandarLlamada(mesa, "cuenta");
+      if (respuesta.ok) {
+        pedido.close();
+        confirmar("Ya pedimos tu cuenta");
+      } else buscar("aviso-comanda").textContent = respuesta.mensaje;
+    }
+    desocupar(boton, texto);
+  });
+
+  return abrir;
 }
 
 // Un texto se vuelve otro: el poquito de desenfoque hace que se vea como uno que
@@ -148,6 +200,9 @@ const SELLOS = {
 };
 const TERMINADAS = ["entregado", "cancelado"];
 
+/** "Pagada" sale hasta que ya comiste: si pagas antes, importa más saber si ya viene. */
+const pagadaYServida = ({ estado, pagada }) => estado === "entregado" && pagada;
+
 // Lo que se dice junto a la comanda (y en voz alta, con lector de pantalla) cuando cambia
 const AVISOS = {
   nuevo: "Tu mesero ya lo tiene. Pasa a tu mesa a confirmarlo.",
@@ -163,7 +218,7 @@ const horaDe = (fecha) => new Date(fecha).toLocaleTimeString("es-MX", { timeZone
 export function alAbrirPedido() {
   buscar("aviso-comanda").textContent = "";
   dibujarComandas();
-  preguntar();
+  vigia.ya();
 }
 
 /** ¿Ya se mandó algo desde este teléfono? */
@@ -174,38 +229,32 @@ function dibujarComandas(clases = {}) {
   const comandas = [...almacen.comandas()].reverse();
   buscar("comandas").hidden = comandas.length === 0;
   buscar("lista-comandas").replaceChildren(...comandas.map((c) => crearComanda(c, clases[c.folio])));
+  const debes = comandas.filter((c) => c.estado !== "cancelado" && !c.pagada);
   // Con una sola, el total ya está en el papel
   const total = buscar("total-comandas");
-  total.hidden = comandas.length < 2;
-  total.replaceChildren("Llevas ", crear("strong", "", pesos(comandas.reduce((suma, c) => suma + (c.estado === "cancelado" ? 0 : c.total), 0))));
+  total.hidden = debes.length < 2;
+  total.replaceChildren("Llevas ", crear("strong", "", pesos(debes.reduce((suma, c) => suma + c.total, 0))));
+  buscar("pedir-cuenta").hidden = debes.length === 0;
 }
 
-function crearComanda({ pedido, hora, estado, lineas, total }, clase = "") {
+function crearComanda({ pedido, hora, estado, pagada, lineas, total }, clase = "") {
   const papel = crear("div", "comanda__papel");
 
   const cabeza = crear("div", "comanda__cabeza");
   cabeza.append(crear("span", "comanda__mesa", `Mesa ${mesa.numero}`), crear("span", "comanda__folio", `N.º ${String(pedido).padStart(4, "0")}`));
 
   const platillos = crear("ul", "comanda__lineas");
-  for (const { cantidad, nombre, tamano, precio, nota } of lineas) {
-    const li = crear("li", "comanda__linea");
-    const [seccion, platillo] = nombre.split(" · ");
-    const que = crear("span", "comanda__que");
-    que.append(...(platillo ? [`${seccion} `, crear("strong", "", platillo)] : [crear("strong", "", nombre)]));
-    if (tamano) que.append(` ${tamano}`);
-    if (nota) que.append(crear("span", "comanda__nota", nota));
-    li.append(crear("span", "comanda__cantidad", String(cantidad)), que, crear("span", "comanda__precio", pesos(precio * cantidad)));
-    platillos.append(li);
-  }
+  escribirRenglones(platillos, lineas);
 
   const suma = crear("p", "comanda__total");
   suma.append(crear("span", "", "Total"), crear("span", "comanda__precio", pesos(total)));
 
-  const sello = crear("p", "comanda__sello", SELLOS[estado] ?? SELLOS.nuevo);
+  const yaPagaste = pagadaYServida({ estado, pagada });
+  const sello = crear("p", "comanda__sello", yaPagaste ? "Pagada" : (SELLOS[estado] ?? SELLOS.nuevo));
   sello.dataset.sello = "";
 
   papel.append(cabeza, crear("p", "comanda__hora", horaDe(hora)), platillos, suma, sello);
-  const comanda = crear("li", `comanda comanda--${estado} ${clase}`);
+  const comanda = crear("li", `comanda comanda--${yaPagaste ? "pagada" : estado} ${clase}`);
   comanda.append(papel);
   return comanda;
 }
@@ -213,39 +262,13 @@ function crearComanda({ pedido, hora, estado, lineas, total }, clase = "") {
 
 /* ---------- ¿Cómo va? ---------- */
 
-// Con la ventana abierta se vuelve a preguntar a los 5 segundos, luego a los 10, a los
-// 20… Así ves cambiar el sello sin tocar nada, y quien la deja abierta toda la comida no
-// está preguntando todo el tiempo: cada pregunta despierta al servidor, y eso cuesta.
-const ESPERAS = [5, 10, 20, 40, 80, 160];   // segundos
-let reloj;                                  // el de la siguiente pregunta
-
-const pendientes = () => almacen.comandas().filter((c) => !TERMINADAS.includes(c.estado));
-const loEstanViendo = () => buscar("dialogo-pedido").open && document.visibilityState === "visible";
-
-async function preguntar() {
-  dejarDePreguntar();
-  await ponerAlDia();
-  vigilar();
-}
-
-function vigilar(vuelta = 0) {
-  dejarDePreguntar();
-  if (vuelta === ESPERAS.length || !loEstanViendo() || pendientes().length === 0) return;
-  const este = setTimeout(async () => {
-    await ponerAlDia();
-    if (reloj === este) vigilar(vuelta + 1);   // si no, mientras contestaban empezó otra cuenta
-  }, ESPERAS[vuelta] * 1000);
-  reloj = este;
-}
-
-function dejarDePreguntar() {
-  clearTimeout(reloj);
-  reloj = undefined;
-}
+/** Las que todavía van a cambiar solas: por esas se vuelve a preguntar. */
+const enCamino = () => almacen.comandas().filter((c) => !TERMINADAS.includes(c.estado));
 
 /** Pregunta al restaurante y, si algo cambió, vuelve a dibujar las comandas. */
 async function ponerAlDia() {
-  const antes = pendientes();
+  // Las ya servidas también, pero solo de paso: puede que ya estén pagadas
+  const antes = almacen.comandas().filter((c) => c.estado !== "cancelado" && !pagadaYServida(c));
   const noticias = await pedirEstados(antes.map((c) => c.folio));
   if (!noticias) return;
   const previas = JSON.stringify(almacen.comandas());
@@ -266,7 +289,7 @@ export async function enviarComanda(lineas) {
   almacen.anotarComanda(respuesta.comanda);
   dibujarComandas({ [folio]: "comanda--nueva" });
   buscar("aviso-comanda").textContent = AVISOS.nuevo;
-  vigilar();
+  vigia.esperar();
   // El botón de enviar ya no está: el foco pasa a la comanda, para no perderse
   buscar("comandas").querySelector("h3").focus();
   return respuesta;

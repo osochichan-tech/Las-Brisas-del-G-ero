@@ -21,7 +21,9 @@ import { fotoDe } from "./fotos.js";
 import { pinturaParaHoja } from "./pinturas.js";
 import { opcionesDe } from "./opciones.js";
 import { jalarParaCerrar } from "./hoja.js";
-import { mesa, almacen, alAbrirPedido, yaPidio, enviarComanda, ocupar, desocupar } from "./mesa-vista.js";
+import { mesa, almacen, alAbrirPedido, yaPidio, enviarComanda } from "./mesa-vista.js";
+import { desocupar, estaOcupado, ocupar } from "./ocupar.js";
+import { pesos } from "./pesos.js";
 
 const barra = document.querySelector("[data-barra-pedido]");
 const barraCuenta = document.querySelector("[data-barra-cuenta]");
@@ -40,7 +42,6 @@ const opcionesTamano = hoja.querySelector("[data-opciones-tamano]");
 const cantidadHoja = hoja.querySelector("[data-cantidad]");
 const confirmarHoja = hoja.querySelector("[data-confirmar-platillo]");
 
-const pesos = (n) => `$${n}`;
 
 let pedido = cargarPedido(almacen);   // en la mesa va en su propio almacén (mesa.js)
 let enHoja = null;   // { platillo, categoria, cantidad, origen, mas } mientras la hoja está abierta
@@ -552,7 +553,7 @@ function enviarPorWhatsApp() {
 
 // En la mesa no se abre nada: el pedido viaja solo y aquí mismo se ve qué pasó
 async function enviarAlMesero() {
-  if (botonMesero.hasAttribute("aria-disabled")) return;   // ya va en camino: un doble toque no manda dos
+  if (estaOcupado(botonMesero)) return;   // ya va en camino: un doble toque no manda dos
   const lineas = pedido.lineas.filter((l) => !l.noDisponible);
   if (lineas.length === 0) {
     mensajePedido.textContent = "Ninguno de tus platillos está disponible ahora.";

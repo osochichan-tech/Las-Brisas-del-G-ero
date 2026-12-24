@@ -106,6 +106,18 @@ export function almacenDeMesa(mesa, almacen, reloj = Date.now) {
       guardar({ comandas });
     },
 
+    /** Anota lo que debe la mesa y dice cuánto se pagó si ya está pagada, o null si no.
+     *  "No debe nada" también pasa cuando apenas te sentaste: solo está pagada si antes sí debía. */
+    anotarCuenta({ falta, pagado }) {
+      if (falta > 0) guardar({ debe: true, pago: null });
+      else if (cuenta.debe) {
+        const todoCancelado = cuenta.comandas.length > 0 && cuenta.comandas.every((c) => c.estado === "cancelado");
+        const comandas = cuenta.comandas.map((c) => ({ ...c, pagada: true }));
+        guardar({ debe: false, pago: todoCancelado ? null : pagado, comandas });
+      }
+      return cuenta.pago ?? null;
+    },
+
     /** Un número único para este pedido. Si la red falla justo cuando el pedido ya
      *  había llegado y lo mandas otra vez, va con el mismo folio y el restaurante sabe
      *  que es el mismo. Si cambias algo, es otro pedido y lleva otro folio. */
@@ -121,6 +133,9 @@ export function almacenDeMesa(mesa, almacen, reloj = Date.now) {
 
 /* ---------- Hablar con el restaurante ---------- */
 
+/** Cómo le dice el servidor a la mesa. El código demuestra que alguien escaneó el QR. */
+export const deLaMesa = ({ sucursal, numero, codigo }) => ({ sucursal, mesa: numero, codigo });
+
 /** Lo que se manda: qué platillo, cuánto y la nota. Ni nombres ni precios: el
  *  servidor los busca en la carta, así nadie puede mandar un pulpo a $1.
  *  Regresa null si algún platillo no trae id (con la carta de respaldo). */
@@ -130,7 +145,7 @@ export function armarEnvio(mesa, lineas, folio) {
     return { id: Number(base.replace("id:", "")), tamano, opcion, cantidad, nota: nota.trim() };
   });
   if (pedidas.some(({ id }) => !Number.isInteger(id))) return null;
-  return { sucursal: mesa.sucursal, mesa: mesa.numero, codigo: mesa.codigo, folio, lineas: pedidas };
+  return { ...deLaMesa(mesa), folio, lineas: pedidas };
 }
 
 // Qué decirle a la persona según lo que contestó el servidor
@@ -138,7 +153,11 @@ const QUE_HACER = {
   mesa: "El código de esta mesa ya cambió. Vuelve a escanear el QR o avísale a tu mesero.",
   carta: "Algo de tu pedido cambió en la carta. Recarga la página y revísalo.",
   muchos: "Ya mandaste varios pedidos seguidos. Espera un momento o avísale a tu mesero.",
+  cuenta: "Tu cuenta acaba de cambiar. Revísala y vuelve a intentarlo.",
 };
+
+/** El mensaje para esa falla, o `siNo` si no sabemos qué pasó (casi siempre, el internet). */
+export const mensajeDe = (error, siNo) => QUE_HACER[error.codigo] ?? siNo;
 
 /** → { ok: true, comanda } o { ok: false, mensaje } (nunca lanza un error). */
 export async function mandarPedido(mesa, lineas, folio) {
@@ -150,17 +169,18 @@ export async function mandarPedido(mesa, lineas, folio) {
     const { pedido, hora, total, lineas: anotadas } = await hablar("pedido", envio);
     return { ok: true, comanda: { folio, pedido, estado: "nuevo", hora, total, lineas: anotadas } };
   } catch (error) {
-    return { ok: false, mensaje: QUE_HACER[error.codigo] ?? NO_SE_PUDO };
+    return { ok: false, mensaje: mensajeDe(error, NO_SE_PUDO) };
   }
 }
 
-/** motivo: "mesero" (que venga) o "cuenta". → { ok: true } o { ok: false, mensaje } */
-export async function mandarLlamada(mesa, motivo) {
+/** motivo: "mesero" (que venga) o "cuenta", y en ese caso cómo va a pagar: { como: "efectivo", con: 700 }.
+ *  → { ok: true } o { ok: false, mensaje } */
+export async function mandarLlamada(mesa, motivo, pago) {
   try {
-    await hablar("llamada", { sucursal: mesa.sucursal, mesa: mesa.numero, codigo: mesa.codigo, motivo });
+    await hablar("llamada", { ...deLaMesa(mesa), motivo, ...pago });
     return { ok: true };
   } catch (error) {
-    return { ok: false, mensaje: QUE_HACER[error.codigo] ?? "No pudimos avisarle. Hazle una seña a tu mesero." };
+    return { ok: false, mensaje: mensajeDe(error, "No pudimos avisarle. Hazle una seña a tu mesero.") };
   }
 }
 
@@ -174,7 +194,8 @@ export async function pedirEstados(folios) {
   }
 }
 
-async function hablar(ruta, cuerpo) {
+/** Sin cuerpo pregunta (GET); con cuerpo manda (POST). Lanza un error con su `codigo` si el servidor dijo que no. */
+export async function hablar(ruta, cuerpo) {
   const control = new AbortController();
   const temporizador = setTimeout(() => control.abort(), ESPERA_MAXIMA);
   try {

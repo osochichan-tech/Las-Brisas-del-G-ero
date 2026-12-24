@@ -79,6 +79,7 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── carta.css       Portada de la carta, buscador, filtros y hoja del platillo
 │   ├── renglones.css   Las secciones de la carta: cintas, pinturas, llaves, precios y botón "+"
 │   ├── mesa.css        Pedir desde la mesa: letrero, comanda y sello
+│   ├── cuenta.css      Pagar desde la mesa: la hoja "¿Cómo vas a pagar?"
 │   ├── pedido.css      Barra y ventanas del pedido
 │   ├── dinamica.css    Efectos: entradas, cinta de palabras, WhatsApp flotante
 │   ├── servir.css      "Lo más destacado": el plato llega servido
@@ -99,10 +100,16 @@ Revisado en celular (390 px y 320 px) y en computadora (1440 px):
 │   ├── pinturas.js         La pintura de cada sección y la que le toca a cada platillo
 │   ├── hoja.js             Cerrar una ventana jalándola hacia abajo (celular)
 │   ├── crear.js            Crea un elemento de la página en un renglón
+│   ├── pesos.js            Cómo se escribe una cantidad: 1157 → "$1,157"
+│   ├── ocupar.js           Un botón que está esperando: dice qué pasa y no se toca dos veces
+│   ├── vigia.js            Pregunta al restaurante cada rato, y cada vez menos seguido
 │   ├── pedido.js           Pedido: sumar, guardar, revisar y armar el mensaje
 │   ├── pedido-vista.js     Pedido: botón "+", barra y ventanas
 │   ├── mesa.js             Pedir desde la mesa: leer el QR y hablar con el restaurante
 │   ├── mesa-vista.js       Pedir desde la mesa: letrero, comandas y llamar al mesero
+│   ├── papel.js            Los renglones de una comanda (los usan el pedido y la cuenta)
+│   ├── cuenta.js           Pagar desde la mesa: billetes, CLABE y hablar con el restaurante
+│   ├── cuenta-vista.js     Pagar desde la mesa: los pasos de la hoja
 │   ├── asistente.js        "Pregúntale al Güero": la plática con la IA (vía Floot)
 │   ├── floot-config.js     Dirección de la app de Floot
 │   ├── supabase-config.js  URL y clave PÚBLICA de Supabase
@@ -239,6 +246,23 @@ Teléfono del cliente           App de Floot                Restaurante
 - **¿Cómo va?** Con la ventana abierta, el teléfono pregunta a los 5 segundos,
   luego a los 10, a los 20… y se detiene. Cada pregunta despierta al servidor, y
   eso cuesta.
+
+### Pagar
+
+"La cuenta, por favor" enseña la cuenta de toda la mesa y pregunta cómo van a pagar:
+en efectivo (y con cuánto, para que ya lleven el cambio), con tarjeta en la terminal,
+por transferencia o con tarjeta desde el celular. Solo salen las formas que el
+restaurante tenga listas; si no se puede leer la cuenta, se pide como siempre y el
+mesero va a la mesa.
+
+- **La página nunca pide una tarjeta.** Quien paga desde su celular se va a la página de
+  una empresa de cobros, como en cualquier tienda en línea seria. Ella guarda los
+  números; nosotros ni los vemos. Eso se llama *pasarela de pago*.
+- **El teléfono no decide que ya se pagó.** Lo dice quien recibe el dinero: la persona que
+  cobra o, si fue en línea, la empresa, de servidor a servidor. Si le creyéramos al
+  teléfono, cualquiera podría decir "ya pagué".
+
+El diseño completo está en `docs/superpowers/specs/2026-12-24-cobrar-en-la-mesa-design.md`.
 
 ### Las pantallas del restaurante
 
@@ -498,6 +522,8 @@ Con el servidor local en el puerto **8765** (`python3 -m http.server 8765`):
 | `node pruebas/carta-platillo.js` | La hoja del platillo: verlo, escoger, agregar y cerrarla jalándola |
 | `node pruebas/mesa-logica.mjs` | Las decisiones del modo mesa: leer el QR, folios y errores (sin navegador) |
 | `node pruebas/carta-mesa.js` | Pedir desde la mesa: mandar, seguir el sello, llamar al mesero y pedir la cuenta (con un restaurante de mentira) |
+| `node pruebas/cuenta-logica.mjs` | Las cuentas de la cuenta: billetes que alcanzan, CLABE en grupos y qué sigue (sin navegador) |
+| `node pruebas/carta-cuenta.js` | Pagar desde la mesa: las cuatro formas, cambiar de idea, tarjeta rechazada, sin internet y en cinco tamaños (con un restaurante de mentira) |
 | `node pruebas/dinamica.js` | Efectos del inicio, "+ Agregar" en favoritos y "reducir movimiento" |
 | `node pruebas/asistente.js` | "Pregúntale al Güero": abrir, preguntar, XSS, errores de Floot y teclado (sin gastar créditos: la IA es falsa) |
 | `node pruebas/seo.mjs` | Lo que lee Google: canónica, vista previa al compartir, datos del restaurante y sitemap (sin navegador) |

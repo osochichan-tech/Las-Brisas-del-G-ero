@@ -12,6 +12,7 @@
    ============================================================= */
 
 import { opcionesDe } from "./opciones.js";
+import { pesos } from "./pesos.js";
 
 const CLAVE_ALMACEN = "brisas-pedido";
 const VERSION = 1;
@@ -203,8 +204,6 @@ export function revisarEnvio(pedido) {
 /* ---------- El mensaje ----------
    Arriba lo de la cocina, abajo lo del repartidor: así el dueño
    puede reenviarlo completo. Los *asteriscos* son negritas en WhatsApp. */
-
-const pesos = (n) => `$${n}`;
 
 /** Deja solo los números de un texto: "$1,000 pesos" → "1000". */
 export const soloDigitos = (texto) => String(texto ?? "").replace(/\D/g, "");

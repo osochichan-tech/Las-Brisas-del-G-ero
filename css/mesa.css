@@ -364,7 +364,8 @@
   color: var(--color-tinta-suave);
 }
 
-.comanda--listo .comanda__sello {
+.comanda--listo .comanda__sello,
+.comanda--pagada .comanda__sello {
   border-color: var(--color-azul-cinta);
   background: var(--color-azul-cinta);
   color: #FFFFFF;

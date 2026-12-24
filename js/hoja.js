@@ -61,3 +61,19 @@ export function jalarParaCerrar(dialogo) {
 
 // Cada pixel de más cuenta menos: 25 px de dedo mueven 7; 100 px mueven 15
 const comoLiga = (y) => -1.5 * Math.sqrt(-y);
+
+
+/** Cambia lo que hay adentro sin que la hoja brinque: su orilla de arriba se desliza de donde
+ *  estaba a donde queda. Se mueve con transform, así el navegador no reacomoda nada en cada cuadro. */
+export function cambiarSinBrincar(dialogo, cambiar) {
+  const antes = dialogo.offsetHeight;
+  cambiar();
+  const crecio = dialogo.offsetHeight - antes;        // negativo si se encogió
+  if (!crecio || !dialogo.open || !esCelular.matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Al encogerse empieza más arriba y abajo quedaría un hueco: lo tapa una sombra del mismo color
+  const boxShadow = `0 ${Math.abs(crecio)}px 0 var(--color-oceano)`;
+  dialogo.animate(
+    [{ transform: `translateY(${crecio}px)`, boxShadow }, { transform: "none", boxShadow }],
+    { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },   // --ease-out
+  );
+}
