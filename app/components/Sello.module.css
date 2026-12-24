@@ -1,0 +1,12 @@
+.sello {
+  margin: 0.2em 0.2em 0.2em auto; /* auto: se va a la orilla derecha */
+  padding: 0.15em 0.6em;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  font: 700 1.0625em/1.2 var(--fuente-titulos);
+  transform: rotate(-4deg);
+}
+.pendiente { border-style: dashed; color: var(--color-tinta-suave); }
+.azul { color: var(--color-azul-cinta); }
+.lleno { border-color: var(--color-azul-cinta); background: var(--color-azul-cinta); color: #ffffff; }
+.gastado { color: var(--color-tinta-suave); }

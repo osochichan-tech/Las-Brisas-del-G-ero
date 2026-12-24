@@ -1,0 +1,15 @@
+.campo { display: grid; gap: 0.5rem; }
+.campo label { font-weight: 700; }
+.campo input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 0.875rem;
+  border: 1.5px solid var(--color-tinta-suave);
+  border-radius: 6px;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.campo input[aria-invalid="true"] { border-color: var(--color-coral); }
+.campo p { color: var(--color-coral-hover); font-weight: 500; }

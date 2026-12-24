@@ -1,0 +1,20 @@
+.pagina { max-width: 80rem; margin-inline: auto; padding: 1.5rem 1rem 6rem; }
+
+.controles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 2rem; }
+.controles label { font: 700 1.25rem/1.2 var(--fuente-titulos); }
+.controles input { width: 5.5rem; min-height: 3rem; padding: 0 0.75rem; border: 1.5px solid var(--color-orilla); border-radius: 6px; background: var(--color-papel); color: var(--color-tinta); font-weight: 700; }
+.controles p { flex-basis: 100%; color: var(--color-arena); }
+
+.hojas { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.75rem 1.25rem; }
+.cambiar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.5rem; padding-top: 0.5rem; text-align: center; }
+.cambiar p { flex-basis: 100%; }
+
+/* En papel solo quedan las tarjetas: cuatro por hoja, con la raya por donde se cortan.
+   La insignia de Floot también se imprime: con ella puesta son un poco más bajas, para que salga en la orilla. */
+@media print {
+  @page { size: letter portrait; margin: 8mm; }
+  .pagina { max-width: none; padding: 0; }
+  .controles, .cambiar { display: none; }
+  .hojas { display: block; font-size: 0; } /* sin espacio entre una tarjeta y otra */
+  .hojas > li { display: inline-block; width: 50%; height: calc(131mm - var(--hueco-insignia) / 2); break-inside: avoid; border: 0.3mm dashed #999999; font-size: 1rem; }
+}

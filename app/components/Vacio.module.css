@@ -1,0 +1,12 @@
+/* Espera a que termine de irse lo último que había, para no encimarse con ello */
+.vacio { max-width: 34ch; font-size: 1.125rem; text-wrap: pretty; animation: aparecer 200ms var(--ease-out) 150ms backwards; }
+.vacio::before {
+  content: "";
+  display: block;
+  width: 9.5rem;
+  margin-bottom: 0.75rem;
+  aspect-ratio: 3 / 2;
+  background: url("/_cdn/static/jaiba.webp") 0 0 / 100% 100%;
+  filter: drop-shadow(0 5px 3px rgb(0 0 0 / 0.5));
+}
+@keyframes aparecer { from { opacity: 0; } }

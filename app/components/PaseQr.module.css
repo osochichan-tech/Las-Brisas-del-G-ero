@@ -1,0 +1,16 @@
+.pase { justify-items: center; text-align: center; animation: salir 240ms var(--ease-out); }
+/* Sale de arriba, como boleto de la caja */
+@keyframes salir { from { opacity: 0; transform: translateY(-1rem); } }
+
+.titulo { font-size: 1.75rem; overflow-wrap: anywhere; }
+.titulo:focus { outline: none; } /* el foco llega solo, no es algo que se toque */
+.qr { width: min(15rem, 70vw); height: auto; }
+.letras { font: 800 2.25rem/1 var(--fuente-titulos); letter-spacing: 0.08em; }
+.pasos { max-width: 24rem; padding-left: 1.5rem; list-style: decimal; text-align: left; }
+.pasos li::marker { font-weight: 700; color: var(--color-coral-hover); }
+.pase strong { overflow-wrap: anywhere; }
+.suave { color: var(--color-tinta-suave); }
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes salir { from { opacity: 0; } }
+}

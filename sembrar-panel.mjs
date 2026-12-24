@@ -1,0 +1,17 @@
+// Lo que ve el dueño: pedidos para llevar, reservaciones, reseñas y la copia de la carta (todo inventado)
+import postgres from "postgres"; import { readFileSync } from "node:fs";
+const sql = postgres("postgres://postgres@127.0.0.1:5544/floot");
+const carta = Object.entries(JSON.parse(readFileSync("carta-supabase.json", "utf8"))); const de = (t) => JSON.parse(carta.find(([k]) => k.includes(`/${t}?`))[1]);
+await sql`truncate menu_items, menu_categories, reservations, reviews restart identity cascade`; await sql`delete from orders where mesa_id is null`;
+const cats = de("categorias"); const ids = {};
+for (const [i, c] of cats.entries()) [{ id: ids[c.id] }] = await sql`insert into menu_categories (name, grp, size_labels, sort_order) values (${c.nombre}, ${c.grupo_id}, ${sql.json(c.tamanos ?? [])}, ${i}) returning id`;
+for (const [i, p] of de("platillos").entries()) await sql`insert into menu_items (category_id, name, detail, prices, sort_order, is_available) values (${ids[p.categoria_id]}, ${p.nombre}, ${p.detalle ?? ""}, ${sql.json(p.precios)}, ${i}, ${i % 40 !== 3})`;
+const p = (nombre, minutos, estado, items, notas = "", modo = "recoger", suc = "cubitos") => sql`insert into orders (branch, mode, customer_name, phone, items, total, notes, status, created_at) values (${suc}, ${modo}, ${nombre}, '7710000000', ${sql.json(items)}, ${items.reduce((s, i) => s + i.price * i.qty, 0)}, ${notas}, ${estado}, now() - ${minutos + " minutes"}::interval)`;
+await p("Mariana Torres", 3, "nuevo", [{ itemId: 1, name: "Empanada de camarón", size: null, price: 48, qty: 4 }, { itemId: 32, name: "A las brisas", size: "Grande", price: 185, qty: 1 }], "Paso a las 4 y media. ¿Tienen cambio de 500?");
+await p("Don Chuy", 26, "preparando", [{ itemId: 40, name: "Mixto de camarón", size: null, price: 235, qty: 2 }]);
+await p("Familia Hernández Villaseñor de Pachuca", 95, "entregado", [{ itemId: 13, name: "Torre de mariscos", size: null, price: 260, qty: 1 }], "", "comer", "plutarco");
+await p("Prueba", 180, "cancelado", [{ itemId: 2, name: "Agua de horchata", size: "Jarra", price: 95, qty: 1 }]);
+for (let d = 1; d < 14; d++) for (let k = 0; k < [3, 2, 0, 5, 9, 12, 4][d % 7]; k++) await sql`insert into orders (branch, mode, customer_name, phone, items, total, status, created_at) values ('cubitos', 'recoger', 'Historia', '0', ${sql.json([{ itemId: 13, name: ["Entradas · Empanada de camarón", "Camarones · Empanizado", "Cócteles · A las brisas", "Mojarras · Frita", "Entradas · Torre de mariscos", "Menú infantil · Pescaditos fritos"][k % 6], size: null, price: 200, qty: 1 + (k % 3) }])}, ${200 * (1 + (k % 3))}, 'entregado', now() - ${d + " days"}::interval)`;
+await sql`insert into reservations (name, phone, branch, reserved_for, people, notes, status) values ('Lupita Ramírez', '7710000000', 'plutarco', now() + interval '1 day', 8, 'Es cumpleaños, llevamos pastel', 'pendiente'), ('Óscar', '7710000000', 'cubitos', now() + interval '2 days', 1, '', 'confirmada'), ('Ximena', '7710000000', 'cubitos', now() + interval '4 days', 4, '', 'cancelada')`;
+await sql`insert into reviews (name, rating, text, favorite_dish, status, ai_note) values ('Andrea', 5, 'Todo riquísimo y muy buena atención. Volveremos.', 'Torre de mariscos', 'pendiente', 'Se ve real y no trae groserías.'), ('Beto', 4, 'Muy sabroso, aunque tardaron un poco en traer la cuenta.', '', 'publicada', 'Opinión normal.'), ('xxx', 1, 'Compra seguidores aquí', '', 'rechazada', 'Parece publicidad.')`;
+await sql.end(); console.log("panel sembrado");

@@ -1,0 +1,7 @@
+// Las tres pantallas de hoy donde entraría el cobro, para dibujar encima
+import { aparato, chromium, conectarTelefono, qr, sql } from "./aparatos.mjs"; const b = await chromium.launch();
+const cliente = async () => { const c = await b.newContext({ viewport: { width: 393, height: 760 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }); await conectarTelefono(c); const p = await c.newPage(); await p.goto(await qr(4)); await p.waitForTimeout(1500); await p.getByRole("button", { name: /Llamar/ }).tap(); await p.waitForTimeout(700); await p.screenshot({ path: "../vistas/hoy-cliente.png" }); await c.close(); };
+const mesero = async () => { const p = await aparato(b, 393, 760, "/mesas"); await p.waitForTimeout(900); console.log("botones:", (await p.locator("button").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim()).join(" | ").slice(0, 900)); await p.screenshot({ path: "../vistas/hoy-mesero-0.png" }); };
+const dueno = async () => { const p = await aparato(b, 393, 760, "/admin"); await p.waitForTimeout(1200); console.log("panel:", (await p.locator("button, [role=tab]").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim()).join(" | ").slice(0, 500)); await p.screenshot({ path: "../vistas/hoy-dueno.png" }); };
+console.log(await sql`select m.numero, count(*)::int n, sum(o.total)::int total from orders o join mesas m on m.id=o.mesa_id where o.paid_at is null and o.status<>'cancelado' and m.sucursal='cubitos' group by 1 order by 1`);
+await Promise.all([cliente(), mesero(), dueno()]); await b.close(); await sql.end();

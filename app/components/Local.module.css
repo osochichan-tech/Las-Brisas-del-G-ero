@@ -1,0 +1,33 @@
+.local {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--color-pared);
+}
+.contenido { display: grid; align-content: center; padding: 8rem 1.5rem 11rem; } /* arriba los focos, abajo lo que hay en la barra */
+
+.local::before, .local::after { content: ""; position: absolute; z-index: -1; }
+/* La guirnalda va en ::after para quedar por delante de la cuerda de la lámpara */
+.local::after { inset: 0 0 auto; height: 8rem; background: url("/_cdn/static/guirnalda.webp") 50% 0 / 33rem auto repeat-x; }
+.local::before {
+  top: -4rem;
+  left: max(3vw, 50% - 38rem);
+  width: 12rem;
+  aspect-ratio: 360 / 776;
+  background: url("/_cdn/static/lampara.webp") 0 0 / 100% 100%;
+}
+@media (max-width: 60rem) { .local::before { display: none; } } /* en el teléfono no cabe */
+
+.barra { position: relative; height: clamp(5rem, 15vh, 9rem); background: url("/_cdn/static/barra.webp") 0 0 / 23.75rem auto repeat-x; }
+.barra::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 1.875rem); /* apoyado en la cubierta, no en la orilla */
+  left: 50%;
+  width: min(27rem, 92vw);
+  aspect-ratio: 875 / 292;
+  background: url("/_cdn/static/bodegon.webp") 0 0 / 100% 100%;
+  transform: translateX(-50%);
+}

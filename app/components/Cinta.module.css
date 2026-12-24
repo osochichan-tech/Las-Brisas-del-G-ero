@@ -1,0 +1,12 @@
+/* clip-path corta la punta en diagonal, justo donde nace la cola */
+.cinta { display: flex; font-size: 1.125rem; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.4)); }
+.cinta span {
+  padding: 0.4em 2em 0.4em 0.8em;
+  background: var(--color-azul-cinta);
+  color: #ffffff;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 100% 38%, calc(100% - 1.15em) 100%, 0 100%);
+}
+.cinta::after { content: ""; flex: 1; margin-left: -1px; background: var(--color-azul-cinta); clip-path: inset(0 0 62% 0); }

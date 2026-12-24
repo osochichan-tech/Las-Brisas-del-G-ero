@@ -1,0 +1,66 @@
+.pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 1.25rem 1rem 6rem;
+}
+.pagina > section { display: grid; gap: 1.25rem; }
+
+/* ---------- Vincular otro ---------- */
+.nuevo { display: grid; gap: 1.25rem; justify-items: start; }
+.nuevo p { text-wrap: pretty; }
+.suave { margin-top: -0.75rem; color: var(--color-arena); }
+
+.puestos { display: grid; gap: 0.5rem; width: 100%; margin: 0; padding: 0; border: 0; }
+.puestos legend, .nombre { font: 700 1.25rem/1.2 var(--fuente-titulos); }
+.puestos legend { margin-bottom: 0.75rem; padding: 0; }
+.puesto {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.875rem;
+  align-items: center;
+  min-height: 4.5rem;
+  padding: 0.625rem 1rem;
+  border: 1.5px solid var(--color-orilla);
+  border-radius: 8px;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.puesto strong { display: block; font: 700 1.1875rem/1.3 var(--fuente-titulos); }
+.puesto input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--color-coral); }
+/* El escogido se vuelve papel, como las comandas */
+.puesto:has(:checked) { border-color: transparent; background: var(--color-papel); color: var(--color-tinta); }
+.puesto:has(:focus-visible) { outline: 3px solid var(--color-dorado); outline-offset: 3px; }
+.puesto input:focus-visible { outline: none; }
+
+.nombre { display: grid; gap: 0.5rem; width: 100%; }
+.nombre input {
+  min-height: 3rem;
+  padding: 0 0.875rem;
+  border: 1.5px solid var(--color-orilla);
+  border-radius: 6px;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font: 600 1.125rem var(--fuente-texto);
+}
+
+/* ---------- Ya vinculados ---------- */
+.lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; padding-block: 0.75rem; }
+.lista li + li { border-top: 1px solid var(--color-linea-clara); }
+.lista h3 { grid-column: 1; font-size: 1.25rem; overflow-wrap: anywhere; }
+.lista li > p { grid-column: 1; color: var(--color-tinta-suave); }
+.quitar { grid-area: 1 / 2 / span 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 0.5rem; }
+/* Al preguntar, el renglón se abre: el aviso y los dos botones no caben a un lado */
+.quitar:has(p) { grid-area: 3 / 1 / auto / -1; justify-content: start; padding-top: 0.5rem; }
+.quitar p { flex-basis: 100%; }
+
+@media (hover: hover) and (pointer: fine) {
+  .puesto:not(:has(:checked)):hover { background: rgb(255 251 245 / 0.08); }
+}
+@media (max-width: 52rem) {
+  .pagina { grid-template-columns: minmax(0, 1fr); }
+}

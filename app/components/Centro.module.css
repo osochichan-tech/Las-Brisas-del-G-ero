@@ -1,0 +1,5 @@
+.pantalla { min-height: 100dvh; }
+.centro { display: grid; justify-items: center; gap: 0.75rem; text-align: center; }
+.logo { width: min(19rem, 72vw); height: auto; filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.35)); } /* el letrero, un poco despegado de la pared */
+.titulo { margin-top: 0.75rem; font-size: 1.75rem; text-wrap: balance; }
+.centro p { max-width: 44ch; text-wrap: pretty; }
