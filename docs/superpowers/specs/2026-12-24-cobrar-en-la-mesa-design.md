@@ -1,7 +1,9 @@
 # Cobrar en la mesa: diseño
 
-El dibujo ya está aprobado, y se pidió verlo funcionando en la muestra **antes** de tocar el sistema real.
-Aquí queda qué se construye y por qué. La muestra usa la misma lógica que usaría el sistema.
+Qué se construye y por qué.
+
+**Cómo va:** la muestra ya funciona, y la parte que guarda los pagos está hecha y probada con una base de datos
+de prueba. El sistema real sigue como estaba: falta el visto bueno para pasarlo.
 
 ## Qué problema resuelve
 
@@ -17,6 +19,9 @@ Al cerrar, el dueño no sabe cuánto debe haber en la caja, cuánto en la termin
 | Transferencia | Ve la CLABE y el monto exacto en su teléfono | Quien ve el depósito en la app del banco |
 | Tarjeta desde su celular | Se va a la página de una empresa de cobros y ahí escribe su tarjeta | La empresa, de servidor a servidor |
 
+La última no se ofrece todavía: necesita una cuenta de los dueños con esa empresa. La transferencia sale hasta que el
+dueño escribe su cuenta de banco, y solo la ve una mesa que debe algo, porque ahí va el nombre de una persona.
+
 Reglas que no se rompen:
 
 - **Nuestra página nunca pide ni guarda números de tarjeta.** Eso lo hace la empresa de cobros en su propia página.
@@ -26,21 +31,42 @@ Reglas que no se rompen:
 
 ## Cómo se guarda
 
-Una cuenta es todo lo que la mesa ha pedido y no ha pagado. Cada pago es un renglón aparte: forma, monto y quién lo recibió.
+Una cuenta es todo lo que la mesa ha pedido y no ha pagado. Cada pago es un renglón aparte de la tabla `pagos`: forma,
+monto, a qué hora y quién lo recibió (el nombre del aparato: "Teléfono de Juan").
 
 - Cuando los pagos completan el total, la cuenta se cierra y la mesa queda libre. Por eso "pagan entre varios" no necesita nada especial: son varios pagos.
 - Nadie puede pagar más de lo que falta. Si el mesero y la barra cobran la misma mesa a la vez, el segundo ya no se anota.
 - Cada pago trae su propio número inventado al momento de cobrar (como el folio de los pedidos). Si el internet falla y se manda dos veces, se guarda una.
 - "Deshacer" quita el pago y la cuenta vuelve a abrirse como estaba. La barra puede hacerlo durante 15 minutos; después, solo el dueño.
 - **Una cuenta cobrada no se vuelve a abrir si en esa mesa ya hay otra abierta**: a los que se sentaron después se les juntaría lo de los anteriores.
-- Un pago quitado no se borra: queda marcado y el dueño lo ve tachado en su caja. Si se borrara, alguien podría cobrar, quitarlo y quedarse con el dinero sin que se note.
+- Un pago quitado no se borra: queda marcado con quién lo quitó, y el dueño lo ve tachado en su caja. Si se borrara, alguien podría cobrar, quitarlo y quedarse con el dinero sin que se note.
+- Si a una cuenta que va a medias le quitan un platillo, puede que ya alcance con lo que habían dado (y entonces se cierra sola) o que hayan dado de más. En ese caso no se cierra: dice cuánto hay que regresar.
+
+### Para que el dinero siempre cuadre
+
+- **Todo o nada.** Cobrar toca varias cosas: el pago, las comandas y la llamada de la mesa. Van en una *transacción*: si algo falla a la mitad, la base queda como estaba, no a medias.
+- **Uno a la vez en cada mesa.** Antes de leer la cuenta, el servidor aparta esa mesa en la base (`SELECT … FOR UPDATE`). Si dos personas tocan "Ya pagó" en el mismo instante, la segunda espera su turno, vuelve a leer y ya no encuentra nada que cobrar.
+- **Todos apartan en el mismo orden: primero la mesa.** En las pruebas salió que, si el mesero mandaba la cuenta a la barra justo cuando el cliente la pedía desde su teléfono, cada uno apartaba una cosa y esperaba la del otro. La base lo descubre y cancela a uno, y al cliente le salía un error. Se llama *deadlock*, y se quita pidiendo las cosas en el mismo orden.
+- **Una sola hora.** El pago, las comandas y la llamada que se cierran juntas llevan exactamente la misma hora. Así, para deshacer, se sabe qué regresar.
+- **Sin internet no se da nada por cobrado.** El toque se ve de inmediato, pero cuenta hasta que el servidor lo guarda. Si el aparato se quedó sin red, el cobro espera y se manda solo al volver. Si hay wifi pero nadie contesta, lo intenta tres veces y avisa «No se guardó», con un botón para reintentar, y la mesa vuelve a deber.
+- **Ninguna petición espera para siempre.** Con mala señal se puede quedar colgada: ni llega ni falla. En las pruebas la pantalla decía «Libre» y el pago no llegaba nunca. Ahora se corta a los 8 segundos y se manda otra vez. Puede llegar dos veces, y no pasa nada: el servidor no repite lo que ya está hecho.
+- **La base también dice que no.** Un monto en cero, una forma de pago que no existe o un pago cerrado y quitado a la vez no se pueden guardar, aunque un día el código se equivoque.
+
+### Cómo se probó
+
+- Las reglas (cuánto falta, el cambio, partes iguales, la CLABE) tienen pruebas chicas que corren en segundos.
+- El servidor se probó por su API con todo lo que puede salir mal: dos cobros a la vez, el internet que se va, un pedido que llega justo al cobrar, un aparato que pide lo que no le toca.
+- De punta a punta, con navegadores: un teléfono, el mesero, la barra y el dueño, cada uno con su aparato vinculado.
+- Miles de acciones al azar: después de cada una tienen que coincidir lo que enseñó la pantalla y lo que guardó el servidor, y cada cuenta cerrada tiene que cuadrar. Algunas llegan dos veces, y la segunda no debe mover nada.
+- Y las pruebas también se probaron: se rompe una regla a propósito y alguna tiene que fallar. Una prueba que nunca falla no cuida nada.
+- El cambio a la base se corrió sobre una copia con la forma de la real y datos adentro: no movió nada de lo que ya había, y la app publicada hoy siguió funcionando con él.
 
 ## Qué ve cada quien
 
 - **Cliente:** "La cuenta, por favor" abre su cuenta y pregunta cómo va a pagar. Solo salen las formas que estén disponibles.
 - **Mesero:** el aviso ya dice qué llevar ("Paga con $700, son $95 de cambio", "Paga con tarjeta: hace falta la terminal"). Al cobrar escoge la forma y ve el cambio.
 - **Barra:** las cuentas pedidas llegan solas a su pantalla, sin papel, y desde ahí se pueden cobrar. También ve las últimas cobradas, por si hay que regresar una.
-- **Dueño:** en "Caja" ve lo que entró hoy por forma de pago y por sucursal, y escribe sus datos para transferencias.
+- **Dueño:** en "Caja" ve lo que entró hoy por forma de pago y por sucursal, quién cobró y quién quitó cada pago, y escribe sus datos para transferencias. Nadie más puede ver la caja ni cambiar esos datos: con otro aparato, alguien podría poner su propia cuenta.
 - **Cocina:** igual que antes. No cobra.
 
 ## Falta confirmar con los dueños
@@ -49,7 +75,7 @@ Una cuenta es todo lo que la mesa ha pedido y no ha pagado. Cada pago es un reng
 - Si la barra cobra, solo el mesero, o los dos. Aquí pueden los dos.
 - Si las dos sucursales reciben las transferencias en la misma cuenta de banco. Aquí es una sola.
 
-## Cuando se conecte de verdad
+## Cuando se conecte la tarjeta desde el celular
 
 - **El monto lo confirma el servidor.** El teléfono manda la cantidad que la persona vio; si la cuenta cambió mientras tanto, contesta que no (409 `cuenta`) y se la vuelve a enseñar. Nadie paga una cantidad que no vio.
 - **El aviso de la empresa puede tardar unos segundos.** Al regresar de su página, la carta debe decir "Estamos confirmando tu pago" y no ofrecer pagar otra vez.

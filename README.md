@@ -261,8 +261,13 @@ mesero va a la mesa.
 - **El teléfono no decide que ya se pagó.** Lo dice quien recibe el dinero: la persona que
   cobra o, si fue en línea, la empresa, de servidor a servidor. Si le creyéramos al
   teléfono, cualquiera podría decir "ya pagué".
+- **Cada pago es un renglón que nunca se borra**, con quién lo recibió. Si se quita, queda
+  tachado con quién lo quitó: el dinero no desaparece sin que se note.
+- **Todo o nada, y uno a la vez.** Si el mesero y la barra cobran la misma mesa en el mismo
+  instante, la base de datos atiende a uno y luego al otro, que ya ve la cuenta pagada. Y si el
+  internet falla y el cobro se manda dos veces, se guarda una: cada pago trae su propio número.
 
-El diseño completo está en `docs/superpowers/specs/2026-12-24-cobrar-en-la-mesa-design.md`.
+El diseño completo, con cómo se guarda y cómo se probó, está en `docs/superpowers/specs/2026-12-24-cobrar-en-la-mesa-design.md`.
 
 ### Las pantallas del restaurante
 
@@ -272,10 +277,10 @@ Viven en Floot, no en este repositorio:
 |---|---|---|
 | `/mesas` | Mesero | Suena cuando llega un pedido o una llamada. Confirma, corrige, entrega y cobra |
 | `/cocina` | Cocina | Las comandas confirmadas, la más vieja primero, con los minutos que llevan |
-| `/barra` | Barra | Lo mismo, con lo que se prepara ahí: los cócteles, la Torre de mariscos y las bebidas |
+| `/barra` | Barra | Lo mismo, con lo que se prepara ahí: los cócteles, la Torre de mariscos y las bebidas. Al lado, las cuentas que ya pidieron, para cobrarlas |
 | `/mesas/qr` | Dueños | La hoja para imprimir el código de cada mesa, cuatro por hoja |
 | `/aparatos` | Dueños | Vincular las tabletas y teléfonos de cada quien, y quitarlos |
-| `/admin` | Dueños | Pedidos, reservaciones, reseñas y ventas de los últimos 14 días |
+| `/admin` | Dueños | Pedidos, reservaciones, reseñas, ventas de los últimos 14 días y la caja: lo que entró hoy por cada forma de pago |
 
 **Una comanda, dos lugares.** Si una mesa pide un cóctel y unos camarones, al
 confirmar la comanda se parte sola: la barra ve el cóctel, la cocina los camarones
