@@ -3,8 +3,7 @@
 Qué se construye y por qué.
 
 **Cómo va:** en uso desde el 24 de diciembre de 2026, en la página y en el sistema del restaurante. Falta la primera
-cuenta cobrada con los aparatos de cada quien, que el dueño escriba su CLABE para ofrecer la transferencia y resolver
-las dudas de "Falta confirmar con los dueños".
+cuenta cobrada con los aparatos de cada quien y que el dueño escriba su CLABE para ofrecer la transferencia.
 
 ## Qué problema resuelve
 
@@ -67,15 +66,19 @@ monto, a qué hora y quién lo recibió (el nombre del aparato: "Teléfono de Ju
 
 - **Cliente:** "La cuenta, por favor" abre su cuenta y pregunta cómo va a pagar. Solo salen las formas que estén disponibles.
 - **Mesero:** el aviso ya dice qué llevar ("Paga con $700, son $95 de cambio", "Paga con tarjeta: hace falta la terminal"). Al cobrar escoge la forma y ve el cambio.
-- **Barra:** las cuentas pedidas llegan solas a su pantalla, sin papel, y desde ahí se pueden cobrar. También ve las últimas cobradas, por si hay que regresar una.
+- **Barra:** las cuentas pedidas llegan solas a su pantalla, sin papel, y desde ahí se pueden cobrar. También ve las últimas cobradas, por si hay que regresar una. Como la misma persona atiende las mesas, ahí le sale además todo lo del mesero (ver `2026-12-24-una-persona-mesas-y-barra-design.md`).
 - **Dueño:** en "Caja" ve lo que entró hoy por forma de pago y por sucursal, quién cobró y quién quitó cada pago, y escribe sus datos para transferencias. Nadie más puede ver la caja ni cambiar esos datos: con otro aparato, alguien podría poner su propia cuenta.
 - **Cocina:** igual que antes. No cobra.
 
-## Falta confirmar con los dueños
+## Lo que contestaron los dueños
 
-- **"Las facturas en la barra"** se entendió como la cuenta de cada mesa. Si querían la factura con RFC, o las de sus proveedores, es otra cosa y se diseña aparte.
-- Si la barra cobra, solo el mesero, o los dos. Aquí pueden los dos.
-- Si las dos sucursales reciben las transferencias en la misma cuenta de banco. Aquí es una sola.
+- **"Las facturas en la barra" son la cuenta de cada mesa.** Hoy la escriben en hojas de papel que ya vienen numeradas en rojo.
+- **Cobra quien atiende.** La barra y las mesas las lleva la misma persona, así que puede cobrar desde las dos pantallas.
+- **Las dos sucursales usan la misma cuenta de banco.** Así estaba hecho: es una sola.
+
+Queda una duda: el número rojo de sus hojas. La cuenta en pantalla **no sustituye** esas hojas mientras su contador no lo
+diga, y el "N.º 0133" de nuestras comandas no es ese número: solo distingue un pedido de otro. Antes de juntar las dos
+cosas hay que ver una hoja en blanco.
 
 ## Cuando se conecte la tarjeta desde el celular
 
@@ -86,5 +89,5 @@ monto, a qué hora y quién lo recibió (el nombre del aparato: "Teléfono de Ju
 
 ## Queda para después
 
-Propina anotada aparte, dividir por platillo, factura con RFC, y la conexión de verdad con la empresa de cobros
+Propina anotada aparte, dividir por platillo, factura electrónica para quien la pida, y la conexión de verdad con la empresa de cobros
 (necesita una cuenta a nombre de los dueños). En la muestra ese paso es una simulación que lo dice en pantalla.

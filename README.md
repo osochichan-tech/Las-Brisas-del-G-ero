@@ -39,7 +39,7 @@ Proyecto de portafolio hecho con HTML, CSS y JavaScript, sin frameworks.
 
 | Cocina | Barra |
 |---|---|
-| ![Comandas colgadas de un riel de acero, con los minutos que lleva cada una y la pintura de cada platillo](docs/capturas/restaurante-cocina.webp) | ![La misma idea sobre una barra de madera, solo con cócteles, bebidas y la Torre de mariscos](docs/capturas/restaurante-barra.webp) |
+| ![Comandas colgadas de un riel de acero, con los minutos que lleva cada una y la pintura de cada platillo](docs/capturas/restaurante-cocina.webp) | ![Los cócteles, las bebidas y la Torre de mariscos por preparar sobre una barra de madera y, al lado, lo que piden las mesas: una llamada y una cuenta por cobrar](docs/capturas/restaurante-barra.webp) |
 
 ## Accesibilidad
 
@@ -227,9 +227,9 @@ dirección ni abre WhatsApp: el pedido le llega al mesero.
 
 ```
 Teléfono del cliente           App de Floot                Restaurante
-  js/mesa.js  ──pedido──▶  /_api/mesa/pedido   ──▶  Mesas: el mesero confirma
-              ──llamada─▶  /_api/mesa/llamada  ──▶  Mesas: "Mesa 4 te llama"
-              ◀─estado───  /_api/mesa/estado   ◀──  Cocina y Barra: "Ya está"
+  js/mesa.js  ──pedido──▶  /_api/mesa/pedido   ──▶  Mesas y Barra: se confirma
+              ──llamada─▶  /_api/mesa/llamada  ──▶  Mesas y Barra: "Mesa 4 te llama"
+              ◀─estado───  /_api/mesa/estado   ◀──  "Ya está" y "Ya la entregué"
 ```
 
 - **El código es distinto en cada mesa.** Sin él, cualquiera podría escribir
@@ -275,18 +275,28 @@ Viven en Floot, no en este repositorio:
 
 | Pantalla | Quién la usa | Para qué |
 |---|---|---|
-| `/mesas` | Mesero | Suena cuando llega un pedido o una llamada. Confirma, corrige, entrega y cobra |
+| `/mesas` | Quien atiende, en la mano | Suena cuando llega un pedido o una llamada. Confirma, corrige, entrega y cobra |
 | `/cocina` | Cocina | Las comandas confirmadas, la más vieja primero, con los minutos que llevan |
-| `/barra` | Barra | Lo mismo, con lo que se prepara ahí: los cócteles, la Torre de mariscos y las bebidas. Al lado, las cuentas que ya pidieron, para cobrarlas |
+| `/barra` | Quien atiende, desde la barra | En grande, lo que se prepara ahí: los cócteles, la Torre de mariscos y las bebidas. Al lado, lo mismo que en Mesas: quien llama, lo que hay que confirmar o recoger y las cuentas |
 | `/mesas/qr` | Dueños | La hoja para imprimir el código de cada mesa, cuatro por hoja |
 | `/aparatos` | Dueños | Vincular las tabletas y teléfonos de cada quien, y quitarlos |
 | `/admin` | Dueños | Pedidos, reservaciones, reseñas, ventas de los últimos 14 días y la caja: lo que entró hoy por cada forma de pago |
 
 **Una comanda, dos lugares.** Si una mesa pide un cóctel y unos camarones, al
 confirmar la comanda se parte sola: la barra ve el cóctel, la cocina los camarones
-y las dos partes llevan el mismo folio. Cada una avanza por su cuenta y al mesero
-le avisa por separado, con el lugar donde la recoge. Al cliente se le dice algo
-más simple: su pedido va tan avanzado como la parte más atrasada.
+y las dos partes llevan el mismo folio. Cada una avanza por su cuenta: la cocina
+avisa cuando lo suyo ya está, y lo de la barra lo entrega quien lo preparó. Al
+cliente se le dice algo más simple: su pedido va tan avanzado como la parte más
+atrasada.
+
+**Una persona, dos pantallas.** La primera versión suponía un mesero y alguien más
+en la barra: cada pantalla sonaba solo por lo suyo. Al preguntar, resultó que es la
+misma persona. Con la pantalla de la barra enfrente, no se enteraba de que una mesa
+la llamaba. Ahora Mesas y Barra enseñan la misma lista, "Por atender", y suenan por
+lo mismo; solo cambia lo que va al lado: el plano de las mesas o lo que hay que
+preparar. La lección no es de código: antes de programar cómo trabaja alguien, hay
+que preguntarle. El diseño está en
+`docs/superpowers/specs/2026-12-24-una-persona-mesas-y-barra-design.md`.
 
 **Cuánto lleva, no cuánto falta.** Cada comanda dice los minutos que lleva
 esperando y la más vieja va primero, pero la pantalla no la pone roja ni dice "va
@@ -297,9 +307,9 @@ qué hora quedó: con unas semanas de datos reales se podría calcular un tiempo
 **Cada aparato, su puesto.** La tableta de la cocina no usa la cuenta del dueño: se
 vincula como WhatsApp Web. El dueño saca en `/aparatos` un código que sirve una
 sola vez y vence en 10 minutos; la tableta lo escanea y a cambio recibe una llave,
-que guarda en una cookie. Con ella ve nada más su pantalla y su sucursal: la cocina
-no cobra ni ve las ventas. Si un teléfono se pierde, el dueño lo quita y se sale en
-ese momento. Dos cosas que hay que entender:
+que guarda en una cookie. Con ella ve nada más las pantallas de su puesto, en su
+sucursal: la cocina no cobra ni ve las ventas. Si un teléfono se pierde, el dueño lo
+quita y se sale en ese momento. Dos cosas que hay que entender:
 
 - **Esconder un botón no es seguridad.** Cualquiera puede mandarle una petición al
   servidor sin usar la pantalla. Por eso las reglas de quién puede qué están en un
