@@ -2,7 +2,8 @@
 
 Qué cambia y por qué.
 
-**Cómo va:** construido y probado en el laboratorio y en la muestra. Falta publicarlo en el sistema del restaurante.
+**Cómo va:** publicado en el sistema del restaurante el 25 de diciembre de 2026. Falta probarlo en sus tabletas, con un
+pedido de verdad.
 
 ## Qué problema resuelve
 
