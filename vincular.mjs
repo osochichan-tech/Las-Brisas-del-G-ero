@@ -38,12 +38,12 @@ await otro.context().setOffline(true); await otro.getByRole("button", { name: "V
 console.log("4. El teléfono de un mesero, tecleado en mayúsculas");
 const paraJuan = await sacar("Mesero", "Teléfono de Juan"); await otro.goto(`${LAB}/vincular`); await otro.getByLabel("Escribe el código").fill(paraJuan.toUpperCase().replace(" ", "-")); await otro.getByRole("button", { name: "Vincular" }).tap(); await otro.waitForURL("**/mesas"); const juan = otro; await juan.locator("li[data-tipo]").first().waitFor();
 ver((await sql`select count(*)::int as n from aparatos`)[0].n === 2, "el código vencido se borró solo al sacar otro");
-await juan.getByRole("button", { name: "Menú" }).tap(); await juan.waitForTimeout(300); await foto(juan, "7-menu-mesero"); const menu = (await juan.getByRole("navigation", { name: "Pantallas del restaurante" }).innerText()).split("\n").filter(Boolean); ver(menu.join() === "Mesas,Cocina,Barra", `su menú: ${menu.join(", ")}`); await juan.keyboard.press("Escape");
+await juan.getByRole("button", { name: "Menú" }).tap(); await juan.waitForTimeout(300); await foto(juan, "7-menu-mesero"); const menu = (await juan.getByRole("navigation", { name: "Pantallas del restaurante" }).innerText()).split("\n").filter(Boolean); ver(menu.join() === "Mesas,Barra,Cocina", `su menú: ${menu.join(", ")}`); await juan.keyboard.press("Escape");
 
 console.log("5. Trabajan en vivo");
 const cuatro = juan.locator("li[data-tipo]").filter({ hasText: /Mesa 4(?!\d)/ }); const papel = tableta.locator("ul > li").filter({ hasText: /Mesa 4(?!\d)/ });
 await cuatro.getByRole("button", { name: "Mandar a cocina y barra" }).tap(); const t0 = Date.now(); await papel.waitFor(); ver(true, `lo que confirma el mesero se cuelga en la cocina (${Date.now() - t0} ms)`);
-await papel.getByRole("button", { name: "Ya está" }).tap(); await listo("y al terminar, el mesero ve que la recoja", async () => /Recógela en la cocina/.test(await cuatro.innerText())); await tableta.getByRole("button", { name: "Deshacer" }).tap(); await listo("la cocina puede deshacerlo", async () => (await papel.count()) === 1);
+await papel.getByRole("button", { name: "Ya está" }).tap(); await listo("y al terminar, el mesero ve que la recoja, aparte de lo que falta en la barra", async () => (await cuatro.filter({ hasText: "Recógela en la cocina" }).count()) === 1 && (await cuatro.filter({ hasText: "Prepárala en la barra" }).count()) === 1); await tableta.getByRole("button", { name: "Deshacer" }).tap(); await listo("la cocina puede deshacerlo", async () => (await papel.count()) === 1);
 
 console.log("6. Cada quien, nada más lo suyo");
 for (const ruta of ["/mesas", "/barra", "/mesas/qr", "/aparatos", "/admin"]) { await tableta.goto(LAB + ruta); await tableta.waitForURL("**/cocina").catch(() => {}); if (!tableta.url().endsWith("/cocina")) ver(false, `la cocina entró a ${ruta}`); } ver(tableta.url().endsWith("/cocina"), "la cocina no puede abrir las otras pantallas");
@@ -61,6 +61,8 @@ const nadie = await abrir(390, 844); await si("sin vincular no se ve nada", [qui
 
 console.log("7. El mismo aparato cambia de puesto");
 const paraBarra = await sacar("Barra", "Tableta de la barra"); await tableta.goto(`${LAB}/vincular#${paraBarra.replace(" ", "")}`); await tableta.getByRole("button", { name: "Vincular" }).tap(); await tableta.waitForURL("**/barra"); ver(true, "la tableta pasa de la cocina a la barra");
+await tableta.getByRole("button", { name: "Menú" }).tap(); await tableta.waitForTimeout(300); const enBarra = (await tableta.getByRole("navigation", { name: "Pantallas del restaurante" }).innerText()).split("\n").filter(Boolean); ver(enBarra.join() === "Barra,Mesas,Cocina", `ahora puede lo mismo que el mesero: ${enBarra.join(", ")}`); await tableta.keyboard.press("Escape");
+for (const ruta of ["/mesas/qr", "/aparatos", "/admin"]) { await tableta.goto(LAB + ruta); await tableta.waitForURL("**/barra").catch(() => {}); if (!tableta.url().endsWith("/barra")) ver(false, `la barra entró a ${ruta}`); } ver(tableta.url().endsWith("/barra"), "pero no llega a lo del dueño");
 await listo("y en la lista sale una sola vez", async () => { const t = await dueno.locator("article li h3").allInnerTexts(); return t.join() === "Teléfono de Juan,Tableta de la barra"; });
 
 console.log("8. El dueño lo quita");

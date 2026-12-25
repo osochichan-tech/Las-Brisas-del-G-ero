@@ -1,28 +1,14 @@
 # Arma los parches que llevan la app publicada (floot/) a la nueva (app/), en grupos chicos y en orden,
-# y comprueba que aplicarlos dé exactamente app/. Se corre desde local/:  python3 ../subida/armar-parches.py
-import sys, os, shutil, filecmp, re
+# y comprueba que aplicarlos dé exactamente app/. Qué va en cada grupo está en el plan. Se corre desde local/:
+#   python3 ../subida/armar-parches.py ../subida/plan-una-persona.json
+import sys, os, shutil, filecmp, json, re
 sys.path.insert(0, "herramientas"); import v4a
 
 NUNCA = {"helpers/asistenteWeb.tsx", "helpers/schema.tsx"}  # el primero es distinto en Floot; el segundo lo escribe Floot solo
 # Solo para probar en la copia. En la app real no existen, y se borran de la copia antes de unirla
 SOLO_COPIA = ["endpoints/__dev/mesas_POST.schema.ts", "endpoints/__dev/mesas_POST.ts", "endpoints/__dev/puente_POST.schema.ts", "endpoints/__dev/puente_POST.ts"]
 # Primero lo que no depende de nadie y al último las pantallas, para que ningún paso importe algo que todavía no está
-GRUPOS = [
-    ("reglas", ["helpers/tablero.tsx"]),
-    ("cobro", ["helpers/cobro.tsx", "helpers/cuentaDelCliente.tsx", "helpers/puestos.tsx", "helpers/timbre.tsx", "helpers/aparatos.tsx", "helpers/requirePersonal.tsx", "helpers/caja.tsx", "static/__dev/migration.js"]),
-    ("servidor", ["helpers/mesas.tsx"]),
-    ("puertas", ["endpoints/admin/caja_GET.schema.ts", "endpoints/admin/caja_GET.ts", "endpoints/admin/caja_POST.schema.ts", "endpoints/admin/caja_POST.ts", "endpoints/admin/tablero_POST.ts", "endpoints/admin/update_POST.ts", "endpoints/_realtime/token_POST.ts", "endpoints/mesa/cuenta_GET.schema.ts", "endpoints/mesa/cuenta_GET.ts", "endpoints/mesa/estado_GET.schema.ts", "endpoints/mesa/estado_GET.ts", "endpoints/mesa/llamada_POST.schema.ts", "endpoints/mesa/llamada_POST.ts"]),
-    ("muestra", ["helpers/restauranteDeMuestra.tsx", "helpers/useMesas.tsx"]),
-    ("piezas", ["components/Campo.tsx", "components/Campo.module.css", "components/Escoger.tsx", "components/Escoger.module.css", "components/Hoja.tsx", "components/Hoja.module.css", "components/Pestanas.tsx", "components/Pestanas.module.css", "components/Local.module.css"]),
-    ("cobrar", ["components/Cobro.tsx", "components/Cobro.module.css", "components/HojaMesa.tsx", "components/HojaMesa.module.css"]),
-    ("comandas", ["components/Comanda.tsx", "components/ComandaEditable.tsx", "components/FranjaLlamada.tsx", "components/FranjaLlamada.module.css", "components/MesaPintada.tsx", "components/MesaPintada.module.css", "components/BarraRestaurante.tsx", "components/BarraRestaurante.module.css"]),
-    ("barra", ["components/Cuentas.tsx", "components/Cuentas.module.css", "components/Riel.tsx", "components/Riel.module.css"]),
-    ("caja", ["components/Caja.tsx", "components/Caja.module.css", "pages/admin.tsx"]),
-    ("mesas", ["pages/mesas.tsx", "pages/mesas.module.css"]),
-    ("pruebas-tablero", ["helpers/tablero.spec.tsx"]),
-    ("pruebas-cobro", ["helpers/cobro.spec.tsx", "helpers/cuentaDelCliente.spec.tsx", "helpers/puestos.spec.tsx", "helpers/timbre.spec.tsx", "helpers/pinturas.spec.tsx", "helpers/restauranteDeMuestra.spec.tsx"]),
-]
-SALIDA = "../subida/parches"
+PLAN = json.load(open(sys.argv[1], encoding="utf8")); GRUPOS, SALIDA = PLAN["grupos"], PLAN["salida"]
 
 def cambiados():
     for carpeta, _, archivos in os.walk("app"):
@@ -54,7 +40,7 @@ def aplicar(parche, raiz):
 todos = {f for f in cambiados() if f not in NUNCA and not f.startswith("endpoints/__dev/")}; en_grupos = [f for _, fs in GRUPOS for f in fs]
 assert len(en_grupos) == len(set(en_grupos)), "un archivo está en dos grupos"
 assert set(en_grupos) == todos, f"faltan {todos - set(en_grupos)}; sobran {set(en_grupos) - todos}"
-shutil.rmtree(SALIDA, ignore_errors=True); os.makedirs(SALIDA); shutil.rmtree("/tmp/ensayo", ignore_errors=True); shutil.copytree("floot", "/tmp/ensayo"); shutil.rmtree("/tmp/ensayo/endpoints/__dev")
+shutil.rmtree(SALIDA, ignore_errors=True); os.makedirs(SALIDA); shutil.rmtree("/tmp/ensayo", ignore_errors=True); shutil.copytree("floot", "/tmp/ensayo"); shutil.rmtree("/tmp/ensayo/endpoints/__dev", ignore_errors=True)
 total = 0
 for n, (nombre, archivos) in enumerate(GRUPOS, 1):
     texto = "\n".join(["*** Begin Patch"] + [l for f in archivos for l in v4a.parche(f)[0]] + ["*** End Patch"])

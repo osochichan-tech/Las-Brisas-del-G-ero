@@ -235,8 +235,11 @@ export function corregir(lineas: LineaComanda[], cantidades: number[]): LineaCom
 
 // ---------- Cómo se acomoda ----------
 
-/** Lo que va en ese paso, de lo más viejo a lo más nuevo. Cada comanda, con nada más los renglones de esa parte. */
-export function partesEn(comandas: Comanda[], estado: Parte["estado"]): { parte: Parte; de: Comanda }[] {
+/** Una parte de una comanda, con nada más los renglones que le tocan. */
+export type Tarea = { parte: Parte; de: Comanda };
+
+/** Lo que va en ese paso, de lo más viejo a lo más nuevo. */
+export function partesEn(comandas: Comanda[], estado: Parte["estado"]): Tarea[] {
   const todas = comandas.flatMap((c) =>
     c.partes
       .filter((p) => p.estado === estado)
@@ -246,17 +249,38 @@ export function partesEn(comandas: Comanda[], estado: Parte["estado"]): { parte:
 }
 
 /** Lo que la cocina, o la barra, tienen enfrente. */
-export const porPreparar = ({ comandas }: Tablero, estacion: Estacion): Comanda[] =>
-  partesEn(comandas, "preparando").filter(({ parte }) => parte.estacion === estacion).map(({ de }) => de);
+export const porPreparar = ({ comandas }: Tablero, estacion: Estacion): Tarea[] =>
+  partesEn(comandas, "preparando").filter(({ parte }) => parte.estacion === estacion);
 
-export type Pendiente = { tipo: "llamada"; de: Llamada } | { tipo: "lista"; de: Comanda; parte: Parte } | { tipo: "nueva"; de: Comanda };
+export type Pendiente =
+  | { tipo: "llamada"; de: Llamada }
+  | ({ tipo: "lista" } & Tarea) // hay que recogerla
+  | { tipo: "nueva"; de: Comanda } // hay que confirmarla
+  | ({ tipo: "preparar" } & Tarea); // en la barra
 
-/** Lo que el mesero tiene que hacer: quien llama, lo que se enfría y lo nuevo, de lo más viejo a lo más reciente. */
-export const porAtender = ({ llamadas, comandas }: Tablero): Pendiente[] => [
-  ...porHora(llamadas.filter((l) => !l.vista), (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de })),
-  ...partesEn(comandas, "listo").map((lista) => ({ tipo: "lista" as const, ...lista })),
-  ...porHora(comandas.filter((c) => c.estado === "nuevo"), (c) => c.pedida).map((de) => ({ tipo: "nueva" as const, de })),
-];
+/** Todo lo que tiene que hacer quien atiende las mesas y la barra, que es la misma persona. Primero quien llama y las
+ *  cuentas, luego lo que se enfría, lo que se confirma en un segundo y al final lo que tarda. En cada grupo, lo más viejo. */
+export function porAtender(tablero: Tablero): Pendiente[] {
+  const { comandas, llamadas } = tablero;
+  const llaman = porHora(llamadas.filter((l) => !l.vista), (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de }));
+  return [
+    ...llaman.filter(({ de }) => de.motivo === "mesero"),
+    ...llaman.filter(({ de }) => de.motivo !== "mesero"),
+    ...partesEn(comandas, "listo").map((lista) => ({ tipo: "lista" as const, ...lista })),
+    ...porHora(comandas.filter((c) => c.estado === "nuevo"), (c) => c.pedida).map((de) => ({ tipo: "nueva" as const, de })),
+    ...porPreparar(tablero, "barra").map((suya) => ({ tipo: "preparar" as const, ...suya })),
+  ];
+}
+
+/** Lo que distingue a cada pendiente. Con la primera palabra el timbre sabe cómo sonar (ver timbre). */
+export function clave(p: Pendiente): string {
+  if (p.tipo === "llamada") return `${p.de.motivo === "mesero" ? "llamada" : "cuenta"}-${p.de.id}`;
+  return "parte" in p ? `${p.tipo}-${p.de.id}-${p.parte.estacion}` : `${p.tipo}-${p.de.id}`;
+}
+
+/** Lo que suena al llegar, y otra vez cada minuto mientras nadie lo atienda. Lo de la barra no: ya sonó cuando lo
+ *  pidieron, y a quien lo está preparando no hay que recordárselo. */
+export const paraElTimbre = (pendientes: Pendiente[]): string[] => pendientes.filter((p) => p.tipo !== "preparar").map(clave);
 
 const porHora = <T,>(lista: T[], hora: (de: T) => string): T[] =>
   [...lista].sort((a, b) => hora(a).localeCompare(hora(b)));
@@ -308,9 +332,10 @@ function avisoDe(comandas: Comanda[], llamadas: Llamada[]): string | null {
   return null;
 }
 
-/** Las cuentas como las ve la barra: las que ya pidieron (o van a medias), en orden de llegada, y aparte las demás. */
+/** Las cuentas como las ve la barra: las que ya pidieron (o van a medias), en orden de llegada, y aparte las demás.
+ *  La que acaban de pedir no está aquí hasta que alguien la vea: mientras, sale en porAtender. */
 export function porCobrar(mesas: Mesa[]): { pedidas: Mesa[]; otras: Mesa[] } {
-  const deben = mesas.filter((m) => m.falta !== 0);
+  const deben = mesas.filter((m) => m.falta !== 0 && m.cuenta?.vista !== false);
   const desde = (m: Mesa) => m.cuenta?.desde ?? m.pagos[0]?.hora;
   return { pedidas: porHora(deben.filter(desde), (m) => desde(m)!), otras: deben.filter((m) => !desde(m)) };
 }

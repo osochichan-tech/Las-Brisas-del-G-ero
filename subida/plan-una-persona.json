@@ -1,0 +1,55 @@
+{
+ "salida": "../subida/parches-una-persona",
+ "grupos": [
+  [
+   "reglas",
+   [
+    "helpers/tablero.tsx",
+    "helpers/puestos.tsx",
+    "helpers/conDeshacer.tsx"
+   ]
+  ],
+  [
+   "piezas",
+   [
+    "components/Cuenta.tsx",
+    "components/Cuenta.module.css",
+    "components/Cuentas.tsx",
+    "components/Cuentas.module.css",
+    "components/PorAtender.tsx",
+    "components/PorAtender.module.css"
+   ]
+  ],
+  [
+   "pared",
+   [
+    "components/Riel.tsx",
+    "components/Riel.module.css",
+    "components/BarraRestaurante.tsx",
+    "components/BarraRestaurante.module.css",
+    "base.css"
+   ]
+  ],
+  [
+   "pantallas",
+   [
+    "pages/barra.tsx",
+    "pages/barra.module.css",
+    "pages/cocina.tsx",
+    "pages/mesas.tsx",
+    "pages/mesas.module.css",
+    "pages/aparatos.tsx",
+    "pages/barra.__example.tsx",
+    "pages/mesas.__example.tsx"
+   ]
+  ],
+  [
+   "pruebas",
+   [
+    "helpers/tablero.spec.tsx",
+    "helpers/puestos.spec.tsx",
+    "helpers/conDeshacer.spec.tsx"
+   ]
+  ]
+ ]
+}

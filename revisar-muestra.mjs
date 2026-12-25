@@ -56,9 +56,9 @@ const recorridos = {
   },
   async barra(w, h) {
     const t = await abrir("barra", w, h);
-    if (t.angosto) await t.f.getByRole("navigation", { name: "Qué ver" }).getByRole("button", { name: /Cuentas/ }).tap();
-    await t.ver("cuentas");
-    await t.f.getByRole("region", { name: "Cuentas" }).getByRole("button", { name: "Cobrar $500" }).tap(); await t.ver("cobrar");
+    if (t.angosto) await t.f.getByRole("navigation", { name: "Qué ver" }).getByRole("button", { name: /Por atender/ }).tap();
+    await t.ver("por atender y cuentas");
+    await t.f.locator("main li").getByRole("button", { name: "Cobrar $500" }).tap(); await t.ver("cobrar");
     await t.hoja.getByRole("button", { name: /^Ya pagó/ }).tap(); await t.ver("pagada, con el aviso");
     await t.cerrar();
   },

@@ -21,9 +21,9 @@ import { useAviso } from "../helpers/useAviso";
 import styles from "./aparatos.module.css";
 
 const QUE_HACE: Record<Puesto, string> = {
-  mesero: "Ve las mesas, la cocina y la barra. Confirma, entrega y cobra.",
+  mesero: "Para traer en la mano: lo que piden las mesas, lo que falta preparar en la barra y cobrar.",
   cocina: "Ve nada más lo que sale de la cocina.",
-  barra: "Ve nada más lo que sale de la barra.",
+  barra: "Para dejar en la barra: hace lo mismo que el mesero, con las comandas en grande.",
 };
 
 const cuando = (hora: string) =>

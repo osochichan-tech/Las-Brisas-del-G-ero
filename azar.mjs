@@ -11,6 +11,9 @@ import { api, BARRA, caja, COCINA, cuenta, descuadres, DUENO, enLa, limpia, MESE
 
 const PASOS = Number(process.argv[2] ?? 900); const SEMILLA = Number(process.argv[3] ?? Date.now() % 1_000_000);
 const MESAS = [1, 2, 3]; // pocas, para que se estorben
+// Si un paso tarda más de 10 segundos, algo se atoró: dice cuál fue, para poder repetirlo con la misma semilla
+const vigia = {}; const inicio = Date.now();
+setInterval(() => { for (const [sucursal, v] of Object.entries(vigia)) if (Date.now() - v.desde > 10_000) { console.log(`✗ ${sucursal} se atoró en el paso ${v.paso} (semilla ${SEMILLA}), a los ${Math.round((v.desde - inicio) / 1000)} s: ${JSON.stringify(v.que)}`); process.exit(1); } }, 1000).unref();
 const PLATILLOS = [1, 13, 40, 97, 142]; // de cocina, de barra y de las dos
 await build({
   stdin: { contents: `export { aplicar, resumirMesas } from "./app/helpers/tablero"; export { crearMundo } from "./app/helpers/restauranteDeMuestra"; export { cuentaDelCliente } from "./app/helpers/cuentaDelCliente";`, resolveDir: process.cwd() },
@@ -64,22 +67,22 @@ async function recorrer(sucursal, semilla, personal) {
   }
 
   for (let paso = 1; paso <= PASOS; paso++) {
-    const antes = queda; let que; let enPantalla = null;
+    const antes = queda; let que; let enPantalla = null; vigia[sucursal] = { paso, desde: Date.now() };
 
     if (pasa(16)) { // alguien pide desde su teléfono
-      const mesa = uno(MESAS); que = { pide: mesa };
+      const mesa = uno(MESAS); vigia[sucursal].que = que = { pide: mesa };
       const lineas = [...new Set(Array.from({ length: entre(1, 3) }, () => uno(PLATILLOS)))].map((id) => ({ id, cantidad: entre(1, 3), tamano: null, opcion: null, nota: "" }));
       const r = await tel("pedido", { ...enLa(mesa, sucursal), folio: randomUUID(), lineas }); if (![200, 429].includes(r.status)) throw new Error(`pedido ${r.status}`); // 429: ya son muchas sin confirmar
       queda = await tablero(sucursal);
       if (r.status === 200) { const nueva = queda.comandas.find((c) => c.id === r.datos.pedido); comandas.push(nueva.id); mundo.tableros[sucursal] = { ...mundo.tableros[sucursal], comandas: [...mundo.tableros[sucursal].comandas, structuredClone(nueva)] }; }
     } else if (pasa(12)) { // o llama
       const como = uno([null, "efectivo", "terminal", "transferencia"]); const motivo = uno(["mesero", "cuenta", "cuenta"]);
-      const llamada = { mesa: uno(MESAS), motivo, como: motivo === "cuenta" ? como : null, con: motivo === "cuenta" && como === "efectivo" ? uno([null, 500, 1000]) : null }; que = { llama: llamada };
+      const llamada = { mesa: uno(MESAS), motivo, como: motivo === "cuenta" ? como : null, con: motivo === "cuenta" && como === "efectivo" ? uno([null, 500, 1000]) : null }; vigia[sucursal].que = que = { llama: llamada };
       const r = await tel("llamada", { ...enLa(llamada.mesa, sucursal), ...llamada }); if (r.status !== 200) throw new Error(`llamada ${r.status}`);
       mundo.llamar(sucursal, llamada); queda = await tablero(sucursal); llamadas.push(...queda.llamadas.map((l) => l.id).filter((id) => !llamadas.includes(id)));
     } else { // o alguien del restaurante toca un botón
       const accion = seLeOcurre(antes); if (!accion) continue;
-      const [quien, nombre] = uno(personal); que = { nombre, ...accion };
+      const [quien, nombre] = uno(personal); vigia[sucursal].que = que = { nombre, ...accion };
       const repetido = accion.tipo === "pagar" && pagos.includes(accion.id); // "Reintentar": aunque ya lo hayan quitado, no revive
       const { status, datos } = await toca(quien, accion, sucursal);
       if (![200, 403, 409].includes(status)) return { paso, semilla, que, falla: `el servidor contestó ${status} ${JSON.stringify(datos)}` };
@@ -113,6 +116,7 @@ async function recorrer(sucursal, semilla, personal) {
     const contraCaja = distinto(enCaja(mundo.pantalla.backend["admin/caja_GET"]()), enCaja(await caja())); if (contraCaja) return { paso, semilla, que, falla: `la caja de la muestra (uno) y la del servidor (otro): ${contraCaja}` };
     for (const mesa of MESAS) { const [{ falta, lineas, pedida }, suya] = [cuentaDelCliente(queda, mesa, { banco: null, enLinea: false }), await cuenta(mesa, sucursal)]; if (JSON.stringify([falta, lineas, pedida]) !== JSON.stringify([suya.falta, suya.lineas, suya.pedida])) return { paso, semilla, que, falla: `el teléfono de la mesa ${mesa}: ${JSON.stringify(suya)}, y debería ser ${JSON.stringify({ falta, lineas, pedida })}` }; }
   }
+  delete vigia[sucursal];
   return { semilla, cuantas, comandas: comandas.length, pagos: pagos.length };
 }
 

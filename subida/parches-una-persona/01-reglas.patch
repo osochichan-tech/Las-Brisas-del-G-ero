@@ -1,0 +1,141 @@
+*** Begin Patch
+*** Update File: helpers/tablero.tsx
+@@
+ 
+-/** Lo que va en ese paso, de lo más viejo a lo más nuevo. Cada comanda, con nada más los renglones de esa parte. */
+-export function partesEn(comandas: Comanda[], estado: Parte["estado"]): { parte: Parte; de: Comanda }[] {
++/** Una parte de una comanda, con nada más los renglones que le tocan. */
++export type Tarea = { parte: Parte; de: Comanda };
++
++/** Lo que va en ese paso, de lo más viejo a lo más nuevo. */
++export function partesEn(comandas: Comanda[], estado: Parte["estado"]): Tarea[] {
+   const todas = comandas.flatMap((c) =>
+@@
+ /** Lo que la cocina, o la barra, tienen enfrente. */
+-export const porPreparar = ({ comandas }: Tablero, estacion: Estacion): Comanda[] =>
+-  partesEn(comandas, "preparando").filter(({ parte }) => parte.estacion === estacion).map(({ de }) => de);
+-
+-export type Pendiente = { tipo: "llamada"; de: Llamada } | { tipo: "lista"; de: Comanda; parte: Parte } | { tipo: "nueva"; de: Comanda };
+-
+-/** Lo que el mesero tiene que hacer: quien llama, lo que se enfría y lo nuevo, de lo más viejo a lo más reciente. */
+-export const porAtender = ({ llamadas, comandas }: Tablero): Pendiente[] => [
+-  ...porHora(llamadas.filter((l) => !l.vista), (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de })),
+-  ...partesEn(comandas, "listo").map((lista) => ({ tipo: "lista" as const, ...lista })),
+-  ...porHora(comandas.filter((c) => c.estado === "nuevo"), (c) => c.pedida).map((de) => ({ tipo: "nueva" as const, de })),
+-];
++export const porPreparar = ({ comandas }: Tablero, estacion: Estacion): Tarea[] =>
++  partesEn(comandas, "preparando").filter(({ parte }) => parte.estacion === estacion);
++
++export type Pendiente =
++  | { tipo: "llamada"; de: Llamada }
++  | ({ tipo: "lista" } & Tarea) // hay que recogerla
++  | { tipo: "nueva"; de: Comanda } // hay que confirmarla
++  | ({ tipo: "preparar" } & Tarea); // en la barra
++
++/** Todo lo que tiene que hacer quien atiende las mesas y la barra, que es la misma persona. Primero quien llama y las
++ *  cuentas, luego lo que se enfría, lo que se confirma en un segundo y al final lo que tarda. En cada grupo, lo más viejo. */
++export function porAtender(tablero: Tablero): Pendiente[] {
++  const { comandas, llamadas } = tablero;
++  const llaman = porHora(llamadas.filter((l) => !l.vista), (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de }));
++  return [
++    ...llaman.filter(({ de }) => de.motivo === "mesero"),
++    ...llaman.filter(({ de }) => de.motivo !== "mesero"),
++    ...partesEn(comandas, "listo").map((lista) => ({ tipo: "lista" as const, ...lista })),
++    ...porHora(comandas.filter((c) => c.estado === "nuevo"), (c) => c.pedida).map((de) => ({ tipo: "nueva" as const, de })),
++    ...porPreparar(tablero, "barra").map((suya) => ({ tipo: "preparar" as const, ...suya })),
++  ];
++}
++
++/** Lo que distingue a cada pendiente. Con la primera palabra el timbre sabe cómo sonar (ver timbre). */
++export function clave(p: Pendiente): string {
++  if (p.tipo === "llamada") return `${p.de.motivo === "mesero" ? "llamada" : "cuenta"}-${p.de.id}`;
++  return "parte" in p ? `${p.tipo}-${p.de.id}-${p.parte.estacion}` : `${p.tipo}-${p.de.id}`;
++}
++
++/** Lo que suena al llegar, y otra vez cada minuto mientras nadie lo atienda. Lo de la barra no: ya sonó cuando lo
++ *  pidieron, y a quien lo está preparando no hay que recordárselo. */
++export const paraElTimbre = (pendientes: Pendiente[]): string[] => pendientes.filter((p) => p.tipo !== "preparar").map(clave);
+ 
+@@
+ 
+-/** Las cuentas como las ve la barra: las que ya pidieron (o van a medias), en orden de llegada, y aparte las demás. */
++/** Las cuentas como las ve la barra: las que ya pidieron (o van a medias), en orden de llegada, y aparte las demás.
++ *  La que acaban de pedir no está aquí hasta que alguien la vea: mientras, sale en porAtender. */
+ export function porCobrar(mesas: Mesa[]): { pedidas: Mesa[]; otras: Mesa[] } {
+-  const deben = mesas.filter((m) => m.falta !== 0);
++  const deben = mesas.filter((m) => m.falta !== 0 && m.cuenta?.vista !== false);
+   const desde = (m: Mesa) => m.cuenta?.desde ?? m.pagos[0]?.hora;
+*** Update File: helpers/puestos.tsx
+@@
+ // cobra ni ve las ventas.
++//
++// Quien atiende la barra también atiende las mesas. Por eso Mesero y Barra pueden
++// lo mismo, y solo cambia con qué pantalla abren: uno se trae en la mano y el otro
++// se queda en la barra.
+ //
+@@
+ 
++// La cocina también, por si ahí no hay tableta: entonces dicen ellos qué ya está
+ const DE_CADA_PUESTO: Record<Puesto, Pantalla[]> = {
+-  mesero: ["/mesas", "/cocina", "/barra"], // si nadie tiene tableta en la cocina, él dice qué ya está
++  mesero: ["/mesas", "/barra", "/cocina"],
+   cocina: ["/cocina"],
+-  barra: ["/barra"],
++  barra: ["/barra", "/mesas", "/cocina"],
+ };
+@@
+   if (!trabajaEn(quien, sucursal)) return false;
+-  if (quien === "dueño" || quien.puesto === "mesero") return true;
+-  if (accion.tipo === "pagar" || accion.tipo === "quitarPago") return quien.puesto === "barra"; // hay quien prefiere pagar ahí
+-  // La cocina y la barra dicen "Ya está", o lo deshacen. Entregar es del mesero.
+-  return accion.tipo === "parte" && accion.estacion === quien.puesto && accion.estado !== "entregado" && accion.de !== "entregado";
++  if (quien === "dueño" || quien.puesto !== "cocina") return true;
++  // La cocina dice "Ya está" de lo suyo, o lo deshace. Entregar es de quien atiende las mesas.
++  return accion.tipo === "parte" && accion.estacion === "cocina" && accion.estado !== "entregado" && accion.de !== "entregado";
+ }
+*** Add File: helpers/conDeshacer.tsx
++// =============================================================================
++// conDeshacer — Lo que hacen los botones de Mesas, Cocina y Barra, y qué dicen.
++//
++// En vez de preguntar "¿estás seguro?" cada vez, se hace de una vez y por unos
++// segundos se puede deshacer. Aquí va cada toque junto a su contrario, para que
++// ninguno se quede sin él. Ver conDeshacer.spec.
++// =============================================================================
++import { lasDe, lugar, type Estacion } from "./estaciones";
++import type { Accion, Comanda, Parte } from "./tablero";
++import type { Aviso } from "./useAviso";
++
++export function conDeshacer(hacer: (accion: Accion) => void, avisar: (aviso: Aviso) => void) {
++  const tocar = (accion: Accion, texto: string, alReves: Accion) => {
++    hacer(accion);
++    avisar({ texto, boton: "Deshacer", alTocar: () => hacer(alReves) });
++  };
++
++  return {
++    confirmar: ({ id, mesa, lineas }: Comanda) =>
++      tocar({ tipo: "confirmar", id, confirmada: true }, `La comanda de la mesa ${mesa} ya está en ${lugar(lasDe(lineas))}`, { tipo: "confirmar", id, confirmada: false }),
++
++    cancelar: ({ id, mesa }: Comanda) =>
++      tocar({ tipo: "cancelar", id, cancelada: true }, `Se canceló la comanda de la mesa ${mesa}`, { tipo: "cancelar", id, cancelada: false }),
++
++    /** La cocina termina y otra persona la lleva. */
++    yaEsta: ({ id, mesa }: Comanda, estacion: Estacion) =>
++      tocar(
++        { tipo: "parte", id, estacion, estado: "listo", de: "preparando" },
++        `Mesa ${mesa}: se le avisó al mesero`,
++        { tipo: "parte", id, estacion, estado: "preparando", de: "listo" },
++      ),
++
++    /** Lo de la cocina se entrega cuando ya está; lo de la barra, directo: quien lo prepara es quien lo lleva. */
++    entregar: ({ id, mesa }: Comanda, { estacion, estado }: Parte) =>
++      tocar(
++        { tipo: "parte", id, estacion, estado: "entregado", de: estado },
++        `La mesa ${mesa} ya tiene lo de la ${estacion}`,
++        { tipo: "parte", id, estacion, estado, de: "entregado" },
++      ),
++
++    mandarCuenta: (mesa: number) =>
++      tocar({ tipo: "pedirCuenta", mesa, pedida: true }, `La cuenta de la mesa ${mesa} ya está en la barra`, { tipo: "pedirCuenta", mesa, pedida: false }),
++  };
++}
+*** End Patch

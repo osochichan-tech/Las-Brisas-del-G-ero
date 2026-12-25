@@ -54,11 +54,12 @@ async function delMesero(mesa) {
 async function deLaBarra(mesa) {
   const p = await abrir({ w: 1180, h: 820, cookies: BARRA, url: `${LAB}/barra` });
   const cuentas = p.getByRole("region", { name: "Cuentas" });
-  p.suya = cuentas.locator("li").filter({ hasText: new RegExp(`Mesa ${mesa}(?!\\d)`) }).filter({ has: p.getByRole("button", { name: /^(Cobrar|Regresarles) \$/ }) });
+  // La que apenas piden sale en "Por atender"; con "Ya voy", o si pagan entre varios, en "Cuentas"
+  p.suya = p.locator("main li").filter({ hasText: new RegExp(`Mesa ${mesa}(?!\\d)`) }).filter({ has: p.getByRole("button", { name: /^(Cobrar|Regresarles) \$/ }) });
   p.sinPedir = cuentas.getByRole("button", { name: `Cobrar la mesa ${mesa}`, exact: true });
   p.deshacer = cuentas.getByRole("button", { name: new RegExp(`^Deshacer el pago de .* de la mesa ${mesa}$`) });
   p.hoja = p.getByRole("dialog");
-  await cuentas.waitFor();
+  await p.getByRole("region", { name: "Por atender" }).waitFor();
   return p;
 }
 async function delDueno() {

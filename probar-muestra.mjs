@@ -67,19 +67,18 @@ const partes = {
     await p.suya.getByRole("button", { name: "Mandar a cocina y barra" }).tap(); await p.waitForTimeout(700);
     ver(/preparación/.test(await texto(sello)), `cambia al momento: «${await texto(sello)}»`);
     ver((await p.punto("cocina")) && (await p.punto("barra")), "las pestañas Cocina y Barra avisan que hay algo nuevo");
-    const papel = (de) => de.locator("ul > li").filter({ hasText: "Mesa 7" }).filter({ hasText: "Ya está" });
+    const papel = (de) => de.locator("section[data-estacion] li").filter({ hasText: "Mesa 7" }).filter({ has: de.getByRole("button") });
+    ver(/Prepárala en la barra/.test(await texto(p.suya)), "y al mesero le queda lo que falta preparar en la barra, que es la misma persona");
     await p.ir("barra");
     ver((await espera(papel(p.barra))) && !/Empanada/.test(await texto(papel(p.barra))), "la barra solo ve la Torre");
-    await papel(p.barra).getByRole("button", { name: "Ya está" }).tap(); await p.waitForTimeout(700);
-    ver(/preparación/.test(await texto(sello)) && (await p.punto("mesero")), "falta la cocina, así que el teléfono sigue igual y el mesero ya tiene un aviso");
-    await p.ir("mesero");
-    ver(/Recógela en la barra/.test(await texto(p.suya)), "el mesero sabe a dónde ir");
-    await p.suya.getByRole("button", { name: "Ya la entregué" }).tap();
+    await papel(p.barra).getByRole("button", { name: "Ya la entregué" }).tap(); await p.waitForTimeout(700);
+    ver(/preparación/.test(await texto(sello)) && (await p.suya.count()) === 0, "quien la prepara la lleva; falta la cocina, así que el teléfono sigue igual");
     await p.ir("cocina");
     ver((await espera(papel(p.cocina))) && !/Torre/.test(await texto(papel(p.cocina))), "la cocina solo ve la empanada");
     await papel(p.cocina).getByRole("button", { name: "Ya está" }).tap(); await p.waitForTimeout(700);
     ver(/va a tu mesa/i.test(await texto(sello)), `y al terminar: «${await texto(sello)}»`);
-    await p.ir("mesero"); await p.suya.getByRole("button", { name: "Ya la entregué" }).tap(); await p.waitForTimeout(400);
+    ver((await p.punto("mesero")) && (await p.punto("barra")), "avisa en Mesero y en Barra: puede estar en cualquiera de las dos");
+    await p.ir("mesero"); ver(/Recógela en la cocina/.test(await texto(p.suya)), "y dice a dónde ir"); await p.suya.getByRole("button", { name: "Ya la entregué" }).tap(); await p.waitForTimeout(400);
 
     // La cuenta, desde la barra de abajo del teléfono
     await p.pedido.getByRole("button", { name: "Cerrar" }).tap(); await p.waitForTimeout(400);
@@ -97,7 +96,7 @@ const partes = {
 
     await p.ir("barra");
     const cuentas = p.barra.getByRole("region", { name: "Cuentas" });
-    const cuentaMesa7 = cuentas.locator("li").filter({ hasText: "Mesa 7" }).filter({ hasText: "La pidió" });
+    const cuentaMesa7 = p.barra.locator("main li").filter({ hasText: "Mesa 7" }).filter({ hasText: "Pidió la cuenta" });
     ver(/Torre de mariscos.*Empanada.*Total \$308.*Paga con \$500/.test(await texto(cuentaMesa7)), "la cuenta de la mesa 7 aparece completa en la barra");
     await p.foto("6");
     await cuentaMesa7.getByRole("button", { name: "Cobrar $308" }).tap(); await p.waitForTimeout(500);

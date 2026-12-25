@@ -5,6 +5,10 @@
 // vinculados a un puesto y a una sucursal (ver aparatos): el de la cocina no
 // cobra ni ve las ventas.
 //
+// Quien atiende la barra también atiende las mesas. Por eso Mesero y Barra pueden
+// lo mismo, y solo cambia con qué pantalla abren: uno se trae en la mano y el otro
+// se queda en la barra.
+//
 // Las mismas reglas las usan las pantallas, para no enseñar lo que no toca, y el
 // servidor, que es quien de verdad cuida los datos.
 // Son funciones puras (reciben datos, regresan datos): ver puestos.spec.
@@ -28,10 +32,11 @@ export const PANTALLAS = {
 } as const;
 export type Pantalla = keyof typeof PANTALLAS;
 
+// La cocina también, por si ahí no hay tableta: entonces dicen ellos qué ya está
 const DE_CADA_PUESTO: Record<Puesto, Pantalla[]> = {
-  mesero: ["/mesas", "/cocina", "/barra"], // si nadie tiene tableta en la cocina, él dice qué ya está
+  mesero: ["/mesas", "/barra", "/cocina"],
   cocina: ["/cocina"],
-  barra: ["/barra"],
+  barra: ["/barra", "/mesas", "/cocina"],
 };
 
 /** Las pantallas que le tocan. La primera es la suya. */
@@ -43,10 +48,9 @@ export const trabajaEn = (quien: Quien, sucursal: Sucursal) => quien === "dueño
 /** Si puede hacer eso en esa sucursal. */
 export function puede(quien: Quien, sucursal: Sucursal, accion: Accion): boolean {
   if (!trabajaEn(quien, sucursal)) return false;
-  if (quien === "dueño" || quien.puesto === "mesero") return true;
-  if (accion.tipo === "pagar" || accion.tipo === "quitarPago") return quien.puesto === "barra"; // hay quien prefiere pagar ahí
-  // La cocina y la barra dicen "Ya está", o lo deshacen. Entregar es del mesero.
-  return accion.tipo === "parte" && accion.estacion === quien.puesto && accion.estado !== "entregado" && accion.de !== "entregado";
+  if (quien === "dueño" || quien.puesto !== "cocina") return true;
+  // La cocina dice "Ya está" de lo suyo, o lo deshace. Entregar es de quien atiende las mesas.
+  return accion.tipo === "parte" && accion.estacion === "cocina" && accion.estado !== "entregado" && accion.de !== "entregado";
 }
 
 // ---------- El pase para vincular un aparato ----------

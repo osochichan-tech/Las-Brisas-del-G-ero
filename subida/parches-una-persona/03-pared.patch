@@ -1,0 +1,144 @@
+*** Begin Patch
+*** Add File: components/Riel.tsx
++import { AnimatePresence, motion } from "motion/react";
++import type { Estacion } from "../helpers/estaciones";
++import { enPalabras, minutosDesde, type Tarea } from "../helpers/tablero";
++import { Boton } from "./Boton";
++import { Comanda } from "./Comanda";
++import { Local } from "./Local";
++import styles from "./Riel.module.css";
++
++type Props = {
++  estacion: Estacion;
++  tareas: Tarea[] | undefined; // undefined: todavía se están leyendo
++  fallo: boolean;
++  reintentar: () => void;
++  ahora: number;
++  vacio: string; // qué es lo que va a salir aquí
++  boton: string;
++  alTocar: (tarea: Tarea) => void;
++  className?: string;
++};
++
++/** Las comandas colgadas, de la más vieja a la más nueva: del riel de acero en la cocina, de la cubierta en la barra. */
++export function Riel({ estacion, tareas, fallo, reintentar, ahora, vacio, boton, alTocar, className = "" }: Props) {
++  return (
++    <section className={`${styles.pared} ${className}`} data-estacion={estacion} data-vacia={tareas && tareas.length === 0} aria-labelledby="comandas">
++      <h2 id="comandas" className="oculto">Comandas, de la más vieja a la más nueva</h2>
++      {tareas ? (
++        <>
++          <ul className={styles.riel}>
++            <AnimatePresence mode="popLayout" initial={false}>
++              {tareas.map((tarea) => (
++                // Se mueve el papel, no el <li>: cada <li> dibuja su pedazo de riel, y el riel está fijo
++                <li key={tarea.de.id}>
++                  <motion.div
++                    layout="position"
++                    className={styles.papel}
++                    initial={{ opacity: 0, y: -30, rotate: -5 }}
++                    animate={{ opacity: 1, y: 0, rotate: 0 }}
++                    exit={{ opacity: 0, y: -20, transition: { duration: 0.15 } }}
++                    // El resorte lo deja meciéndose un instante, como papel recién colgado
++                    transition={{ type: "spring", duration: 0.7, bounce: 0.45, layout: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
++                  >
++                    <Comanda titulo={`Mesa ${tarea.de.mesa}`} comanda={tarea.de} pinturas hora={<Espera minutos={minutosDesde(tarea.de.confirmada ?? tarea.de.pedida, ahora)} />}>
++                      <Boton tono="azul" className={styles.lista} onClick={() => alTocar(tarea)}>{boton}</Boton>
++                    </Comanda>
++                  </motion.div>
++                </li>
++              ))}
++            </AnimatePresence>
++          </ul>
++          {tareas.length === 0 && (
++            <Local className={styles.descanso}>
++              <p className={styles.vacio}>{vacio}</p>
++            </Local>
++          )}
++        </>
++      ) : fallo ? (
++        <div className={styles.vacio}>
++          <p>No se pudieron leer las comandas. Revisa el internet.</p>
++          <Boton onClick={reintentar}>Intentar de nuevo</Boton>
++        </div>
++      ) : (
++        <p className={styles.vacio}>Cargando las comandas…</p>
++      )}
++    </section>
++  );
++}
++
++/** Cuánto lleva esperando. No dice si va tarde: eso depende de lo que haya antes en la fila, y quien lo sabe es quien cocina. */
++const Espera = ({ minutos }: { minutos: number }) => (
++  <strong className={styles.espera}>{minutos < 1 ? "Acaba de llegar" : enPalabras(minutos)}</strong>
++);
+*** Update File: components/Riel.module.css
+@@
+-.pantalla { min-height: calc(100dvh - 3.75rem); display: grid; }
+-
+ /* La pared de la cocina. overflow-x: clip corta el riel en la orilla sin crear una barra de desplazamiento */
+-.pared { min-width: 0; padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
++.pared { min-width: 0; min-height: calc(100dvh - 3.75rem); padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
+ 
+ /* La barra se ve de frente: arriba la pared, y de la cubierta para abajo, tablas. multiply las oscurece para que resalte el papel */
+-.pantalla[data-estacion="barra"] .pared {
++.pared[data-estacion="barra"] {
+   padding-top: 0;
+   border-top: 1.5rem solid var(--color-pared);
++}
++/* La madera, hasta que se sabe qué hay: mientras carga, el letrero queda sobre la pared, donde sí se lee */
++.pared[data-estacion="barra"][data-vacia] {
+   background: #b98d63 url("/_cdn/static/tablas.webp") 0 0 / 23.75rem auto;
+@@
+ /* En la barra cuelgan de la cubierta */
+-.pantalla[data-estacion="barra"] .riel::before, .pantalla[data-estacion="barra"] .riel > li::before {
++.pared[data-estacion="barra"] .riel::before, .pared[data-estacion="barra"] .riel > li::before {
+   height: 1.875rem;
+@@
+ .descanso { margin: 0 -1.25rem; animation: aparecer 200ms var(--ease-out) 150ms backwards; }
+-.descanso .vacio { justify-self: center; text-align: center; }
++.descanso .vacio { justify-self: center; text-align: center; text-wrap: balance; }
+ @keyframes aparecer { from { opacity: 0; } }
+-
+-/* ---------- Las cuentas, a un lado de la barra ----------
+-   Se quedan a la vista aunque la fila de comandas sea larga. En el teléfono, una cosa a la vez. */
+-@media (min-width: 44.01rem) {
+-  .pantalla[data-estacion="barra"] { grid-template-columns: minmax(0, 1fr) clamp(18.5rem, 28vw, 23rem); }
+-  .cuentas { position: sticky; top: 3.75rem; max-height: calc(100dvh - 3.75rem); overflow-y: auto; }
+-}
+-@media (max-width: 44rem) {
+-  .pantalla[data-vista="preparar"] .cuentas, .pantalla[data-vista="cuentas"] .pared { display: none; }
+-  .pantalla[data-estacion="barra"] .pared { padding-bottom: calc(9rem + var(--hueco-insignia)); }
+-  .aviso { bottom: calc(4.5rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); }
+-}
+*** Update File: components/BarraRestaurante.tsx
+@@
+ import styles from "./BarraRestaurante.module.css";
++
++// Quien atiende las mesas también prepara en la barra: entre estas dos va y viene todo el día
++const DE_IDA_Y_VUELTA: Partial<Record<Pantalla, Pantalla>> = { "/mesas": "/barra", "/barra": "/mesas" };
+ 
+@@
+   const pantallas = quien ? pantallasDe(quien) : [];
++  const otra = DE_IDA_Y_VUELTA[pantalla];
+ 
+@@
+       <h1 className={styles.titulo}>{PANTALLAS[pantalla]} {sucursal && <span>de {SUCURSALES[sucursal]}</span>}</h1>
++
++      {/* En el teléfono no cabe, y tampoco hace falta: Mesas ya trae lo de la barra */}
++      {otra && pantallas.includes(otra) && <Link to={otra} className={`${styles.boton} ${styles.otra}`}>{PANTALLAS[otra]}</Link>}
+ 
+*** Update File: components/BarraRestaurante.module.css
+@@
+ .campana { width: 1.625rem; height: 1.625rem; }
++.otra { text-decoration: none; }
++@media (max-width: 44rem) { .otra { display: none; } }
+ 
+*** Update File: base.css
+@@
+ 
++/* Al moverse con el teclado, lo enfocado se detiene antes de la barra de arriba y, en el teléfono, de las pestañas */
++html { scroll-padding: calc(4.75rem + env(safe-area-inset-top)) 0 calc(1rem + var(--hueco-insignia)); }
++@media (max-width: 44rem) { html { scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); } }
++
+ /* No se ve, pero el lector de pantalla sí lo lee */
+*** End Patch

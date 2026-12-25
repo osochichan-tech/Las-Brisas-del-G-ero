@@ -11,7 +11,7 @@ export default defineScreens({
   screens: [
     { ...sabado, title: "Mesas", description: "Un sábado a las 3: cada 20 segundos alguien pide o llama. Todo es inventado: toca lo que quieras." },
     { ...sabado, route: "/cocina", title: "Cocina", description: "El mismo sábado: aquí sale lo que confirmes en Mesas" },
-    { ...sabado, route: "/barra", title: "Barra", description: "El mismo sábado: los cócteles, la Torre y las bebidas" },
+    { ...sabado, route: "/barra", title: "Barra", description: "El mismo sábado, para quien prepara en la barra y también atiende las mesas" },
     { ...sabado, route: "/admin", title: "Panel del dueño", description: "Pedidos de la página, reservaciones, reseñas y ventas" },
     { ...sabado, route: "/mesas/qr", title: "Códigos QR", description: "Son inventados: no imprimas estos" },
     { ...sabado, route: "/aparatos", title: "Aparatos", description: "Para que la cocina, la barra y los meseros entren sin la cuenta del dueño" },

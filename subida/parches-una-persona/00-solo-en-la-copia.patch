@@ -1,0 +1,64 @@
+*** Begin Patch
+*** Add File: endpoints/__dev/mesas_POST.schema.ts
++import type { Tablero } from "../../helpers/tablero";
++import type { PagoDeHoy } from "../admin/caja_GET.schema";
++
++export type OutputType = { porQueNo: string | null; tablero: Tablero; pagos: PagoDeHoy[] };
+*** Add File: endpoints/__dev/mesas_POST.ts
++// =============================================================================
++// SOLO PARA PROBAR (la carpeta __dev no se publica). Hace lo mismo que los
++// endpoints de admin/ pero sin iniciar sesión, para probarlos sin crear cuentas.
++// Se borra antes de unir la copia: la vista previa del proyecto principal usa la
++// base de datos de verdad, y esto sería una puerta sin llave.
++// =============================================================================
++import superjson from "superjson";
++import { pagosDeHoy, ponerBanco } from "../../helpers/caja";
++import { avisarPantallas, cambiarCodigo, guardarAccion, ponerMesas } from "../../helpers/mesas";
++import type { OutputType } from "./mesas_POST.schema";
++
++export async function handle(request: Request) {
++  const { sucursal, accion, quien = "dueño", cuantas, numero, banco } = superjson.parse<any>(await request.text());
++  const porQueNo = accion ? await guardarAccion(sucursal, accion, { quien, nombre: `Prueba: ${quien}` }) : null;
++  if (cuantas) await ponerMesas(sucursal, cuantas);
++  if (numero) await cambiarCodigo(sucursal, numero);
++  if (banco !== undefined) await ponerBanco(banco);
++  const [tablero, pagos] = await Promise.all([avisarPantallas(sucursal), pagosDeHoy()]);
++  return new Response(superjson.stringify({ porQueNo, tablero, pagos } satisfies OutputType), { headers: { "Content-Type": "application/json" } });
++}
+*** Add File: endpoints/__dev/puente_POST.schema.ts
++export type OutputType = { status: number; encabezados: Record<string, string>; cuerpo: string };
+*** Add File: endpoints/__dev/puente_POST.ts
++// =============================================================================
++// SOLO PARA PROBAR (la carpeta __dev no se publica).
++//
++// La dirección de PRUEBA de Floot no deja pasar llamadas de otras páginas; la
++// publicada sí. Este puente llama a los endpoints de la página como si vinieran
++// de Cloudflare, para poder revisarlos antes de publicar.
++// =============================================================================
++import { handle as asistente } from "../asistente_POST";
++import { handle as cuenta } from "../mesa/cuenta_GET";
++import { handle as estado } from "../mesa/estado_GET";
++import { handle as llamada } from "../mesa/llamada_POST";
++import { handle as pedido } from "../mesa/pedido_POST";
++
++export const flootPreviewPublic = true;
++
++const RUTAS: Record<string, (request: Request) => Promise<Response>> = {
++  asistente,
++  "mesa/cuenta": cuenta,
++  "mesa/estado": estado,
++  "mesa/llamada": llamada,
++  "mesa/pedido": pedido,
++};
++
++export async function handle(request: Request) {
++  const { ruta, metodo, origen, cuerpo } = JSON.parse(await request.text());
++  const respuesta = await RUTAS[ruta.split("?")[0]](
++    new Request(`https://prueba/_api/${ruta}`, { method: metodo, headers: origen ? { Origin: origen } : {}, body: cuerpo }),
++  );
++  return new Response(
++    JSON.stringify({ status: respuesta.status, encabezados: Object.fromEntries(respuesta.headers), cuerpo: await respuesta.text() }),
++    { headers: { "Content-Type": "application/json" } },
++  );
++}
+*** End Patch

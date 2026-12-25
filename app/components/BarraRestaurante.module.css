@@ -28,6 +28,8 @@
 }
 .boton:active { transform: scale(0.97); }
 .campana { width: 1.625rem; height: 1.625rem; }
+.otra { text-decoration: none; }
+@media (max-width: 44rem) { .otra { display: none; } }
 
 .menu {
   inset: calc(4rem + env(safe-area-inset-top)) 0.5rem auto auto;

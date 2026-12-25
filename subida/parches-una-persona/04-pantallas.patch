@@ -1,0 +1,335 @@
+*** Begin Patch
+*** Add File: pages/barra.tsx
++// =============================================================================
++// /barra — Para la tableta que se queda en la barra. Quien está ahí también
++// atiende las mesas, así que tiene todo: a la izquierda lo que prepara (cócteles,
++// la Torre de mariscos y bebidas, ver helpers/estaciones), y a la derecha lo que
++// piden las mesas y las cuentas. En el teléfono es una cosa a la vez.
++// =============================================================================
++import { motion } from "motion/react";
++import { useState } from "react";
++import { BarraAviso } from "../components/BarraAviso";
++import { BarraRestaurante } from "../components/BarraRestaurante";
++import { Cobro } from "../components/Cobro";
++import { Cuentas } from "../components/Cuentas";
++import { Hoja } from "../components/Hoja";
++import { Pestanas } from "../components/Pestanas";
++import { PorAtender } from "../components/PorAtender";
++import { EnSucursal } from "../components/Restaurante";
++import { Riel } from "../components/Riel";
++import { SUCURSALES, type Sucursal } from "../helpers/comanda";
++import { conDeshacer } from "../helpers/conDeshacer";
++import { paraElTimbre, porAtender, porPreparar, resumirMesas } from "../helpers/tablero";
++import { useAhora } from "../helpers/useAhora";
++import { useAviso } from "../helpers/useAviso";
++import { useMesas } from "../helpers/useMesas";
++import { usePantallaEncendida } from "../helpers/usePantallaEncendida";
++import { useTimbre } from "../helpers/useTimbre";
++import styles from "./barra.module.css";
++
++export default function BarraPage() {
++  return (
++    <EnSucursal>
++      {(sucursal, cambiarSucursal) => <Barra sucursal={sucursal} cambiarSucursal={cambiarSucursal} />}
++    </EnSucursal>
++  );
++}
++
++function Barra({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucursal?: () => void }) {
++  const { aviso, avisar, quitar } = useAviso();
++  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, avisar);
++  const ahora = useAhora(desfase);
++  usePantallaEncendida();
++
++  const pendientes = tablero && porAtender(tablero);
++  const tareas = tablero && porPreparar(tablero, "barra"); // estas cuelgan de la barra
++  const loDemas = pendientes?.filter((p) => p.tipo !== "preparar") ?? [];
++  const mesas = tablero ? resumirMesas(tablero) : [];
++  const timbre = useTimbre(pendientes && paraElTimbre(pendientes), { insistir: true });
++
++  const [vista, setVista] = useState<"preparar" | "atender">("preparar"); // solo cuenta en el teléfono
++
++  // La mesa que se está cobrando. Al cerrar no se olvida cuál era: así la hoja no se vacía mientras se va
++  const [hoja, setHoja] = useState({ abierta: false, numero: 0 });
++  const cobrar = (numero: number) => setHoja({ abierta: true, numero });
++  const cerrar = () => setHoja((antes) => ({ ...antes, abierta: false }));
++  const deCerca = mesas.find((m) => m.numero === hoja.numero);
++
++  return (
++    <>
++      <title>{`${pendientes?.length ? `(${pendientes.length}) ` : ""}Barra de ${SUCURSALES[sucursal]}`}</title>
++      <meta name="robots" content="noindex" />
++      <BarraRestaurante pantalla="/barra" sucursal={sucursal} cambiarSucursal={cambiarSucursal} timbre={timbre} />
++
++      <main className={styles.pantalla} data-vista={vista}>
++        <Riel
++          estacion="barra"
++          tareas={tareas}
++          fallo={fallo}
++          reintentar={reintentar}
++          ahora={ahora}
++          vacio="Nada por preparar. Lo que mandes a la barra se cuelga aquí."
++          boton="Ya la entregué"
++          alTocar={({ de, parte }) => conDeshacer(hacer, avisar).entregar(de, parte)}
++          className={styles.pared}
++        />
++
++        {tablero && (
++          <>
++            {/* layoutScroll: esta columna se recorre sola, y sin esto lo que se acomoda brincaría */}
++            <motion.div layoutScroll className={styles.lado}>
++              <PorAtender pendientes={loDemas} mesas={mesas} ahora={ahora} hacer={hacer} avisar={avisar} alCobrar={cobrar} cuentaCompleta />
++              <Cuentas mesas={mesas} cobradas={tablero.cobradas} ahora={ahora} hacer={hacer} avisar={avisar} alCobrar={cobrar} />
++            </motion.div>
++            <Pestanas
++              opciones={[
++                { valor: "preparar", texto: "Por preparar", cuantos: tareas?.length },
++                { valor: "atender", texto: "Por atender", cuantos: loDemas.length },
++              ]}
++              valor={vista}
++              alEscoger={setVista}
++            />
++          </>
++        )}
++      </main>
++
++      <Hoja titulo={`Mesa ${hoja.numero}`} abierta={hoja.abierta} cerrar={cerrar}>
++        {deCerca && <Cobro mesa={deCerca} hacer={hacer} avisar={avisar} cerrar={cerrar} />}
++      </Hoja>
++      <BarraAviso aviso={aviso} quitar={quitar} className={styles.aviso} />
++    </>
++  );
++}
+*** Add File: pages/barra.module.css
++.pantalla { display: grid; }
++.lado { display: grid; align-content: start; gap: 2.5rem; padding: 1.25rem 1rem 7rem; }
++
++/* Lo de un lado se queda a la vista aunque la fila de comandas sea larga */
++@media (min-width: 44.01rem) {
++  .pantalla { grid-template-columns: minmax(0, 1fr) clamp(20rem, 32vw, 25rem); }
++  .lado { position: sticky; top: 3.75rem; max-height: calc(100dvh - 3.75rem); overflow-y: auto; }
++}
++@media (max-width: 44rem) {
++  .pantalla[data-vista="preparar"] .lado, .pantalla[data-vista="atender"] .pared { display: none; }
++  .pantalla .pared, .lado { padding-bottom: calc(9rem + var(--hueco-insignia)); }
++  .aviso { bottom: calc(4.5rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); }
++}
+*** Add File: pages/cocina.tsx
++// =============================================================================
++// /cocina — Las comandas confirmadas, con lo que sale de la cocina.
++// =============================================================================
++import { BarraAviso } from "../components/BarraAviso";
++import { BarraRestaurante } from "../components/BarraRestaurante";
++import { EnSucursal } from "../components/Restaurante";
++import { Riel } from "../components/Riel";
++import { SUCURSALES, type Sucursal } from "../helpers/comanda";
++import { conDeshacer } from "../helpers/conDeshacer";
++import { porPreparar } from "../helpers/tablero";
++import { useAhora } from "../helpers/useAhora";
++import { useAviso } from "../helpers/useAviso";
++import { useMesas } from "../helpers/useMesas";
++import { usePantallaEncendida } from "../helpers/usePantallaEncendida";
++import { useTimbre } from "../helpers/useTimbre";
++
++export default function CocinaPage() {
++  return (
++    <EnSucursal>
++      {(sucursal, cambiarSucursal) => <Cocina sucursal={sucursal} cambiarSucursal={cambiarSucursal} />}
++    </EnSucursal>
++  );
++}
++
++function Cocina({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucursal?: () => void }) {
++  const { aviso, avisar, quitar } = useAviso();
++  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, avisar);
++  const ahora = useAhora(desfase);
++  usePantallaEncendida();
++
++  const tareas = tablero && porPreparar(tablero, "cocina");
++  // Con las cantidades en la clave también suena si corrigen una que ya estaba colgada
++  const timbre = useTimbre(tareas?.map(({ de }) => `nueva-${de.id}-${de.lineas.map((l) => l.qty)}`), { insistir: false });
++
++  return (
++    <>
++      <title>{`${tareas?.length ? `(${tareas.length}) ` : ""}Cocina de ${SUCURSALES[sucursal]}`}</title>
++      <meta name="robots" content="noindex" />
++      <BarraRestaurante pantalla="/cocina" sucursal={sucursal} cambiarSucursal={cambiarSucursal} timbre={timbre} />
++
++      <main>
++        <Riel
++          estacion="cocina"
++          tareas={tareas}
++          fallo={fallo}
++          reintentar={reintentar}
++          ahora={ahora}
++          vacio="Nada pendiente. Cuando el mesero mande algo para la cocina, se cuelga aquí."
++          boton="Ya está"
++          alTocar={({ de }) => conDeshacer(hacer, avisar).yaEsta(de, "cocina")}
++        />
++      </main>
++      <BarraAviso aviso={aviso} quitar={quitar} />
++    </>
++  );
++}
+*** Add File: pages/mesas.tsx
++// =============================================================================
++// /mesas — Para el teléfono o la tableta que se trae en la mano: a la izquierda lo
++// que hay que hacer ahora, también lo de la barra; a la derecha, el salón visto
++// desde arriba. En el teléfono es una cosa a la vez.
++// =============================================================================
++import { useState } from "react";
++import { Link } from "react-router";
++import { BarraAviso } from "../components/BarraAviso";
++import { BarraRestaurante } from "../components/BarraRestaurante";
++import { Boton } from "../components/Boton";
++import { Cinta } from "../components/Cinta";
++import { Cobro } from "../components/Cobro";
++import { Hoja } from "../components/Hoja";
++import { HojaMesa } from "../components/HojaMesa";
++import { MesaPintada } from "../components/MesaPintada";
++import { Pestanas } from "../components/Pestanas";
++import { PorAtender } from "../components/PorAtender";
++import { EnSucursal } from "../components/Restaurante";
++import { Vacio } from "../components/Vacio";
++import { SUCURSALES, type Sucursal } from "../helpers/comanda";
++import { conDeshacer } from "../helpers/conDeshacer";
++import { paraElTimbre, porAtender, resumirMesas } from "../helpers/tablero";
++import { useAhora } from "../helpers/useAhora";
++import { useAviso } from "../helpers/useAviso";
++import { useMesas } from "../helpers/useMesas";
++import { usePantallaEncendida } from "../helpers/usePantallaEncendida";
++import { useTimbre } from "../helpers/useTimbre";
++import styles from "./mesas.module.css";
++
++export default function MesasPage() {
++  return (
++    <EnSucursal>
++      {(sucursal, cambiarSucursal) => <Mesas sucursal={sucursal} cambiarSucursal={cambiarSucursal} />}
++    </EnSucursal>
++  );
++}
++
++function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucursal?: () => void }) {
++  const { aviso, avisar, quitar } = useAviso();
++  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, avisar);
++  const ahora = useAhora(desfase);
++  usePantallaEncendida();
++
++  const pendientes = tablero && porAtender(tablero);
++  const mesas = tablero ? resumirMesas(tablero) : [];
++  const timbre = useTimbre(pendientes && paraElTimbre(pendientes), { insistir: true });
++
++  const [vista, setVista] = useState<"atender" | "mesas">("atender"); // solo cuenta en el teléfono
++
++  // La mesa que se ve de cerca. Al cerrar no se olvida cuál era: así la hoja no se vacía mientras se va
++  const [hoja, setHoja] = useState({ abierta: false, numero: 0, cobrar: false });
++  const abrir = (numero: number, cobrar = false) => setHoja({ abierta: true, numero, cobrar });
++  const cerrar = () => setHoja((antes) => ({ ...antes, abierta: false }));
++  const deCerca = mesas.find((m) => m.numero === hoja.numero);
++
++  const { cancelar, mandarCuenta } = conDeshacer(hacer, avisar);
++
++  return (
++    <>
++      <title>{`${pendientes?.length ? `(${pendientes.length}) ` : ""}Mesas de ${SUCURSALES[sucursal]}`}</title>
++      <meta name="robots" content="noindex" />
++      <BarraRestaurante pantalla="/mesas" sucursal={sucursal} cambiarSucursal={cambiarSucursal} timbre={timbre} />
++
++      {pendientes && mesas.length > 0 ? (
++        <main className={styles.pantalla} data-vista={vista}>
++          <PorAtender pendientes={pendientes} mesas={mesas} ahora={ahora} hacer={hacer} avisar={avisar} alCobrar={(numero) => abrir(numero, true)} className={styles.atender} />
++
++          <section className={styles.mesas} aria-labelledby="mesas">
++            <Cinta id="mesas" className={styles.cinta}>Mesas</Cinta>
++            <div className={styles.plano}>
++              {mesas.map((mesa) => <MesaPintada key={mesa.numero} mesa={mesa} alAbrir={() => abrir(mesa.numero)} />)}
++            </div>
++          </section>
++
++          <Pestanas
++            opciones={[{ valor: "atender", texto: "Por atender", cuantos: pendientes.length }, { valor: "mesas", texto: "Mesas" }]}
++            valor={vista}
++            alEscoger={setVista}
++          />
++        </main>
++      ) : (
++        <main className={styles.espera}>
++          {pendientes ? (
++            <Vacio>Todavía no hay mesas. Dalas de alta en <Link to="/mesas/qr">Códigos QR</Link>.</Vacio>
++          ) : fallo ? (
++            <>
++              <p>No se pudieron leer las mesas. Revisa el internet.</p>
++              <Boton onClick={reintentar}>Intentar de nuevo</Boton>
++            </>
++          ) : (
++            <p>Cargando las mesas…</p>
++          )}
++        </main>
++      )}
++
++      <Hoja titulo={`Mesa ${hoja.numero}`} abierta={hoja.abierta} cerrar={cerrar}>
++        {deCerca &&
++          (hoja.cobrar ? (
++            <Cobro mesa={deCerca} hacer={hacer} avisar={avisar} cerrar={cerrar} />
++          ) : (
++            <HojaMesa
++              mesa={deCerca}
++              sucursal={sucursal}
++              ahora={ahora}
++              alCobrar={() => abrir(hoja.numero, true)}
++              alMandarCuenta={() => {
++                cerrar();
++                mandarCuenta(hoja.numero);
++              }}
++              alCorregir={({ id }, cantidades) => hacer({ tipo: "corregir", id, cantidades })}
++              alCancelar={cancelar}
++            />
++          ))}
++      </Hoja>
++      <BarraAviso aviso={aviso} quitar={quitar} className={styles.aviso} />
++    </>
++  );
++}
+*** Update File: pages/mesas.module.css
+@@
+ }
+-.atender, .mesas { display: grid; gap: 1.25rem; }
+-
+-.cola { display: grid; gap: 1.75rem; }
+-/* Lo principal ocupa casi todo el renglón. Si "Corregir" no cabe a un lado, baja y llena el suyo */
+-.principal { flex: 9 1 auto; padding-inline: 0.75rem; }
+-.principal + * { flex: 1 1 auto; padding-inline: 0.75rem; }
+-.recoger { display: flex; justify-content: space-between; gap: 0.75rem; }
+-.recoger strong { color: var(--color-azul-cinta); font-size: 1.125rem; }
+ 
+@@
+    que quepan todas sin recorrer la pantalla. Dieciséis se acomodan seis, seis y cuatro. */
+-.mesas { position: sticky; top: 5rem; container-type: inline-size; }
++.mesas { display: grid; gap: 1.25rem; position: sticky; top: 5rem; container-type: inline-size; }
+ .plano { --columnas: 4; --hueco: 0.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem var(--hueco); }
+*** Update File: pages/aparatos.tsx
+@@
+ const QUE_HACE: Record<Puesto, string> = {
+-  mesero: "Ve las mesas, la cocina y la barra. Confirma, entrega y cobra.",
++  mesero: "Para traer en la mano: lo que piden las mesas, lo que falta preparar en la barra y cobrar.",
+   cocina: "Ve nada más lo que sale de la cocina.",
+-  barra: "Ve nada más lo que sale de la barra.",
++  barra: "Para dejar en la barra: hace lo mismo que el mesero, con las comandas en grande.",
+ };
+*** Add File: pages/barra.__example.tsx
++import { defineScreens } from "@floot/examples";
++import { restauranteDeMuestra, SABADO } from "../helpers/restauranteDeMuestra";
++
++export default defineScreens({
++  screens: [
++    { ...restauranteDeMuestra(SABADO), title: "Sábado a las 3", description: "Cada 20 segundos alguien pide o llama. Todo es inventado: toca lo que quieras." },
++    { ...restauranteDeMuestra({ abierto: false }), title: "Nada pendiente" },
++  ],
++});
+*** Update File: pages/mesas.__example.tsx
+@@
+     { ...sabado, route: "/cocina", title: "Cocina", description: "El mismo sábado: aquí sale lo que confirmes en Mesas" },
+-    { ...sabado, route: "/barra", title: "Barra", description: "El mismo sábado: los cócteles, la Torre y las bebidas" },
++    { ...sabado, route: "/barra", title: "Barra", description: "El mismo sábado, para quien prepara en la barra y también atiende las mesas" },
+     { ...sabado, route: "/admin", title: "Panel del dueño", description: "Pedidos de la página, reservaciones, reseñas y ventas" },
+*** End Patch

@@ -4,7 +4,7 @@ import carta from "../carta-supabase.json";
 import { armarLineas, leer, leerEnvio, mesaSchema, paraElTelefono, totalDe, type PlatilloCarta } from "../app/helpers/comanda";
 import { cuentaDelCliente, llamadaSchema } from "../app/helpers/cuentaDelCliente";
 import { crearMundo, SABADO } from "../app/helpers/restauranteDeMuestra";
-import { porAtender, porCobrar, porPreparar, resumirMesas, type Comanda } from "../app/helpers/tablero";
+import { clave, porAtender, porPreparar, type Comanda } from "../app/helpers/tablero";
 import { z } from "zod";
 
 const MESA = 7; // la del teléfono
@@ -87,7 +87,13 @@ for (const b of botones) b.addEventListener("click", () => ver(b.value));
 const ancha = matchMedia("(min-width: 68rem)"); const acomodar = () => ver(ancha.matches ? "mesero" : "cliente"); ancha.addEventListener("change", acomodar); acomodar();
 
 // Un punto en la pestaña que no estás viendo cuando ahí hay algo nuevo
-const loDe = { mesero: () => porAtender(tableros.cubitos).map((p) => `${p.tipo} ${p.de.id} ${p.tipo === "lista" ? p.parte.estacion : ""}`), cocina: () => porPreparar(tableros.cubitos, "cocina").map((c) => String(c.id)), barra: () => [...porPreparar(tableros.cubitos, "barra").map((c) => String(c.id)), ...porCobrar(resumirMesas(tableros.cubitos)).pedidas.map((m) => `cuenta ${m.numero} ${m.cuenta?.id}`)], dueno: () => pantalla.backend["admin/caja_GET"]().pagos.map((p) => p.id) };
+const pendientes = () => porAtender(tableros.cubitos).map(clave); // quien atiende las mesas es también quien está en la barra
+const loDe = {
+  mesero: pendientes,
+  cocina: () => porPreparar(tableros.cubitos, "cocina").map(({ de }) => String(de.id)),
+  barra: pendientes,
+  dueno: () => pantalla.backend["admin/caja_GET"]().pagos.map((p) => p.id),
+};
 const visto: Record<string, string[]> = {};
 function despues() {
   for (const [cual, leer] of Object.entries(loDe)) {

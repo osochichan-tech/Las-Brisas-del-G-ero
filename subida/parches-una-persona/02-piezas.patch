@@ -1,0 +1,247 @@
+*** Begin Patch
+*** Add File: components/Cuenta.tsx
++import { juntar, queLlevar, sumar } from "../helpers/cobro";
++import { pesos } from "../helpers/comanda";
++import { haceCuanto, type Mesa } from "../helpers/tablero";
++import { Boton } from "./Boton";
++import { Comanda } from "./Comanda";
++import styles from "./Cuenta.module.css";
++
++type Props = {
++  mesa: Mesa;
++  ahora: number;
++  alCobrar: () => void;
++  alAtender?: () => void; // si nadie la ha visto
++  className?: string;
++};
++
++/** La cuenta de una mesa como llega a la barra: con todo lo que pidieron, para no volver a escribirlo de memoria. */
++export function Cuenta({ mesa: { numero, comandas, total, pagos, falta, cuenta }, ahora, alCobrar, alAtender, className }: Props) {
++  const lleva = cuenta && queLlevar(cuenta, falta);
++  return (
++    <Comanda
++      titulo={`Mesa ${numero}`}
++      comanda={{ lineas: juntar(comandas.filter((c) => !c.pagada).flatMap((c) => c.lineas)), total }}
++      hora={cuenta ? `Pidió la cuenta ${haceCuanto(cuenta.desde, ahora)}` : "Pagan entre varios"}
++      precios
++      className={className}
++    >
++      {pagos.length > 0 && <p className={styles.dice}>Ya dieron {pesos(sumar(pagos))}, {falta > 0 ? `faltan ${pesos(falta)}` : `sobran ${pesos(-falta)}`}</p>}
++      {lleva && <p className={styles.dice}>{lleva}</p>}
++      <Boton className={styles.cobrar} onClick={alCobrar}>{falta > 0 ? `Cobrar ${pesos(falta)}` : `Regresarles ${pesos(-falta)}`}</Boton>
++      {alAtender && <Boton tono="contorno" onClick={alAtender}>Ya voy</Boton>}
++    </Comanda>
++  );
++}
+*** Add File: components/Cuenta.module.css
++.dice { flex-basis: 100%; font-weight: 700; text-wrap: balance; }
++.cobrar { flex: 1; }
+*** Add File: components/Cuentas.tsx
++import { AnimatePresence, motion } from "motion/react";
++import { METODOS, sumar } from "../helpers/cobro";
++import { pesos } from "../helpers/comanda";
++import { haceCuanto, porCobrar, sePuedeDeshacer, type Accion, type Cobrada, type Mesa } from "../helpers/tablero";
++import type { Aviso } from "../helpers/useAviso";
++import { Boton } from "./Boton";
++import { Cinta } from "./Cinta";
++import { Cuenta } from "./Cuenta";
++import styles from "./Cuentas.module.css";
++
++type Props = {
++  mesas: Mesa[];
++  cobradas: Cobrada[];
++  ahora: number;
++  hacer: (accion: Accion) => void;
++  avisar: (aviso: Aviso) => void;
++  alCobrar: (mesa: number) => void;
++  className?: string;
++};
++
++/** Las cuentas abiertas y las que se acaban de cobrar. La que apenas piden sale en PorAtender; con "Ya voy" pasa a
++ *  esperar aquí. También se puede cobrar a quien se acerca a la barra sin haberla pedido. */
++export function Cuentas({ mesas, cobradas, ahora, hacer, avisar, alCobrar, className = "" }: Props) {
++  const { pedidas, otras } = porCobrar(mesas);
++  if (!pedidas.length && !otras.length && !cobradas.length) return null;
++
++  // Se quita el último pago anotado a mano, y con eso la cuenta se vuelve a abrir
++  const deshacer = ({ mesa, pagos }: Cobrada) => {
++    const ultimo = pagos.findLast((p) => p.metodo !== "enlinea");
++    if (!ultimo) return;
++    hacer({ tipo: "quitarPago", id: ultimo.id });
++    avisar({ texto: `La cuenta de la mesa ${mesa} está abierta otra vez` });
++  };
++
++  return (
++    <section className={`${styles.cuentas} ${className}`} aria-labelledby="cuentas">
++      <Cinta id="cuentas">Cuentas</Cinta>
++
++      <ul className={styles.papeles}>
++        <AnimatePresence mode="popLayout" initial={false}>
++          {pedidas.map((mesa) => (
++            <motion.li
++              key={mesa.numero}
++              layout="position"
++              initial={{ opacity: 0, y: -16 }}
++              animate={{ opacity: 1, y: 0 }}
++              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
++              transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
++            >
++              <Cuenta mesa={mesa} ahora={ahora} alCobrar={() => alCobrar(mesa.numero)} />
++            </motion.li>
++          ))}
++        </AnimatePresence>
++      </ul>
++
++      {otras.length > 0 && (
++        <div>
++          <h3 className={styles.titulo}>Todavía no la piden</h3>
++          <ul className={styles.lista}>
++            {otras.map(({ numero, falta }) => (
++              <li key={numero}>
++                <span>Mesa {numero}</span> <strong>{pesos(falta)}</strong>
++                <Boton tono="contorno" aria-label={`Cobrar la mesa ${numero}`} onClick={() => alCobrar(numero)}>Cobrar</Boton>
++              </li>
++            ))}
++          </ul>
++        </div>
++      )}
++
++      {cobradas.length > 0 && (
++        <div>
++          <h3 className={styles.titulo}>Ya pagaron</h3>
++          <ul className={`${styles.lista} ${styles.cobradas}`}>
++            {cobradas.map((cobrada) => (
++              <li key={cobrada.pagos[0].id}>
++                <span>Mesa {cobrada.mesa}</span> <strong>{pesos(sumar(cobrada.pagos))}</strong>
++                {sePuedeDeshacer(cobrada, mesas, ahora) && (
++                  <Boton tono="texto" aria-label={`Deshacer el pago de ${pesos(sumar(cobrada.pagos))} de la mesa ${cobrada.mesa}`} onClick={() => deshacer(cobrada)}>Deshacer</Boton>
++                )}
++                <small>{[...new Set(cobrada.pagos.map((p) => METODOS[p.metodo]))].join(" y ")}, {haceCuanto(cobrada.hora, ahora)}</small>
++              </li>
++            ))}
++          </ul>
++        </div>
++      )}
++    </section>
++  );
++}
+*** Add File: components/Cuentas.module.css
++.cuentas { display: grid; align-content: start; gap: 1.25rem; }
++.papeles { display: grid; gap: 1.75rem; }
++.papeles:empty { display: none; }
++
++.titulo { margin-bottom: 0.25rem; font-size: 1.25rem; }
++.lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 0.75rem; min-height: 3.5rem; border-top: 1px solid var(--color-orilla); }
++/* Aunque ya no se pueda deshacer, las cantidades siguen en la misma columna */
++.cobradas li { grid-template-columns: minmax(0, 1fr) auto 5.75rem; grid-template-rows: 2.75rem auto; }
++.cobradas small { grid-column: 1 / -1; grid-row: 2; margin-top: -0.375rem; padding-bottom: 0.625rem; color: var(--color-arena); font-size: 1rem; }
+*** Add File: components/PorAtender.tsx
++import { AnimatePresence, motion } from "motion/react";
++import { conDeshacer } from "../helpers/conDeshacer";
++import { lasDe, lugar } from "../helpers/estaciones";
++import { clave, haceCuanto, type Accion, type Mesa, type Pendiente } from "../helpers/tablero";
++import type { Aviso } from "../helpers/useAviso";
++import { Boton } from "./Boton";
++import { Cinta } from "./Cinta";
++import { Comanda } from "./Comanda";
++import { ComandaEditable } from "./ComandaEditable";
++import { Cuenta } from "./Cuenta";
++import { FranjaLlamada } from "./FranjaLlamada";
++import { Vacio } from "./Vacio";
++import styles from "./PorAtender.module.css";
++
++type Props = {
++  pendientes: Pendiente[];
++  mesas: Mesa[];
++  ahora: number;
++  hacer: (accion: Accion) => void;
++  avisar: (aviso: Aviso) => void;
++  alCobrar: (mesa: number) => void;
++  cuentaCompleta?: boolean; // en la barra sale con todo lo que pidieron; en la mano, nada más cuánto es
++  className?: string;
++};
++
++/** Lo que hay que hacer ahora, con lo más urgente arriba. Es la misma lista en Mesas y en Barra. */
++export function PorAtender({ pendientes, mesas, ahora, hacer, avisar, alCobrar, cuentaCompleta, className = "" }: Props) {
++  const { confirmar, cancelar, entregar } = conDeshacer(hacer, avisar);
++
++  const dibujar = (p: Pendiente) => {
++    switch (p.tipo) {
++      case "llamada": {
++        const mesa = mesas.find((m) => m.numero === p.de.mesa);
++        const botones = { alAtender: () => hacer({ tipo: "atender", id: p.de.id }), alCobrar: () => alCobrar(p.de.mesa) };
++        return cuentaCompleta && p.de.motivo === "cuenta" && mesa?.falta ? (
++          <Cuenta mesa={mesa} ahora={ahora} {...botones} />
++        ) : (
++          <FranjaLlamada llamada={p.de} falta={mesa?.falta ?? 0} ahora={ahora} {...botones} />
++        );
++      }
++      case "nueva":
++        return (
++          <ComandaEditable comanda={p.de} ahora={ahora} alCorregir={(cantidades) => hacer({ tipo: "corregir", id: p.de.id, cantidades })} alCancelar={() => cancelar(p.de)}>
++            <Boton className={styles.principal} onClick={() => confirmar(p.de)}>Mandar a {lugar(lasDe(p.de.lineas))}</Boton>
++          </ComandaEditable>
++        );
++      case "lista":
++      case "preparar":
++        return (
++          <Comanda
++            titulo={`Mesa ${p.de.mesa}`}
++            comanda={p.de}
++            pinturas={p.tipo === "preparar"}
++            hora={
++              <span className={styles.donde}>
++                <strong>{p.tipo === "lista" ? `Recógela en la ${p.parte.estacion}` : "Prepárala en la barra"}</strong>{" "}
++                <span>{haceCuanto(p.parte.lista ?? p.de.confirmada ?? p.de.pedida, ahora)}</span>
++              </span>
++            }
++          >
++            <Boton tono="azul" className={styles.principal} onClick={() => entregar(p.de, p.parte)}>Ya la entregué</Boton>
++          </Comanda>
++        );
++    }
++  };
++
++  return (
++    <section className={`${styles.atender} ${className}`} aria-labelledby="atender">
++      <Cinta id="atender" className={styles.cinta}>Por atender</Cinta>
++      {pendientes.length === 0 && <Vacio>Todo atendido. Aquí sale lo que pidan las mesas y quien te llame.</Vacio>}
++      <ul className={styles.cola}>
++        {/* popLayout: lo que se va deja de ocupar lugar en ese momento, y lo demás se acomoda sin esperarlo */}
++        <AnimatePresence mode="popLayout" initial={false}>
++          {pendientes.map((pendiente) => (
++            <motion.li
++              key={clave(pendiente)}
++              layout="position"
++              data-tipo={pendiente.tipo}
++              initial={{ opacity: 0, y: -16 }}
++              animate={{ opacity: 1, y: 0 }}
++              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
++              transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
++            >
++              {dibujar(pendiente)}
++            </motion.li>
++          ))}
++        </AnimatePresence>
++      </ul>
++    </section>
++  );
++}
+*** Add File: components/PorAtender.module.css
++.atender { display: grid; align-content: start; gap: 1.25rem; }
++.cola { display: grid; gap: 1.75rem; }
++.cola:empty { display: none; }
++
++/* Lo principal ocupa casi todo el renglón. Si "Corregir" no cabe a un lado, baja y llena el suyo */
++.principal { flex: 9 1 auto; padding-inline: 0.75rem; }
++.principal + * { flex: 1 1 auto; padding-inline: 0.75rem; }
++
++/* A dónde ir por ella: la cocina y la barra terminan cada una a su tiempo */
++.donde { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.75rem; }
++.donde strong { color: var(--color-azul-cinta); font-size: 1.125rem; }
++
++@media (max-width: 44rem) {
++  /* La pestaña de abajo ya dice qué se está viendo: la cinta queda solo para el lector de pantalla */
++  .cinta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
++}
+*** End Patch

@@ -48,7 +48,7 @@ const recorridos = {
     await paso("mandar el pedido", () => tel.getByRole("button", { name: "Enviar a mi mesero" }).tap());
     await paso("mandarlo a la barra", () => suya.getByRole("button", { name: "Mandar a la barra" }).tap());
     await ir("barra");
-    await paso("terminar en la barra", () => barra.locator("ul > li").filter({ hasText: "Mesa 7" }).getByRole("button", { name: "Ya está" }).first().tap());
+    await paso("entregar lo de la barra", () => barra.locator("section[data-estacion] li").filter({ hasText: "Mesa 7" }).getByRole("button", { name: "Ya la entregué" }).first().tap());
     await ir("mesero");
     await paso("abrir el menú", () => mesero.getByRole("button", { name: "Menú" }).tap());
     await paso("ir al panel", () => mesero.getByRole("link", { name: "Panel del dueño" }).tap());
@@ -66,7 +66,7 @@ const recorridos = {
     await mesero.getByRole("dialog").getByRole("button", { name: "Cerrar" }).tap();
     await ir("barra");
     const cuentas = barra.getByRole("region", { name: "Cuentas" });
-    await paso("la barra abre el cobro", () => cuentas.locator("li").filter({ hasText: "Mesa 7" }).getByRole("button", { name: /^Cobrar/ }).first().tap());
+    await paso("la barra abre el cobro", () => barra.locator("main li").filter({ hasText: "Mesa 7" }).getByRole("button", { name: /^Cobrar \$/ }).first().tap());
     await paso("y lo termina: el sello en el teléfono", () => barra.getByRole("dialog").getByRole("button", { name: /^Ya pagó/ }).tap());
     await paso("deshacer", () => cuentas.getByRole("button", { name: /^Deshacer el pago/ }).first().tap());
   },

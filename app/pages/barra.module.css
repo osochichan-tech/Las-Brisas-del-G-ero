@@ -1,0 +1,13 @@
+.pantalla { display: grid; }
+.lado { display: grid; align-content: start; gap: 2.5rem; padding: 1.25rem 1rem 7rem; }
+
+/* Lo de un lado se queda a la vista aunque la fila de comandas sea larga */
+@media (min-width: 44.01rem) {
+  .pantalla { grid-template-columns: minmax(0, 1fr) clamp(20rem, 32vw, 25rem); }
+  .lado { position: sticky; top: 3.75rem; max-height: calc(100dvh - 3.75rem); overflow-y: auto; }
+}
+@media (max-width: 44rem) {
+  .pantalla[data-vista="preparar"] .lado, .pantalla[data-vista="atender"] .pared { display: none; }
+  .pantalla .pared, .lado { padding-bottom: calc(9rem + var(--hueco-insignia)); }
+  .aviso { bottom: calc(4.5rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); }
+}

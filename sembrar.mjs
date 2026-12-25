@@ -19,7 +19,7 @@ const yaPagaron = async (mesa, hace, lineas, ...pagos) => {
   const id = await pide(mesa, hace + 60, ...lineas); await confirma(id, hace + 58); const partes = (await sql`select partes from orders where id = ${id}`)[0].partes; for (const { estacion } of partes) { await termina(id, estacion, hace + 40); await entrega(id, estacion); }
   for (const [metodo, monto, quien, quitado] of pagos) { const pago = crypto.randomUUID(); await toca({ tipo: "pagar", id: pago, mesa, metodo, monto }); if (quitado) await toca({ tipo: "quitarPago", id: pago }); await sql`update pagos set cobrado_por = ${quien}, quitado_por = ${quitado ? quien : null}, created_at = now() - ${hace + " minutes"}::interval where id = ${pago}`; }
   await sql`update pagos p set cerrado_at = o.paid_at - ${hace + " minutes"}::interval from orders o where o.id = ${id} and p.cerrado_at = o.paid_at and p.mesa_id = o.mesa_id`; await sql`update orders set paid_at = paid_at - ${hace + " minutes"}::interval where id = ${id}`; };
-await yaPagaron(7, 95, [l(40), l(142, 2)], ["efectivo", 331, "Teléfono de Juan"]);
+await yaPagaron(7, 95, [l(40), l(142, 2)], ["efectivo", 386, "Teléfono de Juan"]);
 await yaPagaron(5, 80, [l(13), l(1, 3)], ["efectivo", 200, "Tableta de la barra", true], ["terminal", 200, "Tableta de la barra"], ["efectivo", 204, "Teléfono de Juan"]);
 // servidas
 let id = await pide(1, 62, l(13), l(142, 4)); await confirma(id, 60); await termina(id, "barra", 56); await entrega(id, "barra");

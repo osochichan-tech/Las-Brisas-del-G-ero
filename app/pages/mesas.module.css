@@ -7,21 +7,13 @@
   margin-inline: auto;
   padding: 1.25rem 1rem 6rem;
 }
-.atender, .mesas { display: grid; gap: 1.25rem; }
-
-.cola { display: grid; gap: 1.75rem; }
-/* Lo principal ocupa casi todo el renglón. Si "Corregir" no cabe a un lado, baja y llena el suyo */
-.principal { flex: 9 1 auto; padding-inline: 0.75rem; }
-.principal + * { flex: 1 1 auto; padding-inline: 0.75rem; }
-.recoger { display: flex; justify-content: space-between; gap: 0.75rem; }
-.recoger strong { color: var(--color-azul-cinta); font-size: 1.125rem; }
 
 /* ---------- El salón ----------
    Se queda a la vista aunque la fila de comandas sea larga. Con flex, las mesas que sobran
    en el último renglón quedan al centro: siete se acomodan cuatro y tres.
    :has(> :nth-child(9)) quiere decir "si hay más de ocho": entonces las mesas se achican para
    que quepan todas sin recorrer la pantalla. Dieciséis se acomodan seis, seis y cuatro. */
-.mesas { position: sticky; top: 5rem; container-type: inline-size; }
+.mesas { display: grid; gap: 1.25rem; position: sticky; top: 5rem; container-type: inline-size; }
 .plano { --columnas: 4; --hueco: 0.5rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem var(--hueco); }
 .plano > * { flex: none; width: calc((100% - (var(--columnas) - 1) * var(--hueco)) / var(--columnas)); max-width: 15rem; }
 .plano:has(> :nth-child(9)) { --columnas: 6; row-gap: 0.5rem; font-size: 0.9375rem; }

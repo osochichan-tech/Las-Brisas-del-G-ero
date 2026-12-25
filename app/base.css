@@ -82,6 +82,10 @@ html { scrollbar-color: #a07a63 var(--color-abismo); }
 :root { --hueco-insignia: 0px; }
 :root:has(#__Floot-madewithFloot) { --hueco-insignia: 4.5rem; }
 
+/* Al moverse con el teclado, lo enfocado se detiene antes de la barra de arriba y, en el teléfono, de las pestañas */
+html { scroll-padding: calc(4.75rem + env(safe-area-inset-top)) 0 calc(1rem + var(--hueco-insignia)); }
+@media (max-width: 44rem) { html { scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); } }
+
 /* No se ve, pero el lector de pantalla sí lo lee */
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

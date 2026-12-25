@@ -1,0 +1,203 @@
+*** Begin Patch
+*** Update File: helpers/tablero.spec.tsx
+@@
+ import {
+-  aplicar, aplicarCompleto, cambiar, conPago, corregir, diceQueNo, elMasNuevo, haceCuanto, partesEn, porAtender, porCobrar, porPreparar, resumirMesas,
++  aplicar, aplicarCompleto, cambiar, conPago, corregir, diceQueNo, elMasNuevo, haceCuanto, paraElTimbre, partesEn, porAtender, porCobrar, porPreparar, resumirMesas,
+   sePuedeDeshacer, YA_HAY_OTRA_CUENTA, YA_PASO_RATO,
+@@
+ 
++  it("quien llama va antes que quien pide la cuenta, aunque la haya pedido primero: en la barra la cuenta es larga y lo taparía", () => {
++    const llamadas = [llamada({ id: 1, motivo: "cuenta", desde: aLas("19:20") }), llamada({ id: 2, desde: aLas("19:28") }), llamada({ id: 3, desde: aLas("19:25") })];
++    expect(porAtender(tablero({ llamadas })).map((p) => p.de.id)).toEqual([3, 2, 1]);
++  });
++
+   it("avisa de cada parte por su lado, con nada más lo que hay que recoger ahí", () => {
+@@
+ 
+-  it("no pide nada por lo que se está preparando o ya se sirvió", () => {
++  it("no pide nada por lo que está haciendo la cocina o ya se sirvió", () => {
+     expect(porAtender(tablero({ comandas: [repartida(parte("cocina"), parte("barra", "entregado", aLas("19:15")))] }))).toEqual([]);
++  });
++
++  it("al final, lo que hay que preparar en la barra: lo hace quien atiende las mesas", () => {
++    const pendientes = porAtender(
++      tablero({
++        comandas: [
++          repartida(parte("cocina"), parte("barra"), { id: 1, confirmada: aLas("19:12") }),
++          repartida(parte("cocina", "listo", aLas("19:20")), parte("barra"), { id: 2, confirmada: aLas("19:08") }),
++          comanda({ id: 3 }),
++        ],
++        llamadas: [llamada()],
++      }),
++    );
++    expect(pendientes.map((p) => `${p.tipo} ${p.de.id}`)).toEqual(["llamada 9", "lista 2", "nueva 3", "preparar 2", "preparar 1"]);
++    expect((pendientes[4].de as Comanda).lineas).withContext("nada más lo suyo").toEqual([COCTEL]);
++  });
++});
++
++describe("paraElTimbre", () => {
++  const suena = (cambios: Partial<Tablero>) => paraElTimbre(porAtender(tablero(cambios)));
++
++  it("cada cosa con su sonido: quien pide la cuenta no suena igual que quien llama", () => {
++    const llamadas = [llamada({ id: 1 }), llamada({ id: 2, motivo: "cuenta" }), llamada({ id: 3, motivo: "pagada" })];
++    expect(suena({ llamadas })).toEqual(["llamada-1", "cuenta-2", "cuenta-3"]);
++  });
++
++  it("si la cocina termina y luego termina la barra, suena las dos veces", () => {
++    const listas = (barra: Parte) => suena({ comandas: [repartida(parte("cocina", "listo", aLas("19:20")), barra)] });
++    const yaSono = listas(parte("barra"));
++    expect(listas(parte("barra", "listo", aLas("19:22"))).filter((clave) => !yaSono.includes(clave))).toEqual(["lista-1-barra"]);
++  });
++
++  it("lo que se está preparando en la barra no suena: ya sonó cuando lo pidieron, y no hay que recordárselo a quien lo está haciendo", () => {
++    expect(suena({ comandas: [repartida(parte("cocina"), parte("barra"))] })).toEqual([]);
+   });
+@@
+   it("cada quien ve lo suyo, en el orden en que se confirmó", () => {
+-    expect(porPreparar(LUNES, "cocina").map((c) => c.id)).toEqual([2, 1]);
+-    expect(porPreparar(LUNES, "barra").map((c) => c.id)).toEqual([1]);
+-    expect(porPreparar(LUNES, "cocina")[1].lineas).toEqual([MOJARRA]);
+-    expect(porPreparar(LUNES, "barra")[0].lineas).toEqual([COCTEL]);
++    expect(porPreparar(LUNES, "cocina").map(({ de }) => de.id)).toEqual([2, 1]);
++    expect(porPreparar(LUNES, "barra").map(({ de }) => de.id)).toEqual([1]);
++    expect(porPreparar(LUNES, "cocina")[1].de.lineas).toEqual([MOJARRA]);
++    expect(porPreparar(LUNES, "barra")[0].de.lineas).toEqual([COCTEL]);
+   });
+@@
+     const cubetazo = repartida(parte("cocina"), parte("barra"), { lineas: [renglon("Cubetazo · Cubetazo")] });
+-    for (const estacion of ["cocina", "barra"] as const) expect(porPreparar(tablero({ comandas: [cubetazo] }), estacion)[0].lineas.length).withContext(estacion).toBe(1);
++    for (const estacion of ["cocina", "barra"] as const) expect(porPreparar(tablero({ comandas: [cubetazo] }), estacion)[0].de.lineas.length).withContext(estacion).toBe(1);
+   });
+@@
+ 
+-  it("primero las que ya la pidieron o van a medias, en orden; aparte, las demás que deben algo", () => {
++  it("primero las que ya vio alguien o van a medias, en orden; aparte, las demás que deben algo", () => {
+     const { pedidas, otras } = porCobrar(
+@@
+           comandas: [servida(1, 1, 100), servida(2, 2, 200), servida(3, 3, 300), servida(4, 4, 605)],
+-          llamadas: [llamada({ id: 6, mesa: 2, motivo: "cuenta", desde: aLas("19:25") }), CUENTA, llamada({ id: 5, mesa: 1 })],
++          llamadas: [llamada({ id: 6, mesa: 2, motivo: "cuenta", desde: aLas("19:25"), vista: true }), { ...CUENTA, vista: true }, llamada({ id: 5, mesa: 1 })],
+           pagos: [{ id: "p1", mesa: 3, metodo: "efectivo", monto: 50, hora: aLas("19:15") }],
+@@
+     expect(otras.map((m) => m.numero)).withContext("la 1 llamó al mesero, no pidió la cuenta; la 5 no debe nada").toEqual([1]);
++  });
++
++  it("la que acaban de pedir está en «Por atender», y no sale dos veces: tampoco si ya dieron una parte", () => {
++    const pagos: Pago[] = [{ id: "p1", mesa: 4, metodo: "efectivo", monto: 100, hora: aLas("19:15") }];
++    for (const dados of [[], pagos]) {
++      const acaba = tablero({ comandas: [servida(1, 4, 605)], llamadas: [CUENTA], pagos: dados });
++      expect(porAtender(acaba).map((p) => p.de)).toEqual([CUENTA]);
++      expect(porCobrar(resumirMesas(acaba))).withContext(`${dados.length} pagos`).toEqual({ pedidas: [], otras: [] });
++    }
+   });
+*** Update File: helpers/puestos.spec.tsx
+@@
+ const pago = "7b0e6c1e-3f7a-4d1b-9a55-1f0c2d3e4a5b";
+-const cobros: Accion[] = [
+-  { tipo: "pagar", id: pago, mesa: 1, metodo: "efectivo", monto: 100 },
+-  { tipo: "quitarPago", id: pago },
+-];
+ const yaEsta: Accion = { tipo: "parte", id: 1, estacion: "cocina", estado: "listo", de: "preparando" };
+@@
+   { tipo: "pedirCuenta", mesa: 1, pedida: true },
+-  ...cobros,
++  { tipo: "pagar", id: pago, mesa: 1, metodo: "efectivo", monto: 100 },
++  { tipo: "quitarPago", id: pago },
+   { tipo: "parte", id: 1, estacion: "cocina", estado: "entregado", de: "listo" },
+@@
+ 
+-  it("la cocina y la barra ven nada más la suya", () => {
++  it("la cocina ve nada más la suya", () => {
+     expect(pantallasDe(cocina)).toEqual(["/cocina"]);
+-    expect(pantallasDe(barra)).toEqual(["/barra"]);
++  });
++
++  it("quien atiende la barra también atiende las mesas: ven lo mismo, cada quien empieza por la suya", () => {
++    expect([...pantallasDe(barra)].sort()).toEqual([...pantallasDe(mesero)].sort());
+   });
+@@
+ 
+-  it("el mesero, todo lo de las mesas de su sucursal", () => {
+-    for (const accion of todas) expect(puede(mesero, "cubitos", accion)).withContext(accion.tipo).toBeTrue();
++  it("el mesero y la barra, todo lo de las mesas de su sucursal: es la misma persona", () => {
++    for (const aparato of [mesero, barra]) {
++      for (const accion of todas) expect(puede(aparato, "cubitos", accion)).withContext(`${aparato.puesto}, ${accion.tipo}`).toBeTrue();
++    }
+   });
+@@
+ 
+-  it("la cocina no marca lo de la barra, ni la barra lo de la cocina", () => {
++  it("la cocina no marca lo de la barra", () => {
+     expect(puede(cocina, "cubitos", { ...yaEsta, estacion: "barra" })).toBeFalse();
+-    expect(puede(barra, "cubitos", yaEsta)).toBeFalse();
+-    expect(puede(barra, "cubitos", { ...yaEsta, estacion: "barra" })).toBeTrue();
+-  });
+-});
+-
+-describe("quién cobra", () => {
+-  it("la barra también: hay quien prefiere pagar ahí", () => {
+-    for (const accion of cobros) expect(puede(barra, "cubitos", accion)).withContext(accion.tipo).toBeTrue();
+-  });
+-
+-  it("pero nada más eso: no confirma, no corrige, no cancela ni entrega", () => {
+-    for (const accion of todas.filter((a) => !cobros.includes(a))) expect(puede(barra, "cubitos", accion)).withContext(accion.tipo).toBeFalse();
+   });
+*** Add File: helpers/conDeshacer.spec.tsx
++import { conDeshacer } from "./conDeshacer";
++import type { LineaComanda } from "./comanda";
++import { aplicarCompleto, type Accion, type Comanda, type Parte, type Tablero } from "./tablero";
++import type { Aviso } from "./useAviso";
++
++const HORA = "2026-12-24T19:30:00.000Z";
++const renglon = (name: string): LineaComanda => ({ itemId: 1, name, size: null, price: 100, qty: 1, note: "" });
++const COCTEL = renglon("Cócteles · Camarón");
++const MOJARRA = renglon("Mojarras · Frita");
++
++const nueva: Comanda = {
++  id: 1, mesa: 4, estado: "nuevo", partes: [], lineas: [COCTEL, MOJARRA], total: 200, pedida: "2026-12-24T19:00:00.000Z", confirmada: null, pagada: false,
++};
++const cocina: Parte = { estacion: "cocina", estado: "listo", lista: "2026-12-24T19:20:00.000Z" };
++const barra: Parte = { estacion: "barra", estado: "preparando", lista: null };
++const enCamino: Comanda = { ...nueva, estado: "preparando", partes: [cocina, barra], confirmada: "2026-12-24T19:05:00.000Z" };
++
++/** Toca algo con esa comanda abierta: dice cómo queda, qué se avisa y cómo queda al tocar "Deshacer".
++ *  Con aplicarCompleto, como el servidor: la pantalla ya no ve lo cancelado, pero él sí lo puede regresar. */
++function tocar(comanda: Comanda, que: (botones: ReturnType<typeof conDeshacer>) => void) {
++  const antes: Tablero = { leido: HORA, mesas: [], comandas: [comanda], llamadas: [], pagos: [], cobradas: [] };
++  let tablero = antes;
++  const avisos: Aviso[] = [];
++  que(conDeshacer((accion: Accion) => void (tablero = aplicarCompleto(tablero, accion, HORA)), (aviso) => avisos.push(aviso)));
++  const queda = tablero;
++  avisos[0].alTocar?.();
++  return { antes, queda, texto: avisos[0].texto, boton: avisos[0].boton, deshecho: tablero };
++}
++
++describe("conDeshacer", () => {
++  it("todo lo que se toca cambia algo, y «Deshacer» lo deja como estaba", () => {
++    const casos = {
++      confirmar: tocar(nueva, (b) => b.confirmar(nueva)),
++      cancelar: tocar(nueva, (b) => b.cancelar(nueva)),
++      "la cocina ya está": tocar({ ...enCamino, partes: [{ ...cocina, estado: "preparando", lista: null }, barra] }, (b) => b.yaEsta(enCamino, "cocina")),
++      "entregar lo de la cocina": tocar(enCamino, (b) => b.entregar(enCamino, cocina)),
++      "entregar lo de la barra": tocar(enCamino, (b) => b.entregar(enCamino, barra)),
++      "mandar la cuenta": tocar(enCamino, (b) => b.mandarCuenta(4)),
++    };
++    for (const [que, { antes, queda, boton, deshecho }] of Object.entries(casos)) {
++      expect(queda).withContext(que).not.toEqual(antes);
++      expect(boton).withContext(que).toBe("Deshacer");
++      expect(deshecho).withContext(que).toEqual(antes);
++    }
++  });
++
++  it("lo de la barra se entrega de un toque: quien lo prepara es quien lo lleva", () => {
++    const { queda } = tocar(enCamino, (b) => b.entregar(enCamino, barra));
++    expect(queda.comandas[0].partes).toEqual([cocina, { estacion: "barra", estado: "entregado", lista: HORA }]);
++  });
++
++  it("dice qué pasó y en qué mesa", () => {
++    expect(tocar(nueva, (b) => b.confirmar(nueva)).texto).toBe("La comanda de la mesa 4 ya está en cocina y barra");
++    expect(tocar(enCamino, (b) => b.entregar(enCamino, barra)).texto).toBe("La mesa 4 ya tiene lo de la barra");
++  });
++});
+*** End Patch

@@ -11,6 +11,9 @@ import { useRealtimeConnectionStatus } from "./FlootRealtimeProvider";
 import { Logo } from "./Logo";
 import styles from "./BarraRestaurante.module.css";
 
+// Quien atiende las mesas también prepara en la barra: entre estas dos va y viene todo el día
+const DE_IDA_Y_VUELTA: Partial<Record<Pantalla, Pantalla>> = { "/mesas": "/barra", "/barra": "/mesas" };
+
 type Props = {
   pantalla: Pantalla;
   sucursal?: Sucursal; // el panel es de las dos
@@ -24,6 +27,7 @@ export function BarraRestaurante({ pantalla, sucursal, cambiarSucursal, timbre, 
   const { logout } = useAuth();
   const quien = useQuien();
   const pantallas = quien ? pantallasDe(quien) : [];
+  const otra = DE_IDA_Y_VUELTA[pantalla];
 
   // Dos señales: la conexión en vivo puede tardar minutos en notar que se cayó el WiFi; el navegador lo sabe al instante
   const enVivo = useRealtimeConnectionStatus() === "connected";
@@ -41,6 +45,9 @@ export function BarraRestaurante({ pantalla, sucursal, cambiarSucursal, timbre, 
     <header className={`${styles.barra} ${className}`}>
       <Logo className={styles.logo} />
       <h1 className={styles.titulo}>{PANTALLAS[pantalla]} {sucursal && <span>de {SUCURSALES[sucursal]}</span>}</h1>
+
+      {/* En el teléfono no cabe, y tampoco hace falta: Mesas ya trae lo de la barra */}
+      {otra && pantallas.includes(otra) && <Link to={otra} className={`${styles.boton} ${styles.otra}`}>{PANTALLAS[otra]}</Link>}
 
       {timbre && (
         <button type="button" className={styles.boton} onClick={timbre.cambiar}>
