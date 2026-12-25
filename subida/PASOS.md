@@ -76,7 +76,7 @@ con la base nueva (las dos cosas están probadas), así que en ningún momento s
 ## 6. Después
 
 - `app/` pasa a ser lo publicado: copiarla a `floot/` (sin `__dev`). `respaldar.sh` para la rama `respaldo-pantallas-floot`.
-- Contarle a Christian: qué quedó, cómo hacer la primera prueba y qué falta de los dueños.
+- Contar qué quedó, cómo hacer la primera prueba y qué falta de los dueños.
 
 ## Textos para el diseño, cuando ya esté en vivo
 

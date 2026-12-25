@@ -1,6 +1,7 @@
 # Subir "una persona en mesas y barra"
 
-**Lista, sin aplicar. Necesita el visto bueno para unir y publicar.**
+**Hecha el 25 de diciembre de 2026**, con el restaurante cerrado. Quedó publicada la versión
+`1798179124123bee304a9-ff5c-45f6-9910-679d2add2fa4`. Las mesas, los pedidos y las llamadas quedaron idénticos.
 
 Son 25 archivos de la app de Floot. No cambia la base de datos, ni la página, ni los códigos de las mesas, y los aparatos
 ya vinculados siguen vinculados. El servidor solo cambia una regla: el aparato de la barra puede lo mismo que el del
@@ -35,7 +36,7 @@ peticiones al servidor son las mismas.
 
 ## 4. Revisar en vivo, sin mandar nada
 
-- `vivo-mesas.mjs` (sin permiso no se entra) y `mirar-vivo.mjs`.
+- `vivo-mesas.mjs` (sin permiso no se entra) y `codigo-publicado.mjs` (lo que baja la app ya es el código nuevo).
 - No se mandan pedidos, llamadas ni cobros de prueba al restaurante.
 
 ## 5. Después
@@ -46,4 +47,5 @@ peticiones al servidor son las mismas.
 ## Si algo sale mal
 
 - Antes de unir no pasó nada: la copia está aparte.
-- Después: en Floot, regresar al punto "Before merge" y volver a publicar. No hay base de datos que regresar.
+- Después: en Floot, regresar al punto "Before merge" (`d4e43472-e629-489b-833d-57f61e2408fb`) y volver a publicar. No hay
+  base de datos que regresar.
