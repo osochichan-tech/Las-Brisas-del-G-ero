@@ -6,7 +6,9 @@ Son 25 archivos de la app de Floot. No cambia la base de datos, ni la página, n
 ya vinculados siguen vinculados. El servidor solo cambia una regla: el aparato de la barra puede lo mismo que el del
 mesero (`helpers/puestos`).
 
-Hacerlo con el restaurante cerrado (abre de 9 am a 7 pm): al publicar, las pantallas abiertas se recargan.
+Hacerlo con el restaurante cerrado (abre de 9 am a 7 pm), para no cambiarle la pantalla a nadie a medio servicio. Una
+pantalla que se haya quedado abierta sigue con la versión de antes hasta que se recarga; no debería fallar, porque las
+peticiones al servidor son las mismas.
 
 ## 1. Ver que nada cambió
 
