@@ -10,6 +10,7 @@
    - sitemap.xml con las páginas públicas, y el panel fuera de Google.
    ========================================================================== */
 
+import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 
 // Dirección oficial: Cloudflare Pages. Ojo: Cloudflare quita el ".html"
@@ -27,6 +28,17 @@ const leer = (archivo) => readFileSync(new URL(`../${archivo}`, import.meta.url)
 const meta = (html, atributo, nombre) =>
   html.match(new RegExp(`<meta ${atributo}="${nombre}" content="([^"]*)"`))?.[1];
 const canonica = (html) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1];
+/** El día del último cambio de un archivo, según git. Vacío si no se puede saber. */
+function ultimoCambio(archivo) {
+  const git = (...orden) => execFileSync("git", orden, { cwd: new URL("..", import.meta.url), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  try {
+    // Un cambio sin guardar cuenta como de hoy. "sv" (Suecia) escribe la fecha como 2026-12-25.
+    if (git("status", "--porcelain", "--", archivo)) return new Date().toLocaleDateString("sv");
+    // Sin un commit anterior, el historial está recortado (git clone --depth) y ese día no es el bueno.
+    const [dia, anterior] = git("log", "-1", "--format=%cs %P", "--", archivo).split(" ");
+    return anterior ? dia : "";
+  } catch { return ""; } // la carpeta no tiene git: la bajaron como .zip
+}
 
 for (const [archivo, url] of [["index.html", SITIO], ["carta.html", CARTA]]) {
   console.log(`\n${archivo}`);
@@ -75,6 +87,14 @@ console.log("\nsitemap.xml y panel");
   revisar(mapa.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), "sitemap.xml existe");
   revisar(mapa.includes(`<loc>${SITIO}</loc>`) && mapa.includes(`<loc>${CARTA}</loc>`), "lista inicio y carta");
   revisar(!mapa.includes("admin"), "NO lista el panel");
+
+  // <lastmod> le avisa a Google que vuelva a leer una página. Solo le hace caso si la fecha es
+  // cierta, así que la comparamos con el último cambio guardado en git.
+  for (const [archivo, url] of [["index.html", SITIO], ["carta.html", CARTA]]) {
+    const fecha = mapa.match(new RegExp(`<loc>${url}</loc>\\s*<lastmod>(\\d{4}-\\d{2}-\\d{2})</lastmod>`))?.[1];
+    const cambio = ultimoCambio(archivo);
+    revisar(fecha !== undefined && fecha >= cambio, `${archivo}: dice cuándo cambió (${fecha ?? "sin fecha"}; en git, ${cambio || "no se sabe"})`);
+  }
   revisar(leer("admin.html").includes('<meta name="robots" content="noindex, nofollow">'), "el panel le pide a Google no mostrarlo");
   for (const archivo of ["index.html", "carta.html"]) {
     revisar(!/<meta name="robots" content="[^"]*noindex/.test(leer(archivo)), `${archivo} sí se deja mostrar`);
@@ -110,11 +130,18 @@ console.log("\nVerificación de Google Search Console");
 
 console.log("\nNombre y logo en los resultados de Google");
 {
-  // Sin un WebSite con "name", Google pone "Cloudflare" arriba de la dirección.
+  // Sin un WebSite con "name", Google usa el nombre del dueño de "pages.dev": Cloudflare.
+  const NOMBRE = "Las Brisas del Güero";
   const html = leer("index.html");
   const bloques = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
-  const sitio = bloques.find((b) => b["@type"] === "WebSite");
-  revisar(sitio?.name === "Las Brisas del Güero" && sitio?.url === SITIO, "WebSite con el nombre del restaurante y la dirección oficial");
+  const sitios = bloques.filter((b) => b["@type"] === "WebSite");
+  const [sitio] = sitios;
+  revisar(sitios.length === 1 && sitio.name === NOMBRE && sitio.url === SITIO, "un solo WebSite, con el nombre del restaurante y la dirección oficial");
+  // Google los prueba en orden si no está seguro del primero, y pide la dirección en minúsculas.
+  revisar(sitio?.alternateName?.at(-1) === new URL(SITIO).hostname, `de último recurso, la dirección (${sitio?.alternateName?.at(-1)})`);
+  // También mira el título y og:site_name: si dijeran otra cosa, dudaría del nombre.
+  revisar(html.match(/<title>([^<]*)<\/title>/)?.[1].startsWith(NOMBRE), "el título del inicio empieza con el nombre");
+  for (const archivo of ["index.html", "carta.html"]) revisar(meta(leer(archivo), "property", "og:site_name") === NOMBRE, `${archivo}: og:site_name dice lo mismo`);
 
   // Google solo usa un favicon CUADRADO y múltiplo de 48 px; si no, pone un globito.
   // Un PNG guarda su ancho y alto en los bytes 16 a 23 (el bloque "IHDR").

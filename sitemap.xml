@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Lista de páginas públicas para Google. Se entrega en Search Console.
-     El panel del dueño no va aquí: es privado y lleva "noindex". -->
+     El panel del dueño no va aquí: es privado y lleva "noindex".
+     lastmod es el día en que cambió la página: le avisa a Google que vuelva a
+     leerla. Si la fecha no es cierta deja de hacerle caso; pruebas/seo.mjs la revisa. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://las-brisas-del-g-ero.pages.dev/</loc>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://las-brisas-del-g-ero.pages.dev/carta</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
 </urlset>
