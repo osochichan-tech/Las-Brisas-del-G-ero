@@ -195,6 +195,7 @@
 
 .pedido__cerrar {
   display: grid;
+  flex: none;                /* un título largo no lo encoge */
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;

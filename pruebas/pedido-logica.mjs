@@ -143,7 +143,7 @@ revisar(enOrden, "   a domicilio: todo en orden");
 revisar(!armarMensaje(completo({ ubicacion: null })).includes("Ubicación"), "   sin ubicación no hay renglón de ubicación");
 revisar(armarMensaje(completo({ pago: "transferencia", pagaCon: "500" })).includes("Pago: transferencia") && !armarMensaje(completo({ pago: "transferencia", pagaCon: "500" })).includes("paga con"), "   transferencia sin «paga con»");
 revisar(armarMensaje(completo({ pagaCon: "500 pesos" })).includes("Pago: efectivo (paga con $500)"), "   «500 pesos» → saca solo el número ($500)");
-revisar(armarMensaje(completo({ pagaCon: "$1,000" })).includes("(paga con $1000)"), "   «$1,000» → $1000");
+revisar(armarMensaje(completo({ pagaCon: "$1,000" })).includes("(paga con $1,000)"), "   «$1,000» sigue siendo $1,000");
 revisar(!armarMensaje(completo({ pagaCon: "lo justo" })).includes("paga con"), "   sin números → no pone «paga con»");
 revisar(!armarMensaje(completo({ modo: "recoger", sucursal: "Cubitos", pagaCon: "500" })).includes("paga con"), "   al recoger nunca sale «paga con»");
 const rec = armarMensaje(completo({ modo: "recoger", sucursal: "Plutarco", pago: "tarjeta" }));

@@ -1,0 +1,179 @@
+/* ==========================================================================
+   cuenta.css — La hoja para pagar en la mesa
+   --------------------------------------------------------------------------
+   Lo que se escoge va sobre la madera, con contorno. Lo que da el restaurante
+   (lo que pidieron, la CLABE, "Pagada") va en papel, como la comanda: el papel
+   y el sello están en mesa.css.
+   ========================================================================== */
+
+.cuenta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espacio-4);
+  padding: 0 var(--espacio-4) calc(var(--espacio-5) + env(safe-area-inset-bottom));
+}
+
+.cuenta__paso {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+
+/* ---------- Cuánto es ---------- */
+
+.cuenta__cuanto { display: grid; }
+
+/* Ya pagada, el total va en el papel */
+[data-va="pagada"] .cuenta__cuanto { display: none; }
+
+.cuenta__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-4);
+  font-family: var(--fuente-titulos);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cuenta__dieron { color: var(--color-crema-suave); }
+.cuenta__dieron:empty { display: none; }
+
+.cuenta__detalle summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--color-crema-suave);
+  text-decoration: underline;
+  text-decoration-color: rgb(255 251 245 / 0.35);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.cuenta__detalle .comanda__papel { margin-bottom: var(--espacio-2); }   /* lugar para la orilla cortada */
+.cuenta__detalle .comanda__lineas { border: 0; }
+
+
+/* ---------- Cómo vas a pagar ---------- */
+
+.cuenta__forma {
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--espacio-3) var(--espacio-4);
+  border: 1.5px solid rgb(255 251 245 / 0.28);
+  border-radius: var(--radio-pildora);
+  color: var(--color-crema-suave);
+  line-height: 1.35;
+  text-align: left;
+  transition:
+    border-color var(--duracion-hover) ease,
+    transform var(--duracion-presion) var(--ease-out);
+}
+
+.cuenta__forma strong {
+  color: var(--color-crema);
+  font-family: var(--fuente-titulos);
+  font-size: 1.1875rem;
+  line-height: 1.25;
+}
+
+.cuenta__forma:active { transform: scale(0.98); }
+.cuenta__forma[aria-disabled] { cursor: default; transform: none; }
+
+/* Los billetes: los de abajo se estiran para que no quede un hueco */
+.cuenta__billetes {
+  display: flex;
+  flex-wrap: wrap;
+}
+.cuenta__billetes .opcion {
+  flex: 1 1 5.75rem;
+  min-height: 3.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cuenta__otra { justify-self: center; }
+
+
+/* ---------- La CLABE ---------- */
+
+.cuenta__banco {
+  gap: var(--espacio-3);
+  margin-bottom: 7px;                  /* la orilla cortada se sale del papel */
+  padding-inline: var(--espacio-4);
+}
+
+.cuenta__banco dl { display: grid; }
+
+.cuenta__banco dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--espacio-4);
+  padding-block: var(--espacio-2);
+  border-bottom: 1px solid rgb(30 44 107 / 0.26);   /* las rayas azules de la comanda */
+}
+
+.cuenta__banco dt { color: var(--color-tinta-suave); }
+.cuenta__banco dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Lo que más se revisa contra la app del banco: en su propio renglón y más grande */
+.cuenta__clabe {
+  flex-basis: 100%;
+  font-size: 1.1875rem;
+  letter-spacing: 0.02em;
+}
+
+.cuenta__copiar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--espacio-3);
+}
+
+.cuenta__copiar button {
+  min-height: 2.75rem;
+  padding-inline: var(--espacio-4);
+  border: 1.5px solid currentColor;
+  border-radius: var(--radio-pildora);
+  color: var(--color-azul-cinta);
+  font-weight: 700;
+  transition: transform var(--duracion-presion) var(--ease-out);
+}
+
+.cuenta__copiar button:active { transform: scale(0.97); }
+
+
+/* ---------- Pagada ---------- */
+
+[data-paso="pagada"] { padding-bottom: var(--espacio-2); }
+[data-paso="pagada"] .comanda__papel { margin-bottom: var(--espacio-3); }
+
+/* El sello cae al final, como el de la comanda recién mandada */
+[data-paso="pagada"] .comanda__sello {
+  border-color: var(--color-azul-cinta);
+  background: var(--color-azul-cinta);
+  color: #FFFFFF;
+  animation: sello-cae 180ms var(--ease-out) 200ms backwards;
+}
+
+
+/* ---------- Mouse ---------- */
+
+@media (hover: hover) and (pointer: fine) {
+  .cuenta__forma:not([aria-disabled]):hover { border-color: var(--color-dorado); }
+  .cuenta__copiar button:hover { background: rgb(30 44 107 / 0.08); }
+}
+
+
+/* ---------- Movimiento reducido: solo fundidos ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .cuenta__forma:active,
+  .cuenta__copiar button:active { transform: none; }
+  [data-paso="pagada"] .comanda__sello { animation: comanda-aparece 200ms ease; }
+}

@@ -51,6 +51,8 @@ function abrirRestaurante() {
         if (this.modo === "caido") return ruta.abort();
         return responder(200, { pedidos: folios.filter((f) => this.estados[f]).map((folio) => ({ folio, estado: this.estados[folio], ...this.correcciones[folio] })) });
       }
+      // Este restaurante todavía no manda la cuenta: pedirla nada más le avisa al mesero (lo nuevo está en carta-cuenta.js)
+      if (cual === "cuenta") return this.modo === "caido" ? ruta.abort() : ruta.fulfill({ status: 404, body: "Not found" });
       (cual === "pedido" ? this.pedidos : this.llamadas).push(cuerpo);
       if (this.modo === "caido") return ruta.abort();
       if (this.modo === "lento") await new Promise((r) => setTimeout(r, 700));
