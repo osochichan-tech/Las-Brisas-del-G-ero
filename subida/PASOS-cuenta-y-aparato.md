@@ -1,7 +1,8 @@
 # El teléfono vinculado que también tiene la cuenta del dueño
 
-**Estado: aprobado el 25 de diciembre de 2026, falta publicarlo.** Floot deja hacer cambios otra vez a las 19:00 UTC
-(1 pm en Pachuca).
+**Estado: publicado el 25 de diciembre de 2026** (publicación `17982326810508ee440d3-c1d1-4b76-90ec-3be3fdbce2bf`).
+La base quedó igual y los cinco puntos de la revisión en vivo pasan. Para regresar: restaurar en Floot el punto
+`f97e0d21-2a8a-454c-90b2-80e4b5e68a3d` («Before merge») y publicar otra vez.
 
 ## Qué pasaba
 
@@ -23,6 +24,6 @@ aunque la pregunta de la cuenta nunca conteste. No toca la base de datos ni los 
 4. Comprobar en vivo, sin mandar pedidos: `node vivo-cuenta-y-aparato.mjs` y `node vivo-mesas.mjs` (sin `pedir`).
 
 `vivo-cuenta-y-aparato.mjs` abre la app publicada con respuestas inventadas dentro del navegador: ninguna petición le llega
-al restaurante. Antes de publicar fallan `/admin`, `/aparatos` y `/mesas/qr`; después deben pasar los cinco puntos.
+al restaurante. Antes de publicar fallaban `/admin`, `/aparatos` y `/mesas/qr`; ahora pasan los cinco puntos.
 
 La prueba es `node cuenta-y-aparato.mjs`, en el laboratorio: atrasa a propósito cada una de las dos respuestas.

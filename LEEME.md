@@ -3,7 +3,7 @@
 Mesas, Cocina, Barra, códigos QR, aparatos y el panel del dueño. Viven y se publican en Floot;
 esta rama guarda una copia por si algún día hace falta.
 
-- `app/`: el cambio que sigue, ya probado pero **sin publicar**. Lo que corre hoy en Floot es `app/` en el commit 1177cc1 de esta misma rama.
+- `app/`: el mismo código que corre en Floot.
 - Lo demás es el laboratorio: levanta la app en una compu con su propia base de datos, para
   probar los cambios sin tocar la publicada. Se empieza con `./prender.sh`.
 
@@ -19,6 +19,6 @@ que es la de antes del cobro):
 `subida/` es lo que se usó para pasar el cobro a Floot el 24 de diciembre de 2026: los pasos, el cambio a la base de
 datos, los parches y el ensayo que se corrió en una copia antes de publicar. `PASOS-una-persona.md` y
 `parches-una-persona/` son del cambio que le sigue, publicado el 25: que quien atiende la barra vea ahí también lo de las mesas.
-`PASOS-cuenta-y-aparato.md` es un arreglo chico que va después; ahí dice si ya se publicó.
+`PASOS-cuenta-y-aparato.md` es un arreglo chico, publicado ese mismo día.
 
 Aquí no hay contraseñas ni los códigos reales de las mesas.
