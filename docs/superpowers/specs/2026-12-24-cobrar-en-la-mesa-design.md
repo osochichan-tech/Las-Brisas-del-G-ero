@@ -2,8 +2,9 @@
 
 Qué se construye y por qué.
 
-**Cómo va:** la muestra ya funciona, y la parte que guarda los pagos está hecha y probada con una base de datos
-de prueba. El sistema real sigue como estaba: falta el visto bueno para pasarlo.
+**Cómo va:** en uso desde el 24 de diciembre de 2026, en la página y en el sistema del restaurante. Falta la primera
+cuenta cobrada con los aparatos de cada quien, que el dueño escriba su CLABE para ofrecer la transferencia y resolver
+las dudas de "Falta confirmar con los dueños".
 
 ## Qué problema resuelve
 
@@ -59,7 +60,8 @@ monto, a qué hora y quién lo recibió (el nombre del aparato: "Teléfono de Ju
 - De punta a punta, con navegadores: un teléfono, el mesero, la barra y el dueño, cada uno con su aparato vinculado.
 - Miles de acciones al azar: después de cada una tienen que coincidir lo que enseñó la pantalla y lo que guardó el servidor, y cada cuenta cerrada tiene que cuadrar. Algunas llegan dos veces, y la segunda no debe mover nada.
 - Y las pruebas también se probaron: se rompe una regla a propósito y alguna tiene que fallar. Una prueba que nunca falla no cuida nada.
-- El cambio a la base se corrió sobre una copia con la forma de la real y datos adentro: no movió nada de lo que ya había, y la app publicada hoy siguió funcionando con él.
+- El cambio a la base se corrió sobre una copia con la forma de la real y datos adentro: no movió nada de lo que ya había, y la app publicada en ese momento siguió funcionando con él.
+- Antes de publicarlo se cobró de mentira en una copia del proyecto dentro de Floot, con su propia base de datos: es la misma que usa el sistema real, no una parecida.
 
 ## Qué ve cada quien
 
