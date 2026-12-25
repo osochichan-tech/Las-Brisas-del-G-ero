@@ -8,7 +8,7 @@ import { api, BARRA, caja, CERVEZA, comio, descuadres, DUENO, EMPANADA, enLa, li
 const FOTOS = process.argv[2] ?? "../vistas/cobro-real";
 mkdirSync(FOTOS, { recursive: true });
 const PAGINA = "http://localhost:8765"; // la rama
-const EN_VIVO = "http://localhost:8766"; // la que hoy está publicada
+const EN_VIVO = "http://localhost:8766"; // la carta de antes del cobro (a0adbcf): la que puede tener guardada un teléfono
 
 const b = await chromium.launch();
 const red = (que) => fetch(`${LAB}/__red?${que}`);

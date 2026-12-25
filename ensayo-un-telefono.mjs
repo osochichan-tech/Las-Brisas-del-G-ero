@@ -1,0 +1,20 @@
+// El ensayo que le voy a proponer: un teléfono vinculado como mesero hace TODO (mesas, barra, cocina y cobrar). Imprime el texto exacto de cada botón.
+import { mkdirSync } from "node:fs";
+import { chromium, LAB } from "./aparatos.mjs";
+import { CERVEZA, EMPANADA, limpia, llama, MESERO, pagosDe, pide, tablero, TORRE } from "./restaurante.mjs";
+const FOTOS = "../vistas/ensayo"; mkdirSync(FOTOS, { recursive: true });
+const b = await chromium.launch(); let mal = 0; const ver = (bien, que) => { if (!bien) mal++; console.log(`${bien ? "✓" : "✗"} ${que}`); };
+const c = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }); c.setDefaultTimeout(6000);
+await c.addCookies([{ name: MESERO.slice(0, MESERO.indexOf("=")), value: MESERO.slice(MESERO.indexOf("=") + 1), url: LAB }]);
+const p = await c.newPage(); const botones = async () => (await p.getByRole("button").evaluateAll((l) => l.filter((x) => x.checkVisibility()).map((x) => x.innerText.replace(/\s+/g, " ").trim()))).join(" | "); const foto = (n) => p.screenshot({ path: `${FOTOS}/${n}.png` });
+await limpia(); await p.goto(LAB + "/mesas"); await p.locator("h1").tap(); await p.getByText("Todo atendido.").waitFor();
+await pide(4, [TORRE, 1], [EMPANADA, 2]); await p.getByText("Mesa 4").first().waitFor(); console.log("1. Llega el pedido →", await botones()); await foto("1-llega");
+await p.getByRole("button", { name: "Mandar a cocina y barra" }).tap(); await p.getByText("Prepárala en la barra").waitFor(); console.log("2. Lo mandé →", await botones()); await foto("2-barra");
+await p.getByRole("button", { name: "Ya la entregué" }).tap(); await p.waitForTimeout(500);
+await p.getByRole("button", { name: "Menú" }).tap(); console.log("3. En Menú hay:", (await p.locator("#menu-restaurante a").allInnerTexts()).join(" | ")); await foto("3-menu"); await p.locator("#menu-restaurante").getByRole("link", { name: "Cocina" }).tap(); await p.getByRole("button", { name: "Ya está" }).waitFor(); console.log("4. En Cocina →", await botones()); await foto("4-cocina"); await p.getByRole("button", { name: "Ya está" }).tap(); await p.waitForTimeout(600);
+await p.getByRole("button", { name: "Menú" }).tap(); await p.locator("#menu-restaurante").getByRole("link", { name: "Mesas", exact: true }).tap(); await p.getByText("Recógela en la cocina").waitFor(); console.log("5. De regreso en Mesas →", await botones()); await p.getByRole("button", { name: "Ya la entregué" }).tap(); await p.waitForTimeout(600);
+await llama(4, "cuenta", { como: "efectivo", con: 500 }); await p.getByText("Mesa 4 pide la cuenta").waitFor(); console.log("6. Piden la cuenta →", await botones()); await foto("6-cuenta");
+await p.getByRole("button", { name: /^Cobrar/ }).first().tap(); await p.waitForTimeout(700); console.log("7. Al cobrar →", await botones()); await foto("7-cobrar");
+const cobrar = p.getByRole("dialog").getByRole("button").filter({ hasText: /Cobr|Recib|Listo|Ya pag/i }).last(); console.log("   toco:", (await cobrar.innerText()).replace(/\s+/g, " ")); await cobrar.tap(); await p.waitForTimeout(900); await foto("8-cobrada"); const pagos = await pagosDe(4); ver(pagos.length === 1, `quedó cobrado: ${JSON.stringify(pagos.map((x) => [x.metodo, x.monto]))}`);
+console.log("8. Cancelar una prueba"); await pide(6, [CERVEZA, 1]); await p.getByRole("button", { name: "Corregir" }).waitFor(); await p.getByRole("button", { name: "Corregir" }).tap(); await p.waitForTimeout(300); console.log("   Corregir →", await botones()); await foto("9-corregir"); await p.getByRole("button", { name: "Cancelar la comanda" }).tap(); await p.waitForTimeout(600); ver(!/Mesa 6/.test(await p.locator("main").innerText()), "se fue de la lista"); console.log("   aviso:", (await p.locator("[role=status]").allInnerTexts()).join(" | ").replace(/\s+/g, " "));
+await limpia(); await b.close(); console.log(mal ? `${mal} mal` : "Todo bien"); process.exit(mal ? 1 : 0);

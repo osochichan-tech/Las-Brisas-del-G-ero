@@ -21,6 +21,8 @@ grupo() {
   $P -d postgres -c "drop database if exists larga_$n with (force)"
 }
 
+# La página se sirve aparte: la de hoy en 8765 y, para cobro.mjs, la de antes del cobro en 8766 (git archive a0adbcf)
+for puerto in 8765 8766; do curl -s -o /dev/null localhost:$puerto/carta.html || echo "falta servir la carta en $puerto"; done
 rm -f /tmp/larga-?.txt
 if [ "$1" = "solo" ]; then
   shift; n=0; for prueba in "$@"; do n=$((n + 1)); grupo $n sembrar.mjs "$prueba" > /tmp/larga-$n.txt 2>&1 & done
@@ -33,7 +35,7 @@ elif [ "$1" = "vistas" ]; then
 else
   grupo 1 sembrar.mjs vincular.mjs sembrar.mjs choque.mjs > /tmp/larga-1.txt 2>&1 &
   grupo 2 sembrar.mjs recorrido.mjs "azar.mjs 900" > /tmp/larga-2.txt 2>&1 &
-  grupo 3 pagos.mjs cobro.mjs > /tmp/larga-3.txt 2>&1 &
+  grupo 3 pagos.mjs cobro.mjs cuenta-y-aparato.mjs > /tmp/larga-3.txt 2>&1 &
   grupo 4 una-persona.mjs sembrar.mjs sembrar-panel.mjs panel.mjs > /tmp/larga-4.txt 2>&1 &
 fi
 wait

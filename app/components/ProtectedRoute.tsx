@@ -41,11 +41,15 @@ export const UserRoute = soloPara(["user", "admin"]);
 /** Las pantallas del restaurante: entra el dueño con su cuenta, o un aparato vinculado a las que le tocan. */
 export function PersonalRoute({ children }: { children: ReactNode }) {
   const quien = useQuien();
+  const { authState } = useAuth();
   const { pathname } = useLocation();
 
   if (quien === undefined) return <Centro titulo="Entrando…" className={styles.entrando} />;
   if (quien === null || quien === "dueño") return <AdminRoute>{children}</AdminRoute>;
 
   const suyas = pantallasDe(quien);
-  return suyas.includes(pathname as Pantalla) ? children : <Navigate to={suyas[0]} replace />;
+  if (suyas.includes(pathname as Pantalla)) return children;
+  // Esta pantalla no le toca al aparato. Pero tal vez aquí también está abierta la cuenta del dueño: hay que esperar a saberlo
+  if (authState.type === "loading") return <Centro titulo="Entrando…" className={styles.entrando} />;
+  return <Navigate to={suyas[0]} replace />;
 }
