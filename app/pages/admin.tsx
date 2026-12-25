@@ -1,13 +1,16 @@
 // =============================================================================
 // /admin — El panel del dueño: pedidos de la página, reservaciones, reseñas,
-// carta y números. Lo de las mesas tiene sus propias pantallas (/mesas y /cocina).
+// la caja, la carta y los números. Lo de las mesas tiene sus propias pantallas
+// (/mesas, /cocina y /barra).
 // =============================================================================
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import { BarraAviso } from "../components/BarraAviso";
 import { Barras } from "../components/Barras";
 import { BarraRestaurante } from "../components/BarraRestaurante";
 import { Boton, BotonEnlace } from "../components/Boton";
+import { Caja } from "../components/Caja";
 import { Comanda } from "../components/Comanda";
 import { useLiveQuery } from "../components/FlootRealtimeProvider";
 import { Papel } from "../components/Papel";
@@ -27,7 +30,7 @@ const PANEL_DE_LA_PAGINA = "https://las-brisas-del-g-ero.pages.dev/admin.html";
 type Cambio = Parameters<typeof postAdminUpdate>[0];
 type Guardar = (cambio: Cambio, texto: string, alReves?: Cambio) => void;
 type Guardando = (kind: Cambio["kind"], id: number) => boolean;
-type Seccion = "pedidos" | "reservaciones" | "resenas" | "carta" | "numeros";
+type Seccion = "pedidos" | "reservaciones" | "resenas" | "caja" | "carta" | "numeros";
 
 // Qué hay que volver a leer después de cambiar cada cosa
 const LECTURAS: Record<Cambio["kind"], string[]> = {
@@ -41,6 +44,8 @@ const cuando = (hora: Date) =>
   hora.toLocaleString("es-MX", { timeZone: "America/Mexico_City", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 const sucursal = (clave: string) => SUCURSALES[clave as Sucursal] ?? clave;
 const whatsapp = (telefono: string) => `https://wa.me/52${telefono.replace(/\D/g, "").slice(-10)}`;
+// En el teléfono no caben todas las secciones: la que está abierta se recorre hasta que se vea
+const traerALaVista = (boton: HTMLButtonElement | null) => boton?.scrollIntoView({ inline: "center", block: "nearest" });
 const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 export default function AdminPage() {
@@ -52,7 +57,8 @@ export default function AdminPage() {
 }
 
 function Panel() {
-  const [seccion, setSeccion] = useState<Seccion>("pedidos");
+  // La sección va en la dirección (/admin?ver=caja): al recargar te quedas donde estabas
+  const [direccion, setDireccion] = useSearchParams();
   const { aviso, avisar, quitar } = useAviso();
   const { guardar, guardando } = useGuardar(avisar);
 
@@ -72,9 +78,11 @@ function Panel() {
     ["pedidos", "Pedidos", nuevos.length],
     ["reservaciones", "Reservaciones", porConfirmar.length],
     ["resenas", "Reseñas", porRevisar.length],
+    ["caja", "Caja", 0],
     ["carta", "Carta", 0],
     ["numeros", "Números", 0],
   ];
+  const [seccion, nombreSeccion] = secciones.find(([clave]) => clave === direccion.get("ver")) ?? secciones[0];
   const pendientes = nuevos.length + porConfirmar.length;
 
   return (
@@ -89,10 +97,8 @@ function Panel() {
             key={clave}
             type="button"
             aria-current={seccion === clave}
-            onClick={(evento) => {
-              setSeccion(clave);
-              evento.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); // en teléfono no caben todas
-            }}
+            ref={seccion === clave ? traerALaVista : undefined}
+            onClick={() => setDireccion({ ver: clave }, { replace: true })}
           >
             {nombre}
             {porAtender > 0 && <span className={styles.cuenta}>{porAtender}</span>}
@@ -101,7 +107,7 @@ function Panel() {
       </nav>
 
       <main className={styles.panel}>
-        <h2 className="oculto">{secciones.find(([clave]) => clave === seccion)?.[1]}</h2>
+        <h2 className="oculto">{nombreSeccion}</h2>
         {seccion === "pedidos" && (
           <Lista de={pedidos.data?.orders} fallo={pedidos.isError} vacia="No hay pedidos de la página. Cuando llegue uno, suena el timbre y sale aquí. Los de las mesas están en Mesas.">
             {(p) => <Pedido key={p.id} pedido={p} guardar={guardar} ocupado={guardando("order", p.id)} />}
@@ -117,6 +123,7 @@ function Panel() {
             {(r) => <Resena key={r.id} resena={r} guardar={guardar} ocupado={guardando("review", r.id)} />}
           </Lista>
         )}
+        {seccion === "caja" && <Caja avisar={avisar} />}
         {seccion === "carta" && <Carta guardar={guardar} guardando={guardando} />}
         {seccion === "numeros" && <Numeros />}
       </main>

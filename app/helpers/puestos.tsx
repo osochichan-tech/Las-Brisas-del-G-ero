@@ -44,7 +44,8 @@ export const trabajaEn = (quien: Quien, sucursal: Sucursal) => quien === "dueño
 export function puede(quien: Quien, sucursal: Sucursal, accion: Accion): boolean {
   if (!trabajaEn(quien, sucursal)) return false;
   if (quien === "dueño" || quien.puesto === "mesero") return true;
-  // La cocina y la barra dicen "Ya está", o lo deshacen. Entregar y cobrar es del mesero.
+  if (accion.tipo === "pagar" || accion.tipo === "quitarPago") return quien.puesto === "barra"; // hay quien prefiere pagar ahí
+  // La cocina y la barra dicen "Ya está", o lo deshacen. Entregar es del mesero.
   return accion.tipo === "parte" && accion.estacion === quien.puesto && accion.estado !== "entregado" && accion.de !== "entregado";
 }
 

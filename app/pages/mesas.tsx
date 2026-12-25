@@ -9,16 +9,19 @@ import { BarraAviso } from "../components/BarraAviso";
 import { BarraRestaurante } from "../components/BarraRestaurante";
 import { Boton } from "../components/Boton";
 import { Cinta } from "../components/Cinta";
+import { Cobro } from "../components/Cobro";
 import { Comanda } from "../components/Comanda";
 import { ComandaEditable } from "../components/ComandaEditable";
 import { FranjaLlamada } from "../components/FranjaLlamada";
+import { Hoja } from "../components/Hoja";
 import { HojaMesa } from "../components/HojaMesa";
 import { MesaPintada } from "../components/MesaPintada";
+import { Pestanas } from "../components/Pestanas";
 import { EnSucursal } from "../components/Restaurante";
 import { Vacio } from "../components/Vacio";
-import { pesos, SUCURSALES, type Sucursal } from "../helpers/comanda";
+import { SUCURSALES, type Sucursal } from "../helpers/comanda";
 import { lasDe, lugar } from "../helpers/estaciones";
-import { haceCuanto, porAtender, resumirMesas, type Accion, type Comanda as Datos, type Mesa, type Parte, type Pendiente } from "../helpers/tablero";
+import { haceCuanto, porAtender, resumirMesas, type Accion, type Comanda as Datos, type Parte, type Pendiente } from "../helpers/tablero";
 import { useAhora } from "../helpers/useAhora";
 import { useAviso } from "../helpers/useAviso";
 import { useMesas } from "../helpers/useMesas";
@@ -36,9 +39,7 @@ export default function MesasPage() {
 
 function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucursal?: () => void }) {
   const { aviso, avisar, quitar } = useAviso();
-  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, (accion) =>
-    avisar({ texto: "No se guardó. Revisa el internet.", boton: "Reintentar", alTocar: () => hacer(accion) }),
-  );
+  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, avisar);
   const ahora = useAhora(desfase);
   usePantallaEncendida();
 
@@ -47,7 +48,12 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
   const timbre = useTimbre(pendientes?.map(clave), { insistir: true });
 
   const [vista, setVista] = useState<"atender" | "mesas">("atender"); // solo cuenta en el teléfono
-  const [abierta, setAbierta] = useState<number | null>(null);
+
+  // La mesa que se ve de cerca. Al cerrar no se olvida cuál era: así la hoja no se vacía mientras se va
+  const [hoja, setHoja] = useState({ abierta: false, numero: 0, cobrar: false });
+  const abrir = (numero: number, cobrar = false) => setHoja({ abierta: true, numero, cobrar });
+  const cerrar = () => setHoja((antes) => ({ ...antes, abierta: false }));
+  const deCerca = mesas.find((m) => m.numero === hoja.numero);
 
   // En vez de preguntar "¿estás seguro?" cada vez, se hace y se puede deshacer
   const tocar = (accion: Accion, texto: string, alReves: Accion) => {
@@ -65,10 +71,9 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
   const corregir = ({ id }: Datos, cantidades: number[]) => hacer({ tipo: "corregir", id, cantidades });
   const cancelar = ({ id, mesa }: Datos) =>
     tocar({ tipo: "cancelar", id, cancelada: true }, `Se canceló la comanda de la mesa ${mesa}`, { tipo: "cancelar", id, cancelada: false });
-  const cobrar = ({ numero, comandas, total }: Mesa) => {
-    const ids = comandas.map((c) => c.id);
-    setAbierta(null);
-    tocar({ tipo: "cobrar", ids, cobrada: true }, `Mesa ${numero} pagó ${pesos(total)}`, { tipo: "cobrar", ids, cobrada: false });
+  const mandarCuenta = (mesa: number) => {
+    cerrar();
+    tocar({ tipo: "pedirCuenta", mesa, pedida: true }, `La cuenta de la mesa ${mesa} ya está en la barra`, { tipo: "pedirCuenta", mesa, pedida: false });
   };
 
   const dibujar = (p: Pendiente) => {
@@ -77,10 +82,10 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
         return (
           <FranjaLlamada
             llamada={p.de}
-            total={mesas.find((m) => m.numero === p.de.mesa)?.total ?? 0}
+            falta={mesas.find((m) => m.numero === p.de.mesa)?.falta ?? 0}
             ahora={ahora}
             alAtender={() => hacer({ tipo: "atender", id: p.de.id })}
-            alVerCuenta={() => setAbierta(p.de.mesa)}
+            alCobrar={() => abrir(p.de.mesa, true)}
           />
         );
       case "lista":
@@ -132,16 +137,15 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
           <section className={styles.mesas} aria-labelledby="mesas">
             <Cinta id="mesas" className={styles.cinta}>Mesas</Cinta>
             <div className={styles.plano}>
-              {mesas.map((mesa) => <MesaPintada key={mesa.numero} mesa={mesa} alAbrir={() => setAbierta(mesa.numero)} />)}
+              {mesas.map((mesa) => <MesaPintada key={mesa.numero} mesa={mesa} alAbrir={() => abrir(mesa.numero)} />)}
             </div>
           </section>
 
-          <nav className={styles.pestanas} aria-label="Qué ver">
-            <button type="button" aria-pressed={vista === "atender"} onClick={() => setVista("atender")}>
-              Por atender {pendientes.length > 0 && <span className={styles.cuenta}>{pendientes.length}</span>}
-            </button>
-            <button type="button" aria-pressed={vista === "mesas"} onClick={() => setVista("mesas")}>Mesas</button>
-          </nav>
+          <Pestanas
+            opciones={[{ valor: "atender", texto: "Por atender", cuantos: pendientes.length }, { valor: "mesas", texto: "Mesas" }]}
+            valor={vista}
+            alEscoger={setVista}
+          />
         </main>
       ) : (
         <main className={styles.espera}>
@@ -158,15 +162,22 @@ function Mesas({ sucursal, cambiarSucursal }: { sucursal: Sucursal; cambiarSucur
         </main>
       )}
 
-      <HojaMesa
-        mesa={mesas.find((m) => m.numero === abierta) ?? null}
-        sucursal={sucursal}
-        ahora={ahora}
-        cerrar={() => setAbierta(null)}
-        alCobrar={cobrar}
-        alCorregir={corregir}
-        alCancelar={cancelar}
-      />
+      <Hoja titulo={`Mesa ${hoja.numero}`} abierta={hoja.abierta} cerrar={cerrar}>
+        {deCerca &&
+          (hoja.cobrar ? (
+            <Cobro mesa={deCerca} hacer={hacer} avisar={avisar} cerrar={cerrar} />
+          ) : (
+            <HojaMesa
+              mesa={deCerca}
+              sucursal={sucursal}
+              ahora={ahora}
+              alCobrar={() => abrir(hoja.numero, true)}
+              alMandarCuenta={() => mandarCuenta(hoja.numero)}
+              alCorregir={corregir}
+              alCancelar={cancelar}
+            />
+          ))}
+      </Hoja>
       <BarraAviso aviso={aviso} quitar={quitar} className={styles.aviso} />
     </>
   );

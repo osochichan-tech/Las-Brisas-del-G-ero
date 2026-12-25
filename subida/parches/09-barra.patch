@@ -1,0 +1,301 @@
+*** Begin Patch
+*** Add File: components/Cuentas.tsx
++import { AnimatePresence, motion } from "motion/react";
++import { useState } from "react";
++import { juntar, METODOS, queLlevar, sumar } from "../helpers/cobro";
++import { pesos } from "../helpers/comanda";
++import { haceCuanto, porCobrar, sePuedeDeshacer, type Accion, type Cobrada, type Mesa } from "../helpers/tablero";
++import type { Aviso } from "../helpers/useAviso";
++import { Boton } from "./Boton";
++import { Cinta } from "./Cinta";
++import { Cobro } from "./Cobro";
++import { Comanda } from "./Comanda";
++import { Hoja } from "./Hoja";
++import styles from "./Cuentas.module.css";
++
++type Props = {
++  mesas: Mesa[];
++  cobradas: Cobrada[];
++  ahora: number;
++  hacer: (accion: Accion) => void;
++  avisar: (aviso: Aviso) => void;
++  className?: string;
++};
++
++/** Las cuentas que llegan a la barra, sin papel. También se puede cobrar a quien se acerca sin haberla pedido. */
++export function Cuentas({ mesas, cobradas, ahora, hacer, avisar, className = "" }: Props) {
++  const { pedidas, otras } = porCobrar(mesas);
++
++  // Al cerrar no se olvida cuál era: así la hoja no se vacía mientras se va
++  const [hoja, setHoja] = useState({ abierta: false, numero: 0 });
++  const cobrar = (numero: number) => setHoja({ abierta: true, numero });
++  const cerrar = () => setHoja((antes) => ({ ...antes, abierta: false }));
++  const deCerca = mesas.find((m) => m.numero === hoja.numero);
++
++  // Se quita el último pago anotado a mano, y con eso la cuenta se vuelve a abrir
++  const deshacer = ({ mesa, pagos }: Cobrada) => {
++    const ultimo = pagos.findLast((p) => p.metodo !== "enlinea");
++    if (!ultimo) return;
++    hacer({ tipo: "quitarPago", id: ultimo.id });
++    avisar({ texto: `La cuenta de la mesa ${mesa} está abierta otra vez` });
++  };
++
++  return (
++    <section className={`${styles.cuentas} ${className}`} aria-labelledby="cuentas">
++      <Cinta id="cuentas" className={styles.cinta}>Cuentas</Cinta>
++      {pedidas.length === 0 && <p>Cuando una mesa pida la cuenta, sale aquí.</p>}
++
++      <ul className={styles.papeles}>
++        <AnimatePresence mode="popLayout" initial={false}>
++          {pedidas.map((mesa) => (
++            <motion.li
++              key={mesa.numero}
++              layout="position"
++              initial={{ opacity: 0, y: -16 }}
++              animate={{ opacity: 1, y: 0 }}
++              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
++              transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
++            >
++              <Cuenta mesa={mesa} ahora={ahora} alCobrar={() => cobrar(mesa.numero)} />
++            </motion.li>
++          ))}
++        </AnimatePresence>
++      </ul>
++
++      {otras.length > 0 && (
++        <div>
++          <h3 className={styles.titulo}>Todavía no la piden</h3>
++          <ul className={styles.lista}>
++            {otras.map(({ numero, falta }) => (
++              <li key={numero}>
++                <span>Mesa {numero}</span> <strong>{pesos(falta)}</strong>
++                <Boton tono="contorno" aria-label={`Cobrar la mesa ${numero}`} onClick={() => cobrar(numero)}>Cobrar</Boton>
++              </li>
++            ))}
++          </ul>
++        </div>
++      )}
++
++      {cobradas.length > 0 && (
++        <div>
++          <h3 className={styles.titulo}>Ya pagaron</h3>
++          <ul className={`${styles.lista} ${styles.cobradas}`}>
++            {cobradas.map((cobrada) => (
++              <li key={cobrada.pagos[0].id}>
++                <span>Mesa {cobrada.mesa}</span> <strong>{pesos(sumar(cobrada.pagos))}</strong>
++                {sePuedeDeshacer(cobrada, mesas, ahora) && (
++                  <Boton tono="texto" aria-label={`Deshacer el pago de ${pesos(sumar(cobrada.pagos))} de la mesa ${cobrada.mesa}`} onClick={() => deshacer(cobrada)}>Deshacer</Boton>
++                )}
++                <small>{[...new Set(cobrada.pagos.map((p) => METODOS[p.metodo]))].join(" y ")}, {haceCuanto(cobrada.hora, ahora)}</small>
++              </li>
++            ))}
++          </ul>
++        </div>
++      )}
++
++      <Hoja titulo={`Mesa ${hoja.numero}`} abierta={hoja.abierta} cerrar={cerrar}>
++        {deCerca && <Cobro mesa={deCerca} hacer={hacer} avisar={avisar} cerrar={cerrar} />}
++      </Hoja>
++    </section>
++  );
++}
++
++function Cuenta({ mesa: { numero, comandas, total, pagos, falta, cuenta }, ahora, alCobrar }: { mesa: Mesa; ahora: number; alCobrar: () => void }) {
++  const lleva = cuenta && queLlevar(cuenta, falta);
++  return (
++    <Comanda
++      titulo={`Mesa ${numero}`}
++      comanda={{ lineas: juntar(comandas.filter((c) => !c.pagada).flatMap((c) => c.lineas)), total }}
++      hora={cuenta ? `La pidió ${haceCuanto(cuenta.desde, ahora)}` : "Pagan entre varios"}
++      precios
++    >
++      {pagos.length > 0 && <p className={styles.dice}>Ya dieron {pesos(sumar(pagos))}, {falta > 0 ? `faltan ${pesos(falta)}` : `sobran ${pesos(-falta)}`}</p>}
++      {lleva && <p className={styles.dice}>{lleva}</p>}
++      <Boton className={styles.cobrar} onClick={alCobrar}>{falta > 0 ? `Cobrar ${pesos(falta)}` : `Regresarles ${pesos(-falta)}`}</Boton>
++    </Comanda>
++  );
++}
+*** Add File: components/Cuentas.module.css
++.cuentas { display: grid; align-content: start; gap: 1.25rem; padding: 1.25rem 1rem 7rem; }
++.papeles { display: grid; gap: 1.75rem; }
++.papeles:empty { display: none; }
++.dice { flex-basis: 100%; font-weight: 700; text-wrap: balance; }
++.cobrar { flex: 1; }
++
++.titulo { margin-bottom: 0.25rem; font-size: 1.25rem; }
++.lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 0.75rem; min-height: 3.5rem; border-top: 1px solid var(--color-orilla); }
++/* Aunque ya no se pueda deshacer, las cantidades siguen en la misma columna */
++.cobradas li { grid-template-columns: minmax(0, 1fr) auto 5.75rem; grid-template-rows: 2.75rem auto; }
++.cobradas small { grid-column: 1 / -1; grid-row: 2; margin-top: -0.375rem; padding-bottom: 0.625rem; color: var(--color-arena); font-size: 1rem; }
++
++@media (max-width: 44rem) {
++  .cuentas { padding-bottom: calc(9rem + var(--hueco-insignia)); }
++  /* La pestaña de abajo ya dice qué se está viendo: la cinta queda solo para el lector de pantalla */
++  .cinta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
++}
+*** Add File: components/Riel.tsx
++import { AnimatePresence, motion } from "motion/react";
++import { useState, type ReactNode } from "react";
++import { SUCURSALES, type Sucursal } from "../helpers/comanda";
++import type { Estacion } from "../helpers/estaciones";
++import { enPalabras, minutosDesde, porCobrar, porPreparar, resumirMesas, type Comanda as Datos } from "../helpers/tablero";
++import { useAhora } from "../helpers/useAhora";
++import { useAviso } from "../helpers/useAviso";
++import { useMesas } from "../helpers/useMesas";
++import { usePantallaEncendida } from "../helpers/usePantallaEncendida";
++import { useTimbre } from "../helpers/useTimbre";
++import { BarraAviso } from "./BarraAviso";
++import { BarraRestaurante } from "./BarraRestaurante";
++import { Boton } from "./Boton";
++import { Comanda } from "./Comanda";
++import { Cuentas } from "./Cuentas";
++import { Local } from "./Local";
++import { Pestanas } from "./Pestanas";
++import styles from "./Riel.module.css";
++
++const NOMBRES = { cocina: "Cocina", barra: "Barra" };
++
++type Props = {
++  estacion: Estacion;
++  sucursal: Sucursal;
++  cambiarSucursal?: () => void;
++  titulo: (texto: string) => ReactNode; // Floot solo acepta <title> dentro de pages/
++  className?: string;
++};
++
++/** La pantalla de la cocina y la de la barra: las comandas confirmadas, colgadas del riel, con nada más
++ *  lo que prepara cada quien. La más vieja, primero. A la barra, además, le llegan las cuentas. */
++export function Riel({ estacion, sucursal, cambiarSucursal, titulo, className = "" }: Props) {
++  const { aviso, avisar, quitar } = useAviso();
++  const { tablero, desfase, fallo, reintentar, hacer } = useMesas(sucursal, avisar);
++  const ahora = useAhora(desfase);
++  usePantallaEncendida();
++
++  const comandas = tablero && porPreparar(tablero, estacion);
++  const mesas = tablero && estacion === "barra" ? resumirMesas(tablero) : null; // null: aquí no se cobra
++  const cuentas = mesas ? porCobrar(mesas).pedidas : [];
++  const timbre = useTimbre(
++    comandas && [
++      // Con las cantidades en la clave también suena si el mesero corrige una que ya estaba colgada
++      ...comandas.map((c) => `nueva-${c.id}-${c.lineas.map((l) => l.qty)}`),
++      ...cuentas.flatMap(({ cuenta }) => (cuenta ? `cuenta-${cuenta.mesa}-${cuenta.desde}` : [])),
++    ],
++    { insistir: false },
++  );
++
++  const [vista, setVista] = useState<"preparar" | "cuentas">("preparar"); // solo cuenta en el teléfono
++
++  const yaEsta = ({ id, mesa }: Datos) => {
++    hacer({ tipo: "parte", id, estacion, estado: "listo", de: "preparando" });
++    avisar({
++      texto: `Mesa ${mesa}: se le avisó al mesero`,
++      boton: "Deshacer",
++      alTocar: () => hacer({ tipo: "parte", id, estacion, estado: "preparando", de: "listo" }),
++    });
++  };
++
++  const pendientes = (comandas?.length ?? 0) + cuentas.length;
++  return (
++    <>
++      {titulo(`${pendientes ? `(${pendientes}) ` : ""}${NOMBRES[estacion]} de ${SUCURSALES[sucursal]}`)}
++      <BarraRestaurante pantalla={`/${estacion}`} sucursal={sucursal} cambiarSucursal={cambiarSucursal} timbre={timbre} />
++
++      <main className={`${styles.pantalla} ${className}`} data-estacion={estacion} data-vista={mesas ? vista : undefined}>
++        <section className={styles.pared} data-vacia={comandas?.length === 0} aria-labelledby="comandas">
++          <h2 id="comandas" className="oculto">Comandas, de la más vieja a la más nueva</h2>
++          {comandas ? (
++            <>
++              <ul className={styles.riel}>
++                <AnimatePresence mode="popLayout" initial={false}>
++                  {comandas.map((c) => (
++                    // Se mueve el papel, no el <li>: cada <li> dibuja su pedazo de riel, y el riel está fijo
++                    <li key={c.id}>
++                      <motion.div
++                        layout="position"
++                        className={styles.papel}
++                        initial={{ opacity: 0, y: -30, rotate: -5 }}
++                        animate={{ opacity: 1, y: 0, rotate: 0 }}
++                        exit={{ opacity: 0, y: -20, transition: { duration: 0.15 } }}
++                        // El resorte lo deja meciéndose un instante, como papel recién colgado
++                        transition={{ type: "spring", duration: 0.7, bounce: 0.45, layout: { duration: 0.24, ease: [0.23, 1, 0.32, 1] } }}
++                      >
++                        <Comanda titulo={`Mesa ${c.mesa}`} comanda={c} pinturas hora={<Espera minutos={minutosDesde(c.confirmada ?? c.pedida, ahora)} />}>
++                          <Boton tono="azul" className={styles.lista} onClick={() => yaEsta(c)}>Ya está</Boton>
++                        </Comanda>
++                      </motion.div>
++                    </li>
++                  ))}
++                </AnimatePresence>
++              </ul>
++              {comandas.length === 0 && (
++                <Local className={styles.descanso}>
++                  <p className={styles.vacio}>Nada pendiente. Cuando el mesero mande algo para la {estacion}, se cuelga aquí.</p>
++                </Local>
++              )}
++            </>
++          ) : fallo ? (
++            <div className={styles.vacio}>
++              <p>No se pudieron leer las comandas. Revisa el internet.</p>
++              <Boton onClick={reintentar}>Intentar de nuevo</Boton>
++            </div>
++          ) : (
++            <p className={styles.vacio}>Cargando las comandas…</p>
++          )}
++        </section>
++
++        {tablero && mesas && (
++          <>
++            <Cuentas mesas={mesas} cobradas={tablero.cobradas} ahora={ahora} hacer={hacer} avisar={avisar} className={styles.cuentas} />
++            <Pestanas
++              opciones={[
++                { valor: "preparar", texto: "Por preparar", cuantos: comandas?.length },
++                { valor: "cuentas", texto: "Cuentas", cuantos: cuentas.length },
++              ]}
++              valor={vista}
++              alEscoger={setVista}
++            />
++          </>
++        )}
++      </main>
++      <BarraAviso aviso={aviso} quitar={quitar} className={mesas ? styles.aviso : ""} />
++    </>
++  );
++}
++
++/** Cuánto lleva esperando. No dice si va tarde: eso depende de lo que haya antes en la fila, y quien lo sabe es quien cocina. */
++const Espera = ({ minutos }: { minutos: number }) => (
++  <strong className={styles.espera}>{minutos < 1 ? "Acaba de llegar" : enPalabras(minutos)}</strong>
++);
+*** Update File: components/Riel.module.css
+@@
+-/* La pared de la cocina. overflow-x: clip corta el riel en la orilla de la pantalla sin crear una barra de desplazamiento */
+-.pared { min-height: calc(100dvh - 3.75rem); padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
++.pantalla { min-height: calc(100dvh - 3.75rem); display: grid; }
++
++/* La pared de la cocina. overflow-x: clip corta el riel en la orilla sin crear una barra de desplazamiento */
++.pared { min-width: 0; padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
+ 
+ /* La barra se ve de frente: arriba la pared, y de la cubierta para abajo, tablas. multiply las oscurece para que resalte el papel */
+-.pared[data-estacion="barra"] {
++.pantalla[data-estacion="barra"] .pared {
+   padding-top: 0;
+@@
+ /* En la barra cuelgan de la cubierta */
+-.pared[data-estacion="barra"] .riel::before, .pared[data-estacion="barra"] .riel > li::before {
++.pantalla[data-estacion="barra"] .riel::before, .pantalla[data-estacion="barra"] .riel > li::before {
+   height: 1.875rem;
+@@
+ @keyframes aparecer { from { opacity: 0; } }
++
++/* ---------- Las cuentas, a un lado de la barra ----------
++   Se quedan a la vista aunque la fila de comandas sea larga. En el teléfono, una cosa a la vez. */
++@media (min-width: 44.01rem) {
++  .pantalla[data-estacion="barra"] { grid-template-columns: minmax(0, 1fr) clamp(18.5rem, 28vw, 23rem); }
++  .cuentas { position: sticky; top: 3.75rem; max-height: calc(100dvh - 3.75rem); overflow-y: auto; }
++}
++@media (max-width: 44rem) {
++  .pantalla[data-vista="preparar"] .cuentas, .pantalla[data-vista="cuentas"] .pared { display: none; }
++  .pantalla[data-estacion="barra"] .pared { padding-bottom: calc(9rem + var(--hueco-insignia)); }
++  .aviso { bottom: calc(4.5rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); }
++}
+*** End Patch

@@ -5,13 +5,19 @@ const mesero: Aparato = { puesto: "mesero", sucursal: "cubitos" };
 const cocina: Aparato = { puesto: "cocina", sucursal: "cubitos" };
 const barra: Aparato = { puesto: "barra", sucursal: "cubitos" };
 
+const pago = "7b0e6c1e-3f7a-4d1b-9a55-1f0c2d3e4a5b";
+const cobros: Accion[] = [
+  { tipo: "pagar", id: pago, mesa: 1, metodo: "efectivo", monto: 100 },
+  { tipo: "quitarPago", id: pago },
+];
 const yaEsta: Accion = { tipo: "parte", id: 1, estacion: "cocina", estado: "listo", de: "preparando" };
 const todas: Accion[] = [
   { tipo: "confirmar", id: 1, confirmada: true },
   { tipo: "corregir", id: 1, cantidades: [1] },
   { tipo: "cancelar", id: 1, cancelada: true },
   { tipo: "atender", id: 1 },
-  { tipo: "cobrar", ids: [1], cobrada: true },
+  { tipo: "pedirCuenta", mesa: 1, pedida: true },
+  ...cobros,
   { tipo: "parte", id: 1, estacion: "cocina", estado: "entregado", de: "listo" },
   yaEsta,
 ];
@@ -69,6 +75,16 @@ describe("puede", () => {
     expect(puede(cocina, "cubitos", { ...yaEsta, estacion: "barra" })).toBeFalse();
     expect(puede(barra, "cubitos", yaEsta)).toBeFalse();
     expect(puede(barra, "cubitos", { ...yaEsta, estacion: "barra" })).toBeTrue();
+  });
+});
+
+describe("quién cobra", () => {
+  it("la barra también: hay quien prefiere pagar ahí", () => {
+    for (const accion of cobros) expect(puede(barra, "cubitos", accion)).withContext(accion.tipo).toBeTrue();
+  });
+
+  it("pero nada más eso: no confirma, no corrige, no cancela ni entrega", () => {
+    for (const accion of todas.filter((a) => !cobros.includes(a))) expect(puede(barra, "cubitos", accion)).withContext(accion.tipo).toBeFalse();
   });
 });
 

@@ -17,7 +17,8 @@ const SELLOS = {
 
 type Props = {
   titulo: string; // "Mesa 4", o el nombre de quien pidió
-  comanda: Pick<Datos, "id" | "estado" | "lineas" | "total"> & { partes?: Parte[] }; // los de la página no se reparten
+  // Los pedidos de la página no se reparten, y la cuenta de una mesa junta varias comandas: no tiene folio
+  comanda: Pick<Datos, "lineas" | "total"> & Partial<Pick<Datos, "id" | "estado" | "partes" | "pagada">>;
   hora: ReactNode;
   precios?: boolean; // a quien prepara no le hacen falta
   pinturas?: boolean; // pero esto sí: de lejos se distingue un pulpo de un camarón
@@ -32,10 +33,10 @@ type Props = {
 export function Comanda({ titulo, comanda, hora, precios, pinturas, sello, cantidades, alCambiar, className = "", children }: Props) {
   const { id, lineas, total } = comanda;
   return (
-    <Papel className={`${styles.comanda} ${className}`} aria-label={`${titulo}, comanda ${id}`}>
+    <Papel className={`${styles.comanda} ${className}`} aria-label={id ? `${titulo}, comanda ${id}` : `Cuenta de la ${titulo.toLowerCase()}`}>
       <header className={styles.cabeza}>
         <h3 className={styles.titulo}>{titulo}</h3>
-        <span className={styles.folio}>N.º {String(id).padStart(4, "0")}</span>
+        {id && <span className={styles.folio}>N.º {String(id).padStart(4, "0")}</span>}
         <div className={styles.hora}>{hora}</div>
       </header>
 
@@ -69,12 +70,13 @@ export function Comanda({ titulo, comanda, hora, precios, pinturas, sello, canti
 }
 
 /** En qué va. Si la barra ya terminó y la cocina no, lleva dos sellos; lo que ya se entregó no se menciona. */
-function Sellos({ estado, partes = [] }: Props["comanda"]) {
+function Sellos({ estado = "nuevo", partes = [], pagada }: Props["comanda"]) {
   const lista = donde(partes, "listo");
   const falta = donde(partes, "preparando");
   if (estado === "cancelado" || !(lista || falta)) return <Sello {...SELLOS[estado]} />;
   return (
     <>
+      {pagada && <Sello tono="gastado">Pagada</Sello>}
       {lista && <Sello tono="lleno">Lista en {lista}</Sello>}
       {falta && <Sello tono="azul">En {falta}</Sello>}
     </>
@@ -82,7 +84,7 @@ function Sellos({ estado, partes = [] }: Props["comanda"]) {
 }
 
 // "Camarones · Al ajillo": la categoría se necesita ("Naturales" ¿de qué?) pero lo que se busca es el platillo
-function Platillo({ name, size, note }: LineaComanda) {
+export function Platillo({ name, size, note }: LineaComanda) {
   const [categoria, platillo] = enPartes(name);
   return (
     <span className={styles.que}>

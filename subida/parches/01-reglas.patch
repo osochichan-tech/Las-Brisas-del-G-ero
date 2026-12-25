@@ -1,0 +1,245 @@
+*** Begin Patch
+*** Update File: helpers/tablero.tsx
+@@
+ import { z } from "zod";
++import { DE_MANO, sumar, type Metodo, type Pago } from "./cobro";
+ import { totalDe, type LineaComanda } from "./comanda";
+@@
+   confirmada: string | null;
++  pagada: boolean; // si pagaron antes de que les llevaran todo, sigue aquí hasta que se entrega
+ };
+-export type Llamada = { id: number; mesa: number; motivo: "mesero" | "cuenta"; desde: string };
+-
+-/** Lo abierto en una sucursal: ni lo cobrado ni lo cancelado aparecen. */
++
++export type Llamada = {
++  id: number;
++  mesa: number;
++  motivo: "mesero" | "cuenta" | "pagada"; // pagada: lo hicieron desde su celular, sin que nadie les cobrara
++  desde: string;
++  vista: boolean; // ya le dijeron "Ya voy", pero la cuenta no se quita hasta que la paguen
++  como: Metodo | null; // cómo va a pagar, si lo dijo
++  con: number | null; // con cuánto, si es en efectivo
++};
++/** Una cuenta ya cerrada, por si hay que regresarla. */
++export type Cobrada = { mesa: number; hora: string; pagos: Pago[] };
++export const CUANTAS_COBRADAS = 5; // las que se quedan a la vista
++
++/** Lo abierto en una sucursal. Lo cancelado no aparece, ni lo que ya se pagó y se entregó. */
+ export type Tablero = {
+@@
+   llamadas: Llamada[];
++  pagos: Pago[]; // los de las cuentas que todavía no se completan
++  cobradas: Cobrada[]; // las últimas, la más reciente primero
+ };
+@@
+ const id = z.number().int();
++const mesa = z.number().int().min(1).max(99);
+ const paso = z.enum(AVANCE);
+ 
+-// En confirmar, cancelar y cobrar, false es "Deshacer"
++// En confirmar, cancelar y pedirCuenta, false es "Deshacer"
+ export const accionSchema = z.discriminatedUnion("tipo", [
+@@
+   z.object({ tipo: z.literal("atender"), id }),
+-  z.object({ tipo: z.literal("cobrar"), ids: z.array(id).min(1).max(100), cobrada: z.boolean() }),
++  z.object({ tipo: z.literal("pedirCuenta"), mesa, pedida: z.boolean() }), // si se la pidieron de palabra al mesero
++  // El monto puede ser nada más una parte: así pagan entre varios
++  z.object({ tipo: z.literal("pagar"), id: z.uuid(), mesa, metodo: z.enum(DE_MANO), monto: z.number().int().min(1).max(100_000) }),
++  z.object({ tipo: z.literal("quitarPago"), id: z.uuid() }),
+ ]);
+ export type Accion = z.infer<typeof accionSchema>;
+-type AccionDeComanda = Exclude<Accion, { tipo: "atender" | "cobrar" }>;
+-
+-/** El tablero como queda después de la acción. */
+-export function aplicar(tablero: Tablero, accion: Accion, ahora: string): Tablero {
+-  const { comandas, llamadas } = tablero;
++type AccionDeComanda = Exclude<Accion, { tipo: "atender" | "pedirCuenta" | "pagar" | "quitarPago" }>;
++
++/** El tablero como queda después de la acción, para verlo en la pantalla: nada más lo que sigue abierto. */
++export const aplicar = (tablero: Tablero, accion: Accion, ahora: string): Tablero => soloLoAbierto(tablero, aplicarCompleto(tablero, accion, ahora));
++
++/** Igual, pero todavía con lo que se acaba de pagar o de cancelar: el servidor tiene que guardar cómo quedó. */
++export function aplicarCompleto(tablero: Tablero, accion: Accion, ahora: string): Tablero {
++  const { comandas, llamadas, pagos, cobradas } = tablero;
+   switch (accion.tipo) {
+-    case "atender":
+-      return { ...tablero, llamadas: llamadas.filter((l) => l.id !== accion.id) };
+-    case "cobrar": {
+-      if (!accion.cobrada) return tablero; // al deshacer, las comandas que regresan las manda el servidor
+-      const cobradas = comandas.filter((c) => accion.ids.includes(c.id));
+-      const pagaron = (mesa: number) => cobradas.some((c) => c.mesa === mesa);
+-      return {
+-        ...tablero,
+-        comandas: comandas.filter((c) => !cobradas.includes(c)),
+-        llamadas: llamadas.filter((l) => !(l.motivo === "cuenta" && pagaron(l.mesa))),
+-      };
+-    }
++    case "atender": {
++      // La cuenta no se va con "Ya voy": espera en la barra hasta que la paguen
++      const espera = (l: Llamada) => l.motivo === "cuenta" && debeAlgo(tablero, l.mesa);
++      return { ...tablero, llamadas: llamadas.flatMap((l) => (l.id !== accion.id ? l : espera(l) ? { ...l, vista: true } : [])) };
++    }
++
++    case "pedirCuenta": {
++      const suya = llamadas.find((l) => l.mesa === accion.mesa && l.motivo === "cuenta");
++      if (!accion.pedida) return { ...tablero, llamadas: llamadas.filter((l) => l !== suya) };
++      if (suya || !debeAlgo(tablero, accion.mesa)) return tablero;
++      // vista: quien la manda ya sabe, no hay que avisarle. El número es prestado, mientras el servidor le pone el suyo
++      const nueva: Llamada = { id: -accion.mesa, mesa: accion.mesa, motivo: "cuenta", desde: ahora, vista: true, como: null, con: null };
++      return { ...tablero, llamadas: [...llamadas, nueva] };
++    }
++
++    case "pagar": {
++      const { id, mesa, metodo, monto } = accion;
++      return conPago(tablero, { id, mesa, metodo, monto, hora: ahora });
++    }
++
++    case "quitarPago": {
++      // Lo que pagaron desde el celular no se quita aquí: ese dinero solo lo puede regresar la empresa de cobros
++      const es = (p: Pago) => p.id === accion.id && p.metodo !== "enlinea";
++      const suelto = pagos.find(es);
++      // Si ya habían dado de más, al quitarlo puede quedar justa
++      if (suelto) return cerrarSiYa({ ...tablero, pagos: pagos.filter((p) => p !== suelto) }, suelto.mesa, ahora);
++
++      const cerrada = cobradas.find((c) => c.pagos.some(es));
++      if (!cerrada || debeAlgo(tablero, cerrada.mesa)) return tablero; // ver YA_HAY_OTRA_CUENTA
++      return { ...tablero, cobradas: cobradas.filter((c) => c !== cerrada) }; // las comandas que regresan las manda el servidor
++    }
++
+     default: {
+-      const cambiadas = comandas.map((c) => (c.id === accion.id ? cambiar(c, accion, ahora) : c));
+-      return { ...tablero, comandas: cambiadas.filter((c) => c.estado !== "cancelado") };
++      const suya = comandas.find((c) => c.id === accion.id);
++      if (!suya) return tablero;
++      const cambiada = cambiar(suya, accion, ahora);
++      if (cambiada === suya) return tablero;
++      const queda = { ...tablero, comandas: comandas.map((c) => (c === suya ? cambiada : c)) };
++      // Si le quitaron algo a la cuenta, puede que ya alcance con lo que habían dado
++      return cambiada.total < suya.total || cambiada.estado === "cancelado" ? cerrarSiYa(queda, suya.mesa, ahora) : queda;
+     }
+@@
+ }
++
++export const sigueAbierta = ({ estado, pagada }: Comanda) => estado !== "cancelado" && !(pagada && estado === "entregado");
++
++const soloLoAbierto = (antes: Tablero, queda: Tablero): Tablero =>
++  queda === antes ? antes : { ...queda, comandas: queda.comandas.filter(sigueAbierta) };
++
++// ---------- La cuenta ----------
++
++/** Lo que le falta pagar a una mesa. Es negativo si dieron de más (pagaron una parte y luego les quitaron un platillo). */
++const faltaPagar = ({ comandas, pagos }: Tablero, mesa: number) =>
++  comandas.reduce((suma, c) => (c.mesa === mesa && porPagar(c) ? suma + c.total : suma), 0) - sumar(pagos.filter((p) => p.mesa === mesa));
++
++const porPagar = ({ estado, pagada }: Comanda) => estado !== "cancelado" && !pagada;
++
++export const debeAlgo = (tablero: Tablero, mesa: number) => faltaPagar(tablero, mesa) !== 0;
++
++/** Con un pago más, venga de donde venga. Nunca se anota de más, ni dos veces el mismo. Completo, como el de arriba. */
++export function conPago(tablero: Tablero, pago: Pago): Tablero {
++  const { pagos, cobradas } = tablero;
++  const falta = faltaPagar(tablero, pago.mesa);
++  const yaEsta = [...pagos, ...cobradas.flatMap((c) => c.pagos)].some((p) => p.id === pago.id);
++  if (yaEsta || falta <= 0) return tablero; // si falta es 0, otra persona ya la cobró
++  return cerrarSiYa({ ...tablero, pagos: [...pagos, { ...pago, monto: Math.min(pago.monto, falta) }] }, pago.mesa, pago.hora);
++}
++
++/** Si con lo que han dado se completa, la cuenta se cierra y la mesa queda libre. */
++function cerrarSiYa(tablero: Tablero, mesa: number, hora: string): Tablero {
++  if (debeAlgo(tablero, mesa)) return tablero;
++  const { comandas, llamadas, pagos, cobradas } = tablero;
++  const suyos = pagos.filter((p) => p.mesa === mesa);
++  return {
++    ...tablero,
++    comandas: comandas.map((c) => (c.mesa === mesa && porPagar(c) ? { ...c, pagada: true } : c)),
++    llamadas: llamadas.filter((l) => !(l.mesa === mesa && l.motivo === "cuenta")),
++    pagos: pagos.filter((p) => p.mesa !== mesa),
++    cobradas: suyos.length ? [{ mesa, hora, pagos: suyos }, ...cobradas].slice(0, CUANTAS_COBRADAS) : cobradas,
++  };
++}
++
++const PARA_DESHACER = 15; // minutos
++
++/** ¿La barra todavía puede deshacer esta cuenta? Lo pagado en línea solo lo regresa la empresa de cobros. */
++export const sePuedeDeshacer = ({ mesa, hora, pagos }: Cobrada, mesas: Mesa[], ahora: number): boolean =>
++  !yaPasoRato(hora, ahora) && pagos.some((p) => p.metodo !== "enlinea") && !mesas.some((m) => m.numero === mesa && m.falta !== 0);
++
++/** Pasado un rato ya se fueron: entonces solo el dueño puede volver a abrir la cuenta, desde su caja. */
++export const yaPasoRato = (hora: string, ahora: number) => minutosDesde(hora, ahora) >= PARA_DESHACER;
++
++// Lo que contesta el servidor cuando entiende pero no se puede. La persona lo lee tal cual, así que dice qué hacer.
++// Con otra cuenta abierta no se regresa la de antes: quizá es de otra gente, y se les juntaría con la suya.
++export const YA_HAY_OTRA_CUENTA = "En esa mesa ya hay otra cuenta abierta. Quita el pago cuando la cobren.";
++export const YA_PASO_RATO = `Esa cuenta se cobró hace más de ${PARA_DESHACER} minutos. Ahora solo el dueño la puede regresar, desde su caja.`;
++export const diceQueNo = (mensaje: string) => mensaje === YA_HAY_OTRA_CUENTA || mensaje === YA_PASO_RATO;
+ 
+@@
+   const con = (partes: Parte[], cambios?: Partial<Comanda>): Comanda => ({ ...comanda, ...cambios, partes, estado: estadoDe(partes) });
++
++  // Lo pagado ya no se corrige ni se cancela: primero se deshace el pago, para que el dinero cuadre
++  if (comanda.pagada && (accion.tipo === "corregir" || accion.tipo === "cancelar")) return comanda;
+ 
+@@
+ export const porAtender = ({ llamadas, comandas }: Tablero): Pendiente[] => [
+-  ...porHora(llamadas, (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de })),
++  ...porHora(llamadas.filter((l) => !l.vista), (l) => l.desde).map((de) => ({ tipo: "llamada" as const, de })),
+   ...partesEn(comandas, "listo").map((lista) => ({ tipo: "lista" as const, ...lista })),
+@@
+ 
+-export type Mesa = { numero: number; codigo: string | null; comandas: Comanda[]; total: number; aviso: string | null };
++export type Mesa = {
++  numero: number;
++  codigo: string | null;
++  comandas: Comanda[];
++  total: number; // lo que todavía no se paga
++  pagos: Pago[]; // lo que ya han dado, si pagan entre varios
++  falta: number;
++  cuenta: Llamada | null; // si ya la pidieron
++  aviso: string | null;
++};
+ 
+ /** Cada mesa con su cuenta. Si una con comandas ya no está dada de alta, también sale: alguien tiene que cobrarla. */
+-export function resumirMesas({ mesas, comandas, llamadas }: Tablero): Mesa[] {
+-  const numeros = new Set([...mesas.map((m) => m.numero), ...comandas.map((c) => c.mesa), ...llamadas.map((l) => l.mesa)]);
++export function resumirMesas(tablero: Tablero): Mesa[] {
++  const { mesas, comandas, llamadas, pagos } = tablero;
++  const numeros = new Set([...mesas.map((m) => m.numero), ...[...comandas, ...llamadas, ...pagos].map((x) => x.mesa)]);
+   return [...numeros]
+@@
+     .map((numero) => {
+-      const suyas = comandas.filter((c) => c.mesa === numero);
++      const deAqui = <T extends { mesa: number }>(lista: T[]) => lista.filter((x) => x.mesa === numero);
++      const [suyas, llaman, dados] = [deAqui(comandas), deAqui(llamadas), deAqui(pagos)];
++      const falta = faltaPagar(tablero, numero);
+       return {
+@@
+         comandas: suyas,
+-        total: suyas.reduce((suma, c) => suma + c.total, 0),
+-        aviso: avisoDe(suyas, llamadas.filter((l) => l.mesa === numero)),
++        total: falta + sumar(dados),
++        pagos: dados,
++        falta,
++        cuenta: llaman.find((l) => l.motivo === "cuenta") ?? null,
++        aviso: avisoDe(suyas, llaman) ?? (falta !== 0 && (llaman.length > 0 || dados.length > 0) ? "por cobrar" : null),
+       };
+@@
+   const partes = comandas.flatMap((c) => c.partes);
+-  if (llamadas.some((l) => l.motivo === "cuenta")) return "pide la cuenta";
+-  if (llamadas.length) return "te llama";
++  const llama = (motivo: Llamada["motivo"]) => llamadas.some((l) => l.motivo === motivo && !l.vista);
++  if (llama("cuenta")) return "pide la cuenta";
++  if (llama("mesero")) return "te llama";
++  if (llama("pagada")) return "ya pagó";
+   if (donde(partes, "listo")) return `listo en ${donde(partes, "listo")}`;
+@@
+   return null;
++}
++
++/** Las cuentas como las ve la barra: las que ya pidieron (o van a medias), en orden de llegada, y aparte las demás. */
++export function porCobrar(mesas: Mesa[]): { pedidas: Mesa[]; otras: Mesa[] } {
++  const deben = mesas.filter((m) => m.falta !== 0);
++  const desde = (m: Mesa) => m.cuenta?.desde ?? m.pagos[0]?.hora;
++  return { pedidas: porHora(deben.filter(desde), (m) => desde(m)!), otras: deben.filter((m) => !desde(m)) };
+ }
+*** End Patch

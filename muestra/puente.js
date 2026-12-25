@@ -1,7 +1,10 @@
 // Va antes que todo en cada pantalla: lo que pediría por internet se lo pide a la página de afuera.
 (() => {
-  const memoria = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k), clear: () => m.clear() }; };
-  for (const cual of ["localStorage", "sessionStorage"]) Object.defineProperty(window, cual, { value: memoria(), configurable: true });
+  // Lo que guarda el teléfono vive aquí y no en tu navegador. Al ir a la página de pago y regresar viaja en window.name, que no se borra
+  const guardado = window.name ? JSON.parse(window.name) : {}; const mapas = {};
+  const memoria = (m) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, String(v)), removeItem: (k) => void m.delete(k), clear: () => m.clear() });
+  for (const cual of ["localStorage", "sessionStorage"]) Object.defineProperty(window, cual, { value: memoria((mapas[cual] = new Map(guardado[cual]))), configurable: true });
+  addEventListener("pagehide", () => { window.name = JSON.stringify(Object.fromEntries(Object.entries(mapas).map(([cual, m]) => [cual, [...m]]))); });
   localStorage.setItem("brisas-sucursal", "cubitos");
   const esperan = new Map(); let turno = 0; let cable;
   addEventListener("message", ({ source, data }) => {

@@ -1,5 +1,36 @@
 #!/bin/bash
-# Las pruebas que usan la misma base, una tras otra: ./larga.sh  (salida en /tmp/larga.txt)
-export NODE_PATH=$(npm root -g) NO_PROXY=127.0.0.1,localhost
-A="$(cd "$(dirname "$0")" && pwd)"; cd "$A"
-{ for paso in "vincular.mjs" "sembrar.mjs" "recorrido.mjs" "sembrar.mjs" "choque.mjs" "sembrar.mjs" "sembrar-panel.mjs" "panel.mjs"; do echo "=== $paso $(date +%T)"; timeout 150 node $paso; echo "salida $?"; done; echo "=== FIN $(date +%T)"; } > /tmp/larga.txt 2>&1
+# Las pruebas largas, en cuatro laboratorios a la vez, cada uno con su puerto y su base:
+#   ./larga.sh          que todo funcione
+#   ./larga.sh vistas   que todo se vea bien: accesibilidad, tamaños, señales de IA y la insignia de Floot
+# Usa la app como la dejó ./prender.sh. Cada grupo escribe en /tmp/larga-<n>.txt; al final sale el resumen.
+cd "$(dirname "$0")"
+export NODE_PATH=$(npm root -g) NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost JWT_SECRET=laboratorio-local-sin-secretos
+P="psql -h 127.0.0.1 -p 5544 -U postgres -q"
+
+grupo() {
+  local n=$1; shift
+  export PUERTO=$((8820 + n)) LAB_BASE=postgres://postgres@127.0.0.1:5544/larga_$n
+  export LAB=http://localhost:$PUERTO FLOOT_DATABASE_URL=$LAB_BASE
+  $P -d postgres -c "drop database if exists larga_$n with (force)" -c "create database larga_$n" 2>&1 | grep -v NOTICE
+  $P -d larga_$n -f esquema.sql; node migrar.mjs
+  node --use-env-proxy --no-warnings servidor.mjs > larga-$n.log 2>&1 & local servidor=$!
+  for i in $(seq 50); do curl -s -o /dev/null $LAB/mesas && break; sleep .1; done
+  for paso in "$@"; do echo "=== $paso"; timeout 160 node $paso; echo "salida $? $paso"; done
+  kill $servidor
+  $P -d postgres -c "drop database if exists larga_$n with (force)"
+}
+
+if [ "$1" = "vistas" ]; then
+  mkdir -p ../vistas/tamanos
+  grupo 1 sembrar.mjs sembrar-panel.mjs insignia.mjs > /tmp/larga-1.txt 2>&1 &
+  grupo 2 sembrar.mjs sembrar-panel.mjs senales.mjs "tamanos.mjs ../vistas/tamanos" > /tmp/larga-2.txt 2>&1 &
+  grupo 3 sembrar.mjs sembrar-panel.mjs "axe-lab.mjs ../axe/node_modules/axe-core/axe.min.js" > /tmp/larga-3.txt 2>&1 &
+  : > /tmp/larga-4.txt
+else
+  grupo 1 sembrar.mjs vincular.mjs sembrar.mjs choque.mjs > /tmp/larga-1.txt 2>&1 &
+  grupo 2 sembrar.mjs recorrido.mjs "azar.mjs 900" > /tmp/larga-2.txt 2>&1 &
+  grupo 3 pagos.mjs cobro.mjs > /tmp/larga-3.txt 2>&1 &
+  grupo 4 sembrar.mjs sembrar-panel.mjs panel.mjs > /tmp/larga-4.txt 2>&1 &
+fi
+wait
+grep -h "^salida" /tmp/larga-?.txt; grep -H "^✗" /tmp/larga-?.txt; true

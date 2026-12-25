@@ -1,6 +1,6 @@
 // Lo que ve el dueño: pedidos para llevar, reservaciones, reseñas y la copia de la carta (todo inventado)
 import postgres from "postgres"; import { readFileSync } from "node:fs";
-const sql = postgres("postgres://postgres@127.0.0.1:5544/floot");
+const sql = postgres(process.env.LAB_BASE ?? "postgres://postgres@127.0.0.1:5544/floot");
 const carta = Object.entries(JSON.parse(readFileSync("carta-supabase.json", "utf8"))); const de = (t) => JSON.parse(carta.find(([k]) => k.includes(`/${t}?`))[1]);
 await sql`truncate menu_items, menu_categories, reservations, reviews restart identity cascade`; await sql`delete from orders where mesa_id is null`;
 const cats = de("categorias"); const ids = {};

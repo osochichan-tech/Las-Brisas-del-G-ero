@@ -1,4 +1,4 @@
-// Los cambios de la base de datos de las mesas, la cocina y la barra. Floot la corre al unir
+// Los cambios de la base de datos de las mesas, la cocina, la barra y los pagos. Floot la corre al unir
 // esta copia con el proyecto principal. Cada paso dice IF NOT EXISTS, así que
 // correrla dos veces no rompe nada.
 const PASOS = [
@@ -47,6 +47,45 @@ const PASOS = [
      llave_hash text UNIQUE,
      visto_at timestamptz NOT NULL DEFAULT now(),
      created_at timestamptz NOT NULL DEFAULT now()
+   )`,
+
+  // ---------- Los pagos ----------
+
+  // Cada vez que alguien paga, aunque sea una parte. El id lo inventa quien cobra: si el
+  // internet falla y se manda dos veces, se guarda una (como el folio de los pedidos).
+  // Un pago nunca se borra. Si se quita queda marcado, con quién lo quitó: así el dinero
+  // no desaparece sin que se note. El nombre va escrito y no como referencia a aparatos,
+  // porque un aparato sí se puede borrar.
+  // cerrado_at: cuándo se completó la cuenta. Es la misma hora que orders.paid_at, y con
+  // ella se sabe qué pagos y qué comandas van juntos. Vacío: todavía falta dinero, o se quitó.
+  `CREATE TABLE IF NOT EXISTS pagos (
+     id uuid PRIMARY KEY,
+     mesa_id integer NOT NULL REFERENCES mesas(id),
+     metodo text NOT NULL CHECK (metodo IN ('efectivo', 'terminal', 'transferencia', 'enlinea')),
+     monto integer NOT NULL CHECK (monto > 0),
+     cobrado_por text NOT NULL,
+     created_at timestamptz NOT NULL DEFAULT now(),
+     cerrado_at timestamptz,
+     quitado_at timestamptz,
+     quitado_por text,
+     CHECK ((quitado_at IS NULL) = (quitado_por IS NULL)),
+     CHECK (quitado_at IS NULL OR cerrado_at IS NULL)
+   )`,
+  `CREATE INDEX IF NOT EXISTS pagos_por_hora ON pagos (created_at)`,
+  `CREATE INDEX IF NOT EXISTS orders_de_mesa_por_hora ON orders (created_at) WHERE mesa_id IS NOT NULL`,
+
+  // Cómo van a pagar y con cuánto, si ya lo dijeron. vista_at: el mesero ya les dijo "Ya voy"
+  `ALTER TABLE llamadas ADD COLUMN IF NOT EXISTS como text CHECK (como IN ('efectivo', 'terminal', 'transferencia'))`,
+  `ALTER TABLE llamadas ADD COLUMN IF NOT EXISTS con integer CHECK (con > 0)`,
+  `ALTER TABLE llamadas ADD COLUMN IF NOT EXISTS vista_at timestamptz`,
+
+  // A dónde transfieren los clientes. Es una sola cuenta: por eso el id solo puede ser 1
+  `CREATE TABLE IF NOT EXISTS cuenta_banco (
+     id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+     banco text NOT NULL,
+     clabe text NOT NULL CHECK (clabe ~ '^[0-9]{18}$'),
+     titular text NOT NULL,
+     updated_at timestamptz NOT NULL DEFAULT now()
    )`,
 ];
 

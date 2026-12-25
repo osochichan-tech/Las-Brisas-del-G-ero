@@ -9,7 +9,7 @@ await Promise.all([
 ]);
 for (const f of ["pantallas.js", "pantallas.css"]) writeFileSync(`${FUERA}/${f}`, readFileSync(`${FUERA}/${f}`, "utf8").replace(/\/_cdn\/static\/(?:[0-9a-f-]{36}-)?([\w.-]+)/g, (_, n) => (CDN[n] ? `carta/assets/${CDN[n]}` : `arte/${n}`)));
 for (const n of new Set(["pantallas.js", "pantallas.css"].flatMap((f) => [...readFileSync(`${FUERA}/${f}`, "utf8").matchAll(/arte\/([\w.-]+)/g)].map((m) => m[1])))) cpSync(`arte/${n}`, `${FUERA}/arte/${n}`);
-cpSync("muestra/index.html", `${FUERA}/index.html`); cpSync("muestra/puente.js", `${FUERA}/puente.js`);
+cpSync("muestra/index.html", `${FUERA}/index.html`); cpSync("muestra/puente.js", `${FUERA}/puente.js`); cpSync("muestra/pago.html", `${FUERA}/carta/pago.html`);
 writeFileSync(`${FUERA}/pantallas.html`, `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><title>Restaurante</title><meta name="viewport" content="width=device-width, initial-scale=1"><script src="puente.js"></script><link rel="stylesheet" href="pantallas.css"></head><body><div id="root"></div><script src="pantallas.js"></script></body></html>\n`);
 const lista = existsSync("muestra/archivos.json") ? JSON.parse(readFileSync("muestra/archivos.json", "utf8")) : null;
 if (lista) for (const f of [...lista, "assets/img/pinturas"]) cpSync(`${REPO}/${f}`, `${FUERA}/carta/${f}`, { recursive: true }); else for (const f of ["css", "js", "assets", "data", "favicon.ico"]) cpSync(`${REPO}/${f}`, `${FUERA}/carta/${f}`, { recursive: true });

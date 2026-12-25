@@ -75,7 +75,8 @@
 .estado::first-letter { text-transform: uppercase; }
 .total { font-weight: 700; }
 
-.mesa[data-aviso="te llama"] .estado, .mesa[data-aviso="pide la cuenta"] .estado { background: var(--color-dorado); color: var(--color-tinta); font-weight: 700; }
+.mesa:is([data-aviso="te llama"], [data-aviso="pide la cuenta"], [data-aviso="ya pagó"]) .estado { background: var(--color-dorado); color: var(--color-tinta); font-weight: 700; }
+.mesa[data-aviso="por cobrar"] .estado { box-shadow: inset 0 0 0 1.5px var(--color-dorado); color: var(--color-dorado); font-weight: 700; } /* ya lo viste, pero sigue ahí */
 .mesa[data-aviso^="listo"] .estado { background: var(--color-azul-cinta); color: #ffffff; font-weight: 700; }
 .mesa[data-aviso="por confirmar"] .estado { background: var(--color-coral); color: #ffffff; font-weight: 700; }
 .mesa[data-aviso="libre"] { color: var(--color-arena); }

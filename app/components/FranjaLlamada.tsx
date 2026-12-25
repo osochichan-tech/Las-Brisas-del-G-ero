@@ -1,3 +1,4 @@
+import { queLlevar } from "../helpers/cobro";
 import { pesos } from "../helpers/comanda";
 import { haceCuanto, type Llamada } from "../helpers/tablero";
 import { Boton } from "./Boton";
@@ -6,26 +7,32 @@ import styles from "./FranjaLlamada.module.css";
 
 type Props = {
   llamada: Llamada;
-  total: number; // lo que lleva la mesa
+  falta: number; // lo que debe la mesa
   ahora: number;
   alAtender: () => void;
-  alVerCuenta: () => void;
+  alCobrar: () => void;
   className?: string;
 };
 
-/** Una mesa que llama: no hay nada que leer, solo a dónde ir. */
-export function FranjaLlamada({ llamada: { mesa, motivo, desde }, total, ahora, alAtender, alVerCuenta, className = "" }: Props) {
-  const cuenta = motivo === "cuenta";
+const DICE = { mesero: "te llama", cuenta: "pide la cuenta", pagada: "ya pagó" };
+
+/** Una mesa que llama: no hay nada que leer, solo a dónde ir y qué llevar. */
+export function FranjaLlamada({ llamada, falta, ahora, alAtender, alCobrar, className = "" }: Props) {
+  const { mesa, motivo, con } = llamada;
+  const debe = motivo === "cuenta" && falta > 0;
+  const lleva = debe && queLlevar(llamada, falta);
+  const cuanto = motivo === "pagada" ? `${pesos(con ?? 0)} desde su celular` : debe && pesos(falta);
   return (
     <article className={`${styles.franja} ${className}`}>
-      <Pintura de={cuenta ? "cuenta" : "timbre"} className={styles.pintura} />
+      <Pintura de={motivo === "mesero" ? "timbre" : "cuenta"} className={styles.pintura} />
       <div className={styles.texto}>
-        <h3>Mesa {mesa} {cuenta ? "pide la cuenta" : "te llama"}</h3>
-        <p>{cuenta && total > 0 && <strong>{pesos(total)}, </strong>}{haceCuanto(desde, ahora)}</p>
+        <h3>Mesa {mesa} {DICE[motivo]}</h3>
+        <p>{cuanto && <strong>{cuanto}, </strong>}{haceCuanto(llamada.desde, ahora)}</p>
       </div>
+      {lleva && <p className={styles.lleva}>{lleva}</p>}
       <div className={styles.botones}>
-        {cuenta && <Boton tono="contorno" onClick={alVerCuenta}>Ver cuenta</Boton>}
-        <Boton tono="tinta" onClick={alAtender}>Ya voy</Boton>
+        {debe && <Boton tono="contorno" onClick={alCobrar}>Cobrar</Boton>}
+        <Boton tono="tinta" onClick={alAtender}>{motivo === "pagada" ? "Enterado" : "Ya voy"}</Boton>
       </div>
     </article>
   );

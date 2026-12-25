@@ -46,6 +46,7 @@
  "css/base.css",
  "css/carta.css",
  "css/components.css",
+ "css/cuenta.css",
  "css/dinamica.css",
  "css/mesa.css",
  "css/mural.css",
@@ -58,6 +59,8 @@
  "js/carta-efectos.js",
  "js/carta.js",
  "js/crear.js",
+ "js/cuenta-vista.js",
+ "js/cuenta.js",
  "js/datos-carta.js",
  "js/efectos.js",
  "js/floot-config.js",
@@ -66,9 +69,13 @@
  "js/main.js",
  "js/mesa-vista.js",
  "js/mesa.js",
+ "js/ocupar.js",
  "js/opciones.js",
+ "js/papel.js",
  "js/pedido-vista.js",
  "js/pedido.js",
+ "js/pesos.js",
  "js/pinturas.js",
- "js/supabase-config.js"
+ "js/supabase-config.js",
+ "js/vigia.js"
 ]

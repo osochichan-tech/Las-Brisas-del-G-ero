@@ -6,6 +6,7 @@ const doble = { name: "dobles", setup(b) {
     const base = path.resolve(a.resolveDir, a.path);
     const rel = path.relative(path.resolve("app"), base);
     if (rel.startsWith("..")) return;
+    if (/endpoints\/asistente_POST$/.test(base)) return { path: path.resolve("dobles/endpoints/asistente_POST.ts") }; // la IA no corre aquí
     if (/FlootRealtimeProvider$/.test(base)) return { path: path.resolve("dobles/components/FlootRealtimeProvider.tsx") };
     if (["", ".tsx", ".ts"].some((e) => existsSync(base + e) )) return;
     for (const e of ["", ".tsx", ".ts"]) { const d = path.resolve("dobles", rel) + e; if (existsSync(d)) return { path: d }; }
@@ -16,6 +17,6 @@ const doble = { name: "dobles", setup(b) {
 rmSync("salida/web", { recursive: true, force: true }); rmSync("salida/api", { recursive: true, force: true });
 const comun = { bundle: true, logLevel: "warning", plugins: [doble] };
 await Promise.all([
-  build({ ...comun, entryPoints: ["principal.tsx", "muestras.tsx"], alias: { "@floot/examples": "./dobles/floot-examples.ts" }, outdir: "salida/web", format: "esm", jsx: "automatic", external: ["/_cdn/*"], loader: { ".module.css": "local-css" }, define: { "process.env.NODE_ENV": '"production"' }, minify: false, sourcemap: "inline" }),
-  build({ ...comun, entryPoints: [...globSync("app/endpoints/{mesa,admin,aparato,_realtime}/*_{GET,POST}.ts"), "sesion.ts"], outdir: "salida/api", outbase: ".", format: "esm", platform: "node", packages: "external", splitting: true, outExtension: { ".js": ".mjs" }, alias: { "@floot/realtime": "./dobles/realtime-servidor.ts" } }),
+  process.env.SOLO_API || build({ ...comun, entryPoints: ["principal.tsx", "muestras.tsx"], alias: { "@floot/examples": "./dobles/floot-examples.ts" }, outdir: "salida/web", format: "esm", jsx: "automatic", external: ["/_cdn/*"], loader: { ".module.css": "local-css" }, define: { "process.env.NODE_ENV": '"production"' }, minify: false, sourcemap: "inline" }),
+  build({ ...comun, entryPoints: [...globSync("app/endpoints/{mesa,admin,aparato,_realtime,__dev}/*_{GET,POST}.ts"), "sesion.ts"], outdir: "salida/api", outbase: ".", format: "esm", platform: "node", packages: "external", splitting: true, outExtension: { ".js": ".mjs" }, alias: { "@floot/realtime": "./dobles/realtime-servidor.ts" } }),
 ]);

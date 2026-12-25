@@ -6,6 +6,7 @@
 // de Cloudflare, para poder revisarlos antes de publicar.
 // =============================================================================
 import { handle as asistente } from "../asistente_POST";
+import { handle as cuenta } from "../mesa/cuenta_GET";
 import { handle as estado } from "../mesa/estado_GET";
 import { handle as llamada } from "../mesa/llamada_POST";
 import { handle as pedido } from "../mesa/pedido_POST";
@@ -14,6 +15,7 @@ export const flootPreviewPublic = true;
 
 const RUTAS: Record<string, (request: Request) => Promise<Response>> = {
   asistente,
+  "mesa/cuenta": cuenta,
   "mesa/estado": estado,
   "mesa/llamada": llamada,
   "mesa/pedido": pedido,

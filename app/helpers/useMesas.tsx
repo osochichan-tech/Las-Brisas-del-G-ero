@@ -10,13 +10,15 @@ import { useLiveQuery } from "../components/FlootRealtimeProvider";
 import { getTablero } from "../endpoints/admin/tablero_GET.schema";
 import { postTablero } from "../endpoints/admin/tablero_POST.schema";
 import type { Sucursal } from "./comanda";
-import { aplicar, elMasNuevo, type Accion, type Tablero } from "./tablero";
+import { aplicar, diceQueNo, elMasNuevo, type Accion, type Tablero } from "./tablero";
 import { AUTH_QUERY_KEY } from "./useAuth";
+import type { Aviso } from "./useAviso";
 import { APARATO_QUERY_KEY } from "./useQuien";
 
 const SIN_SESION = "Inicia sesión"; // lo que contesta requireAdmin
 
-export function useMesas(sucursal: Sucursal, alFallar?: (accion: Accion) => void) {
+/** avisar: para decirle a quien tocó que algo no se guardó, y por qué. */
+export function useMesas(sucursal: Sucursal, avisar?: (aviso: Aviso) => void) {
   const cache = useQueryClient();
   const clave = ["tablero", sucursal];
 
@@ -46,13 +48,20 @@ export function useMesas(sucursal: Sucursal, alFallar?: (accion: Accion) => void
 
   const { mutate: hacer } = useMutation({
     mutationKey: clave,
-    mutationFn: (accion: Accion) => postTablero({ sucursal, accion }),
+    // Con mala señal una petición se puede quedar colgada: a los 8 segundos se corta y se manda otra vez.
+    // Que llegue dos veces no hace daño, porque el servidor no repite lo que ya está hecho
+    mutationFn: (accion: Accion) => postTablero({ sucursal, accion }, { signal: AbortSignal.timeout?.(8_000) }),
     scope: { id: "tablero" }, // de una en una y en orden: "Deshacer" nunca llega antes que lo que deshace
-    retry: (veces, error) => veces < 2 && error.message !== SIN_SESION,
+    retry: (veces, { message }) => veces < 2 && message !== SIN_SESION && !diceQueNo(message),
     onSuccess: (tablero) => cache.setQueryData(clave, tablero),
     onError: (error, accion) => {
       revisarSesion(error);
-      alFallar?.(accion);
+      if (diceQueNo(error.message)) {
+        cache.invalidateQueries({ queryKey: clave }); // pasó algo que esta pantalla no sabía: se pone al día
+        avisar?.({ texto: error.message });
+      } else {
+        avisar?.({ texto: "No se guardó. Revisa el internet.", boton: "Reintentar", alTocar: () => hacer(accion) });
+      }
     },
   });
 

@@ -11,6 +11,7 @@
 /* El timbre se asoma por arriba: está puesto sobre la franja, no impreso en ella */
 .pintura { width: 5rem; margin-block: -1.5rem -0.5rem; filter: drop-shadow(0 3px 2px rgb(60 24 4 / 0.5)); transform-origin: 50% 85%; animation: suena 600ms ease-in-out; }
 .texto h3 { font-size: 1.375rem; }
+.lleva { grid-column: 1 / -1; padding-left: 0.25rem; font-size: 1.125rem; font-weight: 700; text-wrap: balance; }
 .botones { grid-column: 1 / -1; display: flex; gap: 0.5rem; }
 .botones > * { flex: 1; }
 

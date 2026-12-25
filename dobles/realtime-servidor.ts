@@ -10,4 +10,4 @@ export async function publishQuery(clave: readonly unknown[], data: unknown) {
 export async function invalidateQuery(clave: readonly unknown[]) {
   for (const o of g.__oyentes!) o(queryChannel(clave), { __floot: "invalidate" });
 }
-export async function createToken(q: unknown) { return { ok: true, token: "laboratorio", wssEndpoint: "", ...(q as object) } as const; }
+export async function createToken({ channels }: { channels: string[] }) { return { ok: true, token: channels.join(" "), wssEndpoint: "" } as const; }

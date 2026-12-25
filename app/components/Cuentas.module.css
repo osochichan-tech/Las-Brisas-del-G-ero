@@ -1,0 +1,17 @@
+.cuentas { display: grid; align-content: start; gap: 1.25rem; padding: 1.25rem 1rem 7rem; }
+.papeles { display: grid; gap: 1.75rem; }
+.papeles:empty { display: none; }
+.dice { flex-basis: 100%; font-weight: 700; text-wrap: balance; }
+.cobrar { flex: 1; }
+
+.titulo { margin-bottom: 0.25rem; font-size: 1.25rem; }
+.lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 0.75rem; min-height: 3.5rem; border-top: 1px solid var(--color-orilla); }
+/* Aunque ya no se pueda deshacer, las cantidades siguen en la misma columna */
+.cobradas li { grid-template-columns: minmax(0, 1fr) auto 5.75rem; grid-template-rows: 2.75rem auto; }
+.cobradas small { grid-column: 1 / -1; grid-row: 2; margin-top: -0.375rem; padding-bottom: 0.625rem; color: var(--color-arena); font-size: 1rem; }
+
+@media (max-width: 44rem) {
+  .cuentas { padding-bottom: calc(9rem + var(--hueco-insignia)); }
+  /* La pestaña de abajo ya dice qué se está viendo: la cinta queda solo para el lector de pantalla */
+  .cinta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

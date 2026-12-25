@@ -7,11 +7,11 @@ import styles from "./MesaPintada.module.css";
 
 /** Una mesa del salón, vista desde arriba. El dibujo dice lo mismo que el letrero: las sillas salen si hay
  *  gente, los cubiertos son que esperan y los platillos aparecen cuando ya se los llevaste. */
-export function MesaPintada({ mesa: { numero, comandas, total, aviso }, alAbrir, className = "" }: { mesa: Mesa; alAbrir: () => void; className?: string }) {
+export function MesaPintada({ mesa: { numero, comandas, falta, aviso }, alAbrir, className = "" }: { mesa: Mesa; alAbrir: () => void; className?: string }) {
   const estado = aviso ?? (comandas.length ? "servida" : "libre");
   const servido = loServido(comandas);
   const encima: NombrePintura[] = servido.length || !comandas.length ? servido : ["cubiertos"];
-  const llama = aviso === "te llama" ? "timbre" : aviso === "pide la cuenta" ? "cuenta" : null;
+  const llama = aviso === "te llama" ? "timbre" : aviso === "pide la cuenta" || aviso === "ya pagó" ? "cuenta" : null;
 
   return (
     <button type="button" className={`${styles.mesa} ${className}`} data-aviso={estado} onClick={alAbrir}>
@@ -36,7 +36,7 @@ export function MesaPintada({ mesa: { numero, comandas, total, aviso }, alAbrir,
       <span className={styles.letrero}>
         <span className="oculto">Mesa {numero}, </span>
         <span className={styles.estado}>{estado}</span>
-        {total > 0 && <span className={styles.total}> {pesos(total)}</span>}
+        {falta > 0 && <span className={styles.total}> {pesos(falta)}</span>}
       </span>
     </button>
   );

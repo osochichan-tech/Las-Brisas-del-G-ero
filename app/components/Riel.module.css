@@ -1,8 +1,10 @@
-/* La pared de la cocina. overflow-x: clip corta el riel en la orilla de la pantalla sin crear una barra de desplazamiento */
-.pared { min-height: calc(100dvh - 3.75rem); padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
+.pantalla { min-height: calc(100dvh - 3.75rem); display: grid; }
+
+/* La pared de la cocina. overflow-x: clip corta el riel en la orilla sin crear una barra de desplazamiento */
+.pared { min-width: 0; padding: 1.5rem 1.25rem 7rem; background: var(--color-pared); overflow-x: clip; }
 
 /* La barra se ve de frente: arriba la pared, y de la cubierta para abajo, tablas. multiply las oscurece para que resalte el papel */
-.pared[data-estacion="barra"] {
+.pantalla[data-estacion="barra"] .pared {
   padding-top: 0;
   border-top: 1.5rem solid var(--color-pared);
   background: #b98d63 url("/_cdn/static/tablas.webp") 0 0 / 23.75rem auto;
@@ -35,7 +37,7 @@
 .riel > li { position: relative; }
 
 /* En la barra cuelgan de la cubierta */
-.pared[data-estacion="barra"] .riel::before, .pared[data-estacion="barra"] .riel > li::before {
+.pantalla[data-estacion="barra"] .riel::before, .pantalla[data-estacion="barra"] .riel > li::before {
   height: 1.875rem;
   background: url("/_cdn/static/barra.webp") 0 0 / 18rem auto;
   box-shadow: 0 5px 6px rgb(0 0 0 / 0.35);
@@ -59,3 +61,15 @@
 .descanso { margin: 0 -1.25rem; animation: aparecer 200ms var(--ease-out) 150ms backwards; }
 .descanso .vacio { justify-self: center; text-align: center; }
 @keyframes aparecer { from { opacity: 0; } }
+
+/* ---------- Las cuentas, a un lado de la barra ----------
+   Se quedan a la vista aunque la fila de comandas sea larga. En el teléfono, una cosa a la vez. */
+@media (min-width: 44.01rem) {
+  .pantalla[data-estacion="barra"] { grid-template-columns: minmax(0, 1fr) clamp(18.5rem, 28vw, 23rem); }
+  .cuentas { position: sticky; top: 3.75rem; max-height: calc(100dvh - 3.75rem); overflow-y: auto; }
+}
+@media (max-width: 44rem) {
+  .pantalla[data-vista="preparar"] .cuentas, .pantalla[data-vista="cuentas"] .pared { display: none; }
+  .pantalla[data-estacion="barra"] .pared { padding-bottom: calc(9rem + var(--hueco-insignia)); }
+  .aviso { bottom: calc(4.5rem + env(safe-area-inset-bottom) + var(--hueco-insignia)); }
+}

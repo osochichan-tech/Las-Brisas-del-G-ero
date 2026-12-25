@@ -7,7 +7,7 @@ const renglon = (name: string): LineaComanda => ({ itemId: 1, name, size: null, 
 const comanda = (estado: Parte["estado"], ...nombres: string[]): Comanda => {
   const lineas = nombres.map(renglon);
   const partes = lasDe(lineas).map((estacion) => ({ estacion, estado, lista: null }));
-  return { id: 1, mesa: 4, estado, partes, lineas, total: totalDe(lineas), pedida: "", confirmada: null };
+  return { id: 1, mesa: 4, estado, partes, lineas, total: totalDe(lineas), pedida: "", confirmada: null, pagada: false };
 };
 
 describe("pinturaDe", () => {

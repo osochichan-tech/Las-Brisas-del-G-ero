@@ -1,6 +1,11 @@
+import type { Metodo, Pago } from "./cobro";
 import type { LineaComanda } from "./comanda";
 import type { Estacion } from "./estaciones";
-import { aplicar, cambiar, corregir, elMasNuevo, haceCuanto, partesEn, porAtender, porPreparar, resumirMesas, type Accion, type Comanda, type Parte, type Tablero } from "./tablero";
+import {
+  aplicar, aplicarCompleto, cambiar, conPago, corregir, diceQueNo, elMasNuevo, haceCuanto, partesEn, porAtender, porCobrar, porPreparar, resumirMesas,
+  sePuedeDeshacer, YA_HAY_OTRA_CUENTA, YA_PASO_RATO,
+  type Accion, type Comanda, type Llamada, type Parte, type Tablero,
+} from "./tablero";
 
 const AHORA = "2026-12-23T19:30:00.000Z";
 const aLas = (hora: string) => `2026-12-23T${hora}:00.000Z`;
@@ -19,8 +24,13 @@ const comanda = (cambios: Partial<Comanda> = {}): Comanda => ({
   total: 100,
   pedida: aLas("19:00"),
   confirmada: null,
+  pagada: false,
   ...cambios,
 });
+/** Ya servida: lo único que falta es que la paguen. */
+const servida = (id: number, mesa: number, total: number, cambios: Partial<Comanda> = {}): Comanda =>
+  comanda({ id, mesa, total, estado: "entregado", partes: [parte("cocina", "entregado", AHORA)], ...cambios });
+const llamada = (cambios: Partial<Llamada> = {}): Llamada => ({ id: 9, mesa: 5, motivo: "mesero", desde: AHORA, vista: false, como: null, con: null, ...cambios });
 /** Ya confirmada, con lo de la cocina y lo de la barra en el paso que se diga. */
 const repartida = (cocina: Parte, barra: Parte, cambios: Partial<Comanda> = {}): Comanda =>
   comanda({ estado: "preparando", lineas: [COCTEL, MOJARRA], partes: [cocina, barra], confirmada: aLas("19:10"), ...cambios });
@@ -32,6 +42,8 @@ const tablero = (cambios: Partial<Tablero> = {}): Tablero => ({
   ],
   comandas: [],
   llamadas: [],
+  pagos: [],
+  cobradas: [],
   ...cambios,
 });
 
@@ -45,7 +57,7 @@ describe("porAtender", () => {
           comanda({ id: 3, estado: "listo", partes: [parte("cocina", "listo", aLas("19:25"))] }),
           comanda({ id: 4, estado: "listo", partes: [parte("cocina", "listo", aLas("19:20"))] }),
         ],
-        llamadas: [{ id: 9, mesa: 5, motivo: "mesero", desde: aLas("19:28") }],
+        llamadas: [llamada({ desde: aLas("19:28") })],
       }),
     );
     expect(pendientes.map((p) => `${p.tipo} ${p.de.id}`)).toEqual(["llamada 9", "lista 4", "lista 3", "nueva 2", "nueva 1"]);
@@ -159,24 +171,8 @@ describe("aplicar", () => {
     expect(aplicar(tablero({ comandas: [comanda()] }), { tipo: "cancelar", id: 1, cancelada: true }, AHORA).comandas).toEqual([]);
   });
 
-  it("cobrar solo cierra las comandas que el mesero vio", () => {
-    const quedan = aplicar(tablero({ comandas: [comanda({ id: 1 }), comanda({ id: 2 })] }), { tipo: "cobrar", ids: [1], cobrada: true }, AHORA);
-    expect(quedan.comandas.map((c) => c.id)).toEqual([2]);
-  });
-
   it("atender quita la llamada", () => {
-    const llamadas = [{ id: 9, mesa: 5, motivo: "cuenta" as const, desde: AHORA }];
-    expect(aplicar(tablero({ llamadas }), { tipo: "atender", id: 9 }, AHORA).llamadas).toEqual([]);
-  });
-
-  it("al cobrar se va también el aviso de la cuenta de esa mesa, y nada más ese", () => {
-    const llamadas = [
-      { id: 7, mesa: 4, motivo: "cuenta" as const, desde: AHORA },
-      { id: 8, mesa: 4, motivo: "mesero" as const, desde: AHORA },
-      { id: 9, mesa: 5, motivo: "cuenta" as const, desde: AHORA },
-    ];
-    const queda = aplicar(tablero({ comandas: [comanda()], llamadas }), { tipo: "cobrar", ids: [1], cobrada: true }, AHORA);
-    expect(queda.llamadas.map((l) => l.id)).toEqual([8, 9]);
+    expect(aplicar(tablero({ llamadas: [llamada()] }), { tipo: "atender", id: 9 }, AHORA).llamadas).toEqual([]);
   });
 
   it("aplicar dos veces da lo mismo: la pantalla la repite si ya llegó la respuesta del servidor", () => {
@@ -186,7 +182,9 @@ describe("aplicar", () => {
       [inicio, { tipo: "confirmar", id: 1, confirmada: true }],
       [inicio, { tipo: "corregir", id: 1, cantidades: [3, 0] }],
       [inicio, { tipo: "cancelar", id: 1, cancelada: true }],
-      [inicio, { tipo: "cobrar", ids: [1], cobrada: true }],
+      [inicio, { tipo: "pedirCuenta", mesa: 4, pedida: true }],
+      [inicio, { tipo: "pagar", id: "p1", mesa: 4, metodo: "efectivo", monto: 60 }],
+      [inicio, { tipo: "pagar", id: "p1", mesa: 4, metodo: "efectivo", monto: 100 }],
       [enCurso, { tipo: "confirmar", id: 1, confirmada: false }],
       [enCurso, { tipo: "parte", id: 1, estacion: "barra", estado: "listo", de: "preparando" }],
     ];
@@ -195,6 +193,205 @@ describe("aplicar", () => {
       expect(una).withContext(accion.tipo).not.toEqual(antes);
       expect(aplicar(una, accion, AHORA)).withContext(accion.tipo).toEqual(una);
     }
+  });
+});
+
+describe("pagar", () => {
+  const paga = (monto: number, cambios: Partial<Extract<Accion, { tipo: "pagar" }>> = {}): Accion => ({ tipo: "pagar", id: "p1", mesa: 4, metodo: "efectivo", monto, ...cambios });
+  const cuatro = (de: Tablero) => resumirMesas(de).find((m) => m.numero === 4)!;
+  const CENARON = tablero({
+    comandas: [servida(1, 4, 400), servida(2, 4, 205), servida(3, 5, 90)],
+    llamadas: [llamada({ id: 6, mesa: 4, motivo: "mesero" }), llamada({ id: 7, mesa: 4, motivo: "cuenta" }), llamada({ id: 8, mesa: 5, motivo: "cuenta" })],
+  });
+
+  it("con el total, la cuenta se cierra: la mesa queda libre, se va ese aviso y ningún otro, y las demás mesas siguen igual", () => {
+    const queda = aplicar(CENARON, paga(605), AHORA);
+    expect(queda.comandas.map((c) => c.id)).toEqual([3]);
+    expect(queda.llamadas.map((l) => l.id)).toEqual([6, 8]);
+    expect(queda.pagos).toEqual([]);
+    expect(queda.cobradas).toEqual([{ mesa: 4, hora: AHORA, pagos: [{ id: "p1", mesa: 4, metodo: "efectivo", monto: 605, hora: AHORA }] }]);
+  });
+
+  it("entre varios: cada pago baja lo que falta y el último cierra la cuenta", () => {
+    const uno = aplicar(CENARON, paga(202), AHORA);
+    expect(cuatro(uno)).toEqual(jasmine.objectContaining({ total: 605, falta: 403 }));
+    expect(uno.comandas.length).toBe(3);
+
+    const dos = aplicar(uno, paga(403, { id: "p2", metodo: "terminal" }), AHORA);
+    expect(cuatro(dos).falta).toBe(0);
+    expect(dos.cobradas[0].pagos.map((p) => [p.metodo, p.monto])).toEqual([["efectivo", 202], ["terminal", 403]]);
+  });
+
+  it("nadie paga más de lo que falta", () => {
+    expect(aplicar(CENARON, paga(700), AHORA).cobradas[0].pagos[0].monto).toBe(605);
+  });
+
+  it("si el mesero y la barra cobran la misma mesa a la vez, el segundo ya no se anota", () => {
+    const cobrada = aplicar(CENARON, paga(605), AHORA);
+    expect(aplicar(cobrada, paga(605, { id: "p2" }), AHORA)).toBe(cobrada);
+  });
+
+  it("si piden algo más mientras pagan, eso queda por cobrar", () => {
+    const conOtra = { ...CENARON, comandas: [...CENARON.comandas, servida(4, 4, 100)] };
+    expect(cuatro(aplicar(conOtra, paga(605), AHORA)).falta).toBe(100);
+  });
+
+  it("si el mesero corrige y ya con lo que dieron alcanza, la cuenta se cierra sola", () => {
+    const aMedias = tablero({ comandas: [servida(1, 4, 300, { lineas: [{ ...MOJARRA, qty: 3 }] })], pagos: [{ id: "p1", mesa: 4, metodo: "efectivo", monto: 200, hora: AHORA }] });
+    expect(aplicar(aMedias, { tipo: "corregir", id: 1, cantidades: [2] }, AHORA).comandas).toEqual([]);
+  });
+
+  it("si al corregir resulta que ya dieron de más, no se cierra: dice cuánto hay que regresarles", () => {
+    const aMedias = tablero({ comandas: [servida(1, 4, 300, { lineas: [{ ...MOJARRA, qty: 3 }] })], pagos: [{ id: "p1", mesa: 4, metodo: "efectivo", monto: 200, hora: AHORA }] });
+    const corregida = aplicar(aMedias, { tipo: "corregir", id: 1, cantidades: [1] }, AHORA);
+    expect(cuatro(corregida)).toEqual(jasmine.objectContaining({ total: 100, falta: -100 }));
+    expect(porCobrar(resumirMesas(corregida)).pedidas.map((m) => m.numero)).withContext("nadie la pierde de vista").toEqual([4]);
+  });
+
+  it("el mismo pago mandado dos veces se anota una, aunque la mesa ya haya pedido otra cosa", () => {
+    const cobrada = aplicar(CENARON, paga(605), AHORA);
+    const volvieron = { ...cobrada, comandas: [...cobrada.comandas, servida(9, 4, 80)] };
+    expect(aplicar(volvieron, paga(605), AHORA)).toBe(volvieron);
+  });
+
+  it("si pagan antes de que les lleven todo, la cocina no pierde la comanda: se va hasta que se entrega", () => {
+    const falta = comanda({ id: 2, estado: "listo", partes: [parte("cocina", "listo", AHORA)] });
+    const pagada = aplicar(tablero({ comandas: [servida(1, 4, 100), falta] }), paga(200), AHORA);
+    expect(pagada.comandas).toEqual([{ ...falta, pagada: true }]);
+    expect(cuatro(pagada)).toEqual(jasmine.objectContaining({ total: 0, falta: 0, aviso: "listo en cocina" }));
+
+    expect(aplicar(pagada, { tipo: "corregir", id: 2, cantidades: [5] }, AHORA)).withContext("lo pagado ya no se corrige").toBe(pagada);
+    expect(aplicar(pagada, { tipo: "cancelar", id: 2, cancelada: true }, AHORA)).withContext("ni se cancela").toBe(pagada);
+    expect(aplicar(pagada, { tipo: "parte", id: 2, estacion: "cocina", estado: "entregado", de: "listo" }, AHORA).comandas).toEqual([]);
+  });
+
+  it("deshacer un pago a medias lo quita; el de una cuenta cerrada la saca de las cobradas y lo demás lo regresa el servidor", () => {
+    const aMedias = aplicar(CENARON, paga(200), AHORA);
+    expect(aplicar(aMedias, { tipo: "quitarPago", id: "p1" }, AHORA)).toEqual(CENARON);
+    expect(aplicar(aplicar(CENARON, paga(605), AHORA), { tipo: "quitarPago", id: "p1" }, AHORA).cobradas).toEqual([]);
+  });
+
+  it("si dieron de más y se quita justo lo que sobra, la cuenta se cierra con lo demás", () => {
+    // Dieron $60 y $40, y luego les quitaron platillos hasta quedar en $40
+    const deMas = tablero({
+      comandas: [servida(1, 4, 40)],
+      llamadas: [llamada({ mesa: 4, motivo: "cuenta" })],
+      pagos: [60, 40].map((monto, i) => ({ id: `p${i + 1}`, mesa: 4, metodo: "efectivo", monto, hora: aLas("19:2" + i) })),
+    });
+    const queda = aplicar(deMas, { tipo: "quitarPago", id: "p1" }, AHORA);
+    expect([queda.comandas, queda.pagos, queda.llamadas]).toEqual([[], [], []]);
+    expect(queda.cobradas.map((c) => [c.hora, c.pagos.map((p) => p.id)])).toEqual([[AHORA, ["p2"]]]);
+  });
+
+  it("quitar un pago que no está no mueve nada", () => {
+    expect(aplicar(CENARON, { tipo: "quitarPago", id: "p9" }, AHORA)).toBe(CENARON);
+  });
+
+  it("se acuerda de las últimas cinco cobradas, la más reciente primero", () => {
+    let hoy = tablero({ comandas: [1, 2, 3, 4, 5, 6].map((mesa) => servida(mesa, mesa, 100)) });
+    for (const mesa of [1, 2, 3, 4, 5, 6]) hoy = aplicar(hoy, paga(100, { id: `p${mesa}`, mesa }), AHORA);
+    expect(hoy.cobradas.map((c) => c.mesa)).toEqual([6, 5, 4, 3, 2]);
+  });
+
+  it("una cuenta cobrada no se vuelve a abrir si en esa mesa ya hay otra: a los que siguen se les juntaría", () => {
+    const cobrada = aplicar(CENARON, paga(605), AHORA);
+    const yaHayOtros = { ...cobrada, comandas: [...cobrada.comandas, servida(20, 4, 48)] };
+    expect(aplicar(yaHayOtros, { tipo: "quitarPago", id: "p1" }, AHORA)).toBe(yaHayOtros);
+    const enOtraMesa = { ...cobrada, comandas: [...cobrada.comandas, servida(20, 5, 48)] };
+    expect(aplicar(enOtraMesa, { tipo: "quitarPago", id: "p1" }, AHORA).cobradas).withContext("lo de otra mesa no estorba").toEqual([]);
+  });
+
+  it("la barra puede deshacer una cuenta recién cobrada, mientras en la mesa no haya otra", () => {
+    const cobradaA = (hora: string, metodo: Metodo = "efectivo", comandas: Comanda[] = []) =>
+      sePuedeDeshacer({ mesa: 4, hora: aLas(hora), pagos: [{ id: "p1", mesa: 4, metodo, monto: 605, hora: aLas(hora) }] }, resumirMesas(tablero({ comandas })), Date.parse(AHORA));
+    expect(cobradaA("19:16")).withContext("hace 14 minutos").toBeTrue();
+    expect(cobradaA("19:15")).withContext("hace 15").toBeFalse();
+    expect(cobradaA("19:30", "enlinea")).withContext("lo que pagaron en línea lo regresa la empresa de cobros").toBeFalse();
+    expect(cobradaA("19:30", "efectivo", [servida(20, 4, 48)])).withContext("ya pidieron otros en esa mesa").toBeFalse();
+    expect(cobradaA("19:30", "efectivo", [servida(20, 5, 48)])).withContext("los de otra mesa no cuentan").toBeTrue();
+  });
+
+  it("lo que confirma la empresa de cobros sigue las mismas reglas", () => {
+    const pago: Pago = { id: "p1", mesa: 4, metodo: "enlinea", monto: 605, hora: AHORA };
+    const pagada = conPago(CENARON, pago);
+    expect(pagada.cobradas).toEqual([{ mesa: 4, hora: AHORA, pagos: [pago] }]);
+    expect(aplicar(pagada, { tipo: "quitarPago", id: "p1" }, AHORA)).withContext("ese dinero no está en la caja: aquí no se puede regresar").toEqual(pagada);
+  });
+});
+
+describe("aplicarCompleto: lo que necesita el servidor para guardar", () => {
+  const paga = (monto: number): Accion => ({ tipo: "pagar", id: "p1", mesa: 4, metodo: "efectivo", monto });
+  const DOS = tablero({ comandas: [servida(1, 4, 100), comanda({ id: 2, lineas: [COCTEL, MOJARRA], total: 200 })] });
+
+  it("todavía trae lo que se pagó o se canceló, para saber cómo quedó", () => {
+    expect(aplicarCompleto(DOS, paga(300), AHORA).comandas.map((c) => [c.id, c.estado, c.pagada])).toEqual([[1, "entregado", true], [2, "nuevo", true]]);
+    expect(aplicarCompleto(DOS, { tipo: "cancelar", id: 2, cancelada: true }, AHORA).comandas.map((c) => c.estado)).toEqual(["entregado", "cancelado"]);
+  });
+
+  it("si al corregir se completa la cuenta, trae la comanda corregida y ya pagada", () => {
+    const aMedias = tablero({ comandas: [servida(1, 4, 300, { lineas: [{ ...MOJARRA, qty: 3 }] })], pagos: [{ id: "p1", mesa: 4, metodo: "efectivo", monto: 200, hora: AHORA }] });
+    const [corregida] = aplicarCompleto(aMedias, { tipo: "corregir", id: 1, cantidades: [2] }, AHORA).comandas;
+    expect([corregida.total, corregida.pagada]).toEqual([200, true]);
+  });
+
+  it("una cancelada no se cobra", () => {
+    const conCancelada = tablero({ comandas: [servida(1, 4, 100), comanda({ id: 2, estado: "cancelado", total: 200 })] });
+    const cobrada = aplicarCompleto(conCancelada, paga(500), AHORA);
+    expect(cobrada.cobradas[0].pagos[0].monto).toBe(100);
+    expect(cobrada.comandas.map((c) => c.pagada)).toEqual([true, false]);
+  });
+
+  it("si no cambia nada regresa el mismo tablero: no hay nada que guardar", () => {
+    expect(aplicarCompleto(DOS, { tipo: "parte", id: 1, estacion: "cocina", estado: "listo", de: "preparando" }, AHORA)).toBe(DOS);
+  });
+});
+
+describe("cuando el servidor dice que no", () => {
+  it("es un aviso para la persona, no una falla del internet: reintentar no sirve", () => {
+    expect([YA_HAY_OTRA_CUENTA, YA_PASO_RATO].map(diceQueNo)).toEqual([true, true]);
+    expect(["No se pudo guardar", "Failed to fetch", "Inicia sesión"].map(diceQueNo)).toEqual([false, false, false]);
+  });
+});
+
+describe("la cuenta en la barra", () => {
+  const CUENTA = llamada({ id: 7, mesa: 4, motivo: "cuenta", desde: aLas("19:20"), como: "efectivo", con: 700 });
+
+  it("«Ya voy» calla el aviso del mesero, pero la cuenta sigue en la barra hasta que se cobra", () => {
+    const queda = aplicar(tablero({ comandas: [servida(1, 4, 605)], llamadas: [CUENTA] }), { tipo: "atender", id: 7 }, AHORA);
+    expect(porAtender(queda)).toEqual([]);
+    expect(porCobrar(resumirMesas(queda)).pedidas.map((m) => m.cuenta)).toEqual([{ ...CUENTA, vista: true }]);
+  });
+
+  it("si la mesa no tiene nada anotado no hay cuenta que esperar: «Ya voy» la quita", () => {
+    expect(aplicar(tablero({ llamadas: [CUENTA] }), { tipo: "atender", id: 7 }, AHORA).llamadas).toEqual([]);
+  });
+
+  it("el mesero también la puede mandar, si se la pidieron de palabra; y arrepentirse", () => {
+    const antes = tablero({ comandas: [servida(1, 4, 605)] });
+    const mandada = aplicar(antes, { tipo: "pedirCuenta", mesa: 4, pedida: true }, AHORA);
+    expect(porCobrar(resumirMesas(mandada)).pedidas.map((m) => m.numero)).toEqual([4]);
+    expect(porAtender(mandada)).withContext("él ya sabe: no le suena").toEqual([]);
+    expect(aplicar(mandada, { tipo: "pedirCuenta", mesa: 4, pedida: false }, AHORA)).toEqual(antes);
+    expect(aplicar(antes, { tipo: "pedirCuenta", mesa: 5, pedida: true }, AHORA)).withContext("la 5 no debe nada").toBe(antes);
+  });
+
+  it("si ya la había pedido el cliente, mandarla otra vez no borra con cuánto va a pagar", () => {
+    const antes = tablero({ comandas: [servida(1, 4, 605)], llamadas: [CUENTA] });
+    expect(aplicar(antes, { tipo: "pedirCuenta", mesa: 4, pedida: true }, AHORA)).toEqual(antes);
+  });
+
+  it("primero las que ya la pidieron o van a medias, en orden; aparte, las demás que deben algo", () => {
+    const { pedidas, otras } = porCobrar(
+      resumirMesas(
+        tablero({
+          comandas: [servida(1, 1, 100), servida(2, 2, 200), servida(3, 3, 300), servida(4, 4, 605)],
+          llamadas: [llamada({ id: 6, mesa: 2, motivo: "cuenta", desde: aLas("19:25") }), CUENTA, llamada({ id: 5, mesa: 1 })],
+          pagos: [{ id: "p1", mesa: 3, metodo: "efectivo", monto: 50, hora: aLas("19:15") }],
+        }),
+      ),
+    );
+    expect(pedidas.map((m) => m.numero)).toEqual([3, 4, 2]);
+    expect(otras.map((m) => m.numero)).withContext("la 1 llamó al mesero, no pidió la cuenta; la 5 no debe nada").toEqual([1]);
   });
 });
 
@@ -212,6 +409,12 @@ describe("corregir", () => {
     expect(corregir(lineas, [0, 0])).toBeNull();
     expect(corregir(lineas, [1])).toBeNull();
   });
+
+  it("si llega dos veces, porque falló el internet, la segunda no les quita nada a los otros renglones", () => {
+    const quedan = corregir([...lineas, { ...lineas[0], itemId: 99 }], [0, 1, 2])!;
+    expect(quedan.map((l) => l.qty)).toEqual([1, 2]);
+    expect(corregir(quedan, [0, 1, 2])).toBeNull();
+  });
 });
 
 describe("resumirMesas", () => {
@@ -222,11 +425,19 @@ describe("resumirMesas", () => {
           comanda({ id: 1, estado: "entregado", partes: [parte("cocina", "entregado", AHORA)], total: 300 }),
           comanda({ id: 2, estado: "preparando", partes: [parte("cocina")], total: 120 }),
         ],
-        llamadas: [{ id: 9, mesa: 5, motivo: "cuenta", desde: AHORA }],
+        llamadas: [llamada({ motivo: "cuenta" })],
       }),
     );
-    expect(cuatro).toEqual(jasmine.objectContaining({ numero: 4, total: 420, aviso: "en cocina" }));
-    expect(cinco).toEqual(jasmine.objectContaining({ numero: 5, total: 0, aviso: "pide la cuenta" }));
+    expect(cuatro).toEqual(jasmine.objectContaining({ numero: 4, total: 420, falta: 420, aviso: "en cocina" }));
+    expect(cinco).toEqual(jasmine.objectContaining({ numero: 5, total: 0, falta: 0, aviso: "pide la cuenta" }));
+  });
+
+  it("mientras no paga lo dice, pero si algo se enfría eso va primero", () => {
+    const aviso = (comandas: Comanda[], llamadas: Llamada[]) => resumirMesas(tablero({ comandas, llamadas }))[0].aviso;
+    const vista = llamada({ mesa: 4, motivo: "cuenta", vista: true });
+    expect(aviso([servida(1, 4, 100)], [vista])).toBe("por cobrar");
+    expect(aviso([servida(1, 4, 100), comanda({ id: 2, estado: "listo", partes: [parte("barra", "listo", AHORA)] })], [vista])).toBe("listo en barra");
+    expect(aviso([], [llamada({ mesa: 4, motivo: "pagada", con: 605 })])).toBe("ya pagó");
   });
 
   it("dice dónde está lo de cada mesa", () => {

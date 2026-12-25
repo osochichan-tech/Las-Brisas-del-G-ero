@@ -49,7 +49,8 @@ export function ComandaEditable({ comanda, ahora, sello, alCorregir, alCancelar,
       ) : (
         <>
           {children}
-          <Boton tono="contorno" onClick={() => setCantidades(comanda.lineas.map((l) => l.qty))}>Corregir</Boton>
+          {/* Lo pagado ya no se corrige: primero se deshace el pago */}
+          {!comanda.pagada && <Boton tono="contorno" onClick={() => setCantidades(comanda.lineas.map((l) => l.qty))}>Corregir</Boton>}
         </>
       )}
     </Comanda>

@@ -1,0 +1,384 @@
+Fri Dec 25 00:45:06 UTC 2026
+# Compara la huella de cada archivo leído de Floot con app/ (lo nuevo), leido/ (lo de antes) y la versión de antes del rediseño
+import re,sys,hashlib,os
+t=open(sys.argv[1],encoding='utf8').read()
+os.chdir('/tmp/claude-0/s/326391597421/scratchpad/local')
+def h(p):
+    if not os.path.exists(p): return set()
+    b=open(p,'rb').read(); return {hashlib.sha256(x).hexdigest() for x in (b,b.rstrip(b'\n'),b.rstrip(b'\n')+b'\n')}
+for f,s in re.findall(r'^(\S+) — lines [^\n]*sha256: ([0-9a-f]{64})\)',t,re.M):
+    donde=[n for n,d in (('NUEVO','app'),('antes-del-redisenio','../app-antes-del-redisenio'),('viejo','leido')) if s in h(f'{d}/{f}')]
+    print(f"{f:44} {' = '.join(donde) or 'NINGUNO'}")
+----
+66
+components/BarraRestaurante.module.css
+components/BarraRestaurante.tsx
+components/Caja.module.css
+components/Caja.tsx
+components/Campo.module.css
+components/Campo.tsx
+components/Cobro.module.css
+components/Cobro.tsx
+components/Comanda.tsx
+components/ComandaEditable.tsx
+components/Cuentas.module.css
+components/Cuentas.tsx
+components/Escoger.module.css
+components/Escoger.tsx
+components/FranjaLlamada.module.css
+components/FranjaLlamada.tsx
+components/Hoja.module.css
+components/Hoja.tsx
+components/HojaMesa.module.css
+components/HojaMesa.tsx
+components/Local.module.css
+components/MesaPintada.module.css
+components/MesaPintada.tsx
+components/Pestanas.module.css
+components/Pestanas.tsx
+components/Riel.module.css
+components/Riel.tsx
+endpoints/__dev/mesas_POST.schema.ts
+endpoints/__dev/mesas_POST.ts
+endpoints/__dev/puente_POST.schema.ts
+endpoints/__dev/puente_POST.ts
+endpoints/_realtime/token_POST.ts
+endpoints/admin/caja_GET.schema.ts
+endpoints/admin/caja_GET.ts
+endpoints/admin/caja_POST.schema.ts
+endpoints/admin/caja_POST.ts
+endpoints/admin/tablero_POST.ts
+endpoints/admin/update_POST.ts
+endpoints/mesa/cuenta_GET.schema.ts
+endpoints/mesa/cuenta_GET.ts
+endpoints/mesa/estado_GET.schema.ts
+endpoints/mesa/estado_GET.ts
+endpoints/mesa/llamada_POST.schema.ts
+endpoints/mesa/llamada_POST.ts
+helpers/aparatos.tsx
+helpers/caja.tsx
+helpers/cobro.spec.tsx
+helpers/cobro.tsx
+helpers/cuentaDelCliente.spec.tsx
+helpers/cuentaDelCliente.tsx
+helpers/mesas.tsx
+helpers/pinturas.spec.tsx
+helpers/puestos.spec.tsx
+helpers/puestos.tsx
+helpers/requirePersonal.tsx
+helpers/restauranteDeMuestra.spec.tsx
+helpers/restauranteDeMuestra.tsx
+helpers/tablero.spec.tsx
+helpers/tablero.tsx
+helpers/timbre.spec.tsx
+helpers/timbre.tsx
+helpers/useMesas.tsx
+pages/admin.tsx
+pages/mesas.module.css
+pages/mesas.tsx
+static/__dev/migration.js
+----
+// Cobrar de mentira en la copia de Floot, con su propia base de datos (aparte de la del restaurante).
+// El teléfono pide y dice cómo paga; el mesero y la barra cobran, se equivocan, y a veces tocan a la vez.
+// Se corre con run_code_in_vm en la COPIA. En el laboratorio: node ../subida/ensayo-lab.mjs
+import { randomUUID } from "node:crypto";
+const API = globalThis.API_DE_PRUEBA ?? "https://COPIA.sandbox.floot.app/_api";
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let mal = 0;
+const ok = (bien, que, extra) => { if (!bien) mal++; console.log(`${bien ? "✓" : "✗"} ${que}${bien ? "" : "  → " + JSON.stringify(extra)?.slice(0, 600)}`); };
+const igual = (a, b, que) => ok(JSON.stringify(a) === JSON.stringify(b), que, { salió: a, esperaba: b });
+
+// Floot no deja pasar más de 20 llamadas a una misma dirección en 5 segundos
+const hace = {}; const tardaron = [];
+async function manda(ruta, cuerpo) {
+  const u = (hace[ruta] ??= []);
+  while (u.filter((t) => Date.now() - t < 5600).length >= 17) await espera(150);
+  const t0 = Date.now(); u.push(t0);
+  const r = await fetch(`${API}/${ruta}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  const t = await r.text(); if (!r.ok) throw new Error(`${ruta} ${r.status} ${t.slice(0, 300)}`);
+  if (cuerpo.json?.accion?.tipo === "pagar") tardaron.push(Date.now() - t0);
+  return JSON.parse(t);
+}
+const q = async (query) => (await _floot.runSQLQuery({ query })).rows;
+const restaurante = async (cuerpo = {}) => (await manda("__dev/mesas", { json: { sucursal: "cubitos", ...cuerpo } })).json;
+const toca = (quien, accion) => restaurante({ quien, accion });
+const paga = (mesa, monto, metodo = "efectivo", id = randomUUID()) => ({ tipo: "pagar", id, mesa, metodo, monto });
+const quita = (id) => ({ tipo: "quitarPago", id });
+
+const codigo = Object.fromEntries((await q("select numero, codigo from mesas where sucursal = 'cubitos' and activa")).map((m) => [m.numero, m.codigo]));
+const telefono = async (ruta, cuerpo) => {
+  const p = await manda("__dev/puente", { ruta: `mesa/${ruta}`, metodo: cuerpo ? "POST" : "GET", origen: "http://localhost:8765", cuerpo: cuerpo && JSON.stringify(cuerpo) });
+  if (p.status !== 200) throw new Error(`teléfono ${ruta.split("?")[0]} ${p.status} ${p.cuerpo}`);
+  return JSON.parse(p.cuerpo);
+};
+const enLa = (mesa) => ({ sucursal: "cubitos", mesa, codigo: codigo[mesa] });
+const cuenta = (mesa) => telefono(`cuenta?${new URLSearchParams(enLa(mesa))}`);
+/** Una mesa que pidió una Torre ($260) y una empanada ($48), y ya se la llevaron. */
+async function comio(mesa) {
+  const folio = randomUUID();
+  const { pedido: id } = await telefono("pedido", { ...enLa(mesa), folio, lineas: [13, 1].map((id) => ({ id, cantidad: 1, tamano: null, opcion: null, nota: "" })) });
+  await toca("mesero", { tipo: "confirmar", id, confirmada: true });
+  for (const estacion of ["cocina", "barra"]) for (const [de, estado] of [["preparando", "listo"], ["listo", "entregado"]]) await toca("mesero", { tipo: "parte", id, estacion, de, estado });
+  return { id, folio };
+}
+const DESCUADRES = `select * from (select mesa_id, paid_at as hora, sum(total)::int as pidieron from orders where paid_at is not null group by 1, 2) c
+  full join (select mesa_id, cerrado_at as hora, sum(monto)::int as pagaron from pagos where cerrado_at is not null and quitado_at is null group by 1, 2) p using (mesa_id, hora) where c.pidieron is distinct from p.pagaron`;
+
+try {
+  console.log("1. La base de datos");
+  igual((await q("select table_name || '.' || column_name as c from information_schema.columns where table_schema = 'public' and (table_name in ('pagos', 'cuenta_banco') or (table_name = 'llamadas' and column_name in ('como', 'con', 'vista_at'))) order by 1")).length, 17, "tiene las tablas y columnas de los pagos");
+  for (const [que, orden] of [
+    ["un pago de $0", "insert into pagos (id, mesa_id, metodo, monto, cobrado_por) select gen_random_uuid(), min(id), 'efectivo', 0, 'x' from mesas"],
+    ["una forma de pago inventada", "insert into pagos (id, mesa_id, metodo, monto, cobrado_por) select gen_random_uuid(), min(id), 'fiado', 10, 'x' from mesas"],
+    ["quitar un pago sin decir quién", "insert into pagos (id, mesa_id, metodo, monto, cobrado_por, quitado_at) select gen_random_uuid(), min(id), 'efectivo', 10, 'x', now() from mesas"],
+    ["una CLABE de 17 números", "insert into cuenta_banco (banco, clabe, titular) values ('x', '00000000000000000', 'x')"],
+  ]) {
+    const dijo = await _floot.runSQLQuery({ query: orden }).then((r) => r.error ?? "aceptado", (e) => e.message);
+    igual(await q("select (select count(*)::int from pagos) as pagos, (select count(*)::int from cuenta_banco) as bancos"), [{ pagos: 0, bancos: 0 }], `no deja guardar ${que} (${/check constraint "?(\w+)/.exec(JSON.stringify(dijo))?.[1] ?? String(dijo).slice(0, 80)})`);
+  }
+
+  console.log("2. Pagar entre dos");
+  const pedido = await comio(5);
+  let c = await cuenta(5); igual([c.falta, c.pagado, c.pedida, c.transferencia, c.enLinea], [308, 0, null, null, false], "el teléfono ve su cuenta: $308");
+  await telefono("llamada", { ...enLa(5), motivo: "cuenta", como: "efectivo", con: 500 });
+  igual((await cuenta(5)).pedida, { como: "efectivo", con: 500 }, "avisa que paga en efectivo, con $500");
+  const uno = paga(5, 154);
+  const [a] = await Promise.all([toca("mesero", uno), toca("mesero", uno)]);
+  igual([a.porQueNo, (await q(`select count(*)::int as n from pagos where id = '${uno.id}'`))[0].n], [null, 1], "el mismo cobro mandado dos veces a la vez se guarda una");
+  c = await cuenta(5); igual([c.falta, c.pagado], [154, 154], "y le falta la mitad");
+  const [dos, tres] = [paga(5, 154, "terminal"), paga(5, 154)];
+  await Promise.all([toca("mesero", dos), toca("barra", tres)]);
+  const pagos5 = await q("select p.id, p.monto, p.metodo from pagos p join mesas m on m.id = p.mesa_id where m.sucursal = 'cubitos' and m.numero = 5 and p.quitado_at is null");
+  igual([pagos5.length, pagos5.reduce((s, p) => s + p.monto, 0)], [2, 308], "el mesero y la barra cobran el resto en el mismo instante: entra uno solo");
+  igual(await q(`select count(distinct h)::int as horas, bool_and(h is not null) as todas from (select paid_at as h from orders where id = ${pedido.id} union all select cerrado_at from pagos p join mesas m on m.id = p.mesa_id where m.numero = 5 and m.sucursal = 'cubitos' union all select atendida_at from llamadas l join mesas m on m.id = l.mesa_id where m.numero = 5 and m.sucursal = 'cubitos' and motivo = 'cuenta') x`), [{ horas: 1, todas: true }], "el pedido, los dos pagos y la llamada se cierran con la misma hora exacta");
+  c = await cuenta(5); igual([c.falta, c.pedida, (await telefono(`estado?folios=${pedido.folio}`)).pedidos[0].pagada], [0, null, true], "el teléfono se entera de que ya está pagada");
+
+  console.log("3. Se equivocaron");
+  const ultimo = pagos5.find((p) => p.id !== uno.id);
+  let r = await toca("barra", quita(ultimo.id));
+  igual([r.porQueNo, (await cuenta(5)).falta], [null, 154], "la barra quita un pago y la cuenta se vuelve a abrir");
+  const marca = `select quitado_por, quitado_at from pagos where id = '${ultimo.id}'`; const antes = await q(marca);
+  igual(antes[0].quitado_por, "Prueba: barra", "el pago quitado sigue ahí, con quién lo quitó");
+  await toca("mesero", quita(ultimo.id)); igual(await q(marca), antes, "si lo quitan otra vez no cambia nada, ni la hora");
+  await toca("mesero", { ...paga(5, 154), id: ultimo.id }); igual(await q(marca), antes, "y si llega tarde el cobro de antes, no revive");
+  r = await toca("barra", paga(5, 154, "terminal"));
+  igual(r.pagos.filter((p) => p.mesa === 5 && p.sucursal === "cubitos").map((p) => [p.metodo, p.monto, p.cobradoPor, p.quitadoPor]).length, 3, "la caja enseña los tres: los dos buenos y el tachado");
+
+  console.log("4. La cuenta de banco");
+  await comio(6);
+  await restaurante({ banco: { banco: "Banco de prueba", clabe: "000000000000000000", titular: "Prueba" } });
+  igual([(await cuenta(6)).transferencia?.clabe, (await cuenta(7)).transferencia], ["000000000000000000", null], "solo la ve la mesa que debe algo");
+  await restaurante({ banco: null }); igual((await cuenta(6)).transferencia, null, "y si el dueño la quita, ya no se ofrece");
+
+  console.log("5. Todos a la vez");
+  // El mesero manda la cuenta a la barra justo cuando el cliente la pide: antes se quedaban esperando uno al otro
+  const rondas = [];
+  for (let i = 0; i < 5; i++) rondas.push(...(await Promise.allSettled([toca("mesero", { tipo: "pedirCuenta", mesa: 6, como: "efectivo", con: 500 }), telefono("llamada", { ...enLa(6), motivo: "cuenta", como: "terminal" })])));
+  igual(rondas.filter((x) => x.status === "rejected").map((x) => x.reason.message), [], "el mesero y el cliente piden la cuenta juntos, cinco veces: nadie se queda esperando");
+  await comio(7);
+  const juntos = await Promise.allSettled([6, 7].flatMap((mesa) => ["mesero", "barra", "dueño"].map((quien) => toca(quien, paga(mesa, 308)))));
+  igual(juntos.filter((x) => x.status === "rejected").map((x) => x.reason.message), [], "seis cobros al mismo tiempo en dos mesas: todos contestan");
+  igual((await q("select m.numero, count(*)::int as pagos, sum(p.monto)::int as total from pagos p join mesas m on m.id = p.mesa_id where m.sucursal = 'cubitos' and m.numero in (6, 7) and p.quitado_at is null group by 1 order by 1")), [{ numero: 6, pagos: 1, total: 308 }, { numero: 7, pagos: 1, total: 308 }], "y cada mesa se cobró una sola vez");
+  igual(await q(DESCUADRES), [], "en todas las cuentas cerradas, lo que pagaron es lo que pidieron");
+} catch (e) { mal++; console.log("✗ se detuvo:", String(e.message).slice(0, 500)); }
+tardaron.sort((a, b) => a - b); console.log(`Un cobro tarda ${tardaron[tardaron.length >> 1]} ms (el más lento, ${tardaron.at(-1)} ms)`);
+console.log(mal ? `${mal} mal` : "Todo bien");
+Shell cwd was reset to /home/user
+pages/admin.tsx — lines 1-1 of 354 (version: 1798159506390, sha256: 2d00130c1ee03a6be812732f038719d4d27581c88d3c26bf772431f727a8fc5a)
+    1	// =============================================================================
+
+pages/mesas.module.css — lines 1-1 of 43 (version: 1798159506390, sha256: e31e4294ec4c7431edd0efe304503214bb380e6710ce70dd2aadc2e3283dd905)
+    1	.pantalla {
+
+pages/mesas.tsx — lines 1-1 of 191 (version: 1798159506390, sha256: 2fe01495d5f9f3f7f2fb5a4563a82ab53323907e3bc63ccddcf0e13028398cc9)
+    1	// =============================================================================
+
+endpoints/__dev/mesas_POST.schema.ts — lines 1-1 of 4 (version: 1798159506390, sha256: ba4e6b3af54bd7a34a81a910f7d4fe098cc8ba14521c0f956812c734e77402b8)
+    1	import type { Tablero } from "../../helpers/tablero";
+
+endpoints/__dev/mesas_POST.ts — lines 1-1 of 20 (version: 1798159506390, sha256: 9a856bc08dd6994c74f102c8adc753952ea71b36aff313c4ee8c1f9b02b2f9fc)
+    1	// =============================================================================
+
+endpoints/__dev/puente_POST.schema.ts — lines 1-1 of 1 (version: 1798159506390, sha256: 2f8ff1da259df93498551f4767f3989dea745b6cf865a54dba9fae1130c95e18)
+    1	export type OutputType = { status: number; encabezados: Record<string, string>; cuerpo: string };
+
+endpoints/__dev/puente_POST.ts — lines 1-1 of 33 (version: 1798159506390, sha256: b6fcde48377904096a8c91db3ed033530b2ffd8f9ea8bdce80ef15cdaeb74619)
+    1	// =============================================================================
+components/BarraRestaurante.module.css — lines 1-1 of 94 (version: 1798159506390, sha256: aad9dd543164b2087e923efabb526e882caed026648cf9e15783041447f47e59)
+    1	.barra {
+
+components/BarraRestaurante.tsx — lines 1-1 of 79 (version: 1798159506390, sha256: 559eb30d770d6857f7f76bfea3665de32ab65c499c95951aec6e620cce4bede2)
+    1	import { onlineManager } from "@tanstack/react-query";
+
+components/Caja.module.css — lines 1-1 of 34 (version: 1798159506390, sha256: 9fb5614e15d0c3c0547a7166af648a4b480329d93ca370df5999f18382ba5916)
+    1	.resumen { font-size: 1.5rem; line-height: 1.3; }
+
+components/Caja.tsx — lines 1-1 of 161 (version: 1798159506390, sha256: 5ec5560356a9541aa0232cc7a0440e382436b41f64d5273c38e74afbe8d80761)
+    1	import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+components/Campo.module.css — lines 1-1 of 15 (version: 1798159506390, sha256: c7983edf5281e8aa14de1f8e22dc201533848a746bc54ab3b86ab9936674eb3a)
+    1	.campo { display: grid; gap: 0.5rem; }
+
+components/Campo.tsx — lines 1-1 of 16 (version: 1798159506390, sha256: b4962f446caf66fafed96823ee0e77deb1609fd2eadf0524f59ad13534304d92)
+    1	import { useId, type ComponentProps } from "react";
+
+components/Cobro.module.css — lines 1-1 of 26 (version: 1798159506390, sha256: b49ad9b6d81b81e7f147ef01abb79da4a2aa44aae25153888ce7346b95d05d0f)
+    1	.papel { gap: 1.25rem; padding: 1.25rem 1.125rem; }
+
+components/Cobro.tsx — lines 1-1 of 159 (version: 1798159506390, sha256: 8c823d5a299a3a3f3762206edafe5620d34c3df2b26d8f2bd6e5b10c1ee6eb29)
+    1	import { useEffect, useState } from "react";
+
+components/Comanda.tsx — lines 1-1 of 107 (version: 1798159506390, sha256: db999158752402ecec9ebb1877116b68ba7327f124e6d03c5955ecae0755f241)
+    1	import type { ReactNode } from "react";
+
+components/ComandaEditable.tsx — lines 1-1 of 58 (version: 1798159506390, sha256: ca1ffe2957efe29e96c23cc0955eed692130a187283897e777714aabd972cd5e)
+    1	import { useState, type ReactNode } from "react";
+
+components/Cuentas.module.css — lines 1-1 of 17 (version: 1798159506390, sha256: 5c8e25c63a8446a7f2efac732418b87fd94aa83fdc185671264d2507da7cbcc6)
+    1	.cuentas { display: grid; align-content: start; gap: 1.25rem; padding: 1.25rem 1rem 7rem; }
+
+components/Cuentas.tsx — lines 1-1 of 115 (version: 1798159506390, sha256: 271203969815e34f0c9427d05417324e3f32d53e30a3c1f028f4371b6d595d41)
+    1	import { AnimatePresence, motion } from "motion/react";
+
+components/Escoger.module.css — lines 1-1 of 28 (version: 1798159506390, sha256: 19a1ea40be82b67446d8514200aa647946c269a70531509fa74e7de0588e70e4)
+    1	.grupo { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+components/Escoger.tsx — lines 1-1 of 29 (version: 1798159506390, sha256: 9f36963157e8ee885df33b1699bd716d48e9dd86eba3a7d4f63faa6435325703)
+    1	import { useId } from "react";
+
+components/FranjaLlamada.module.css — lines 1-1 of 24 (version: 1798159506390, sha256: eb4395330e4c3d901eb390aa9d41d26de738cab52426425aaf132eae82df0e3d)
+    1	.franja {
+
+components/FranjaLlamada.tsx — lines 1-1 of 39 (version: 1798159506390, sha256: 68c16d9de9309d90297e7bbc8ea9db5a882524d97b14441030567f52e54136fb)
+    1	import { queLlevar } from "../helpers/cobro";
+
+components/Hoja.module.css — lines 1-1 of 36 (version: 1798159506390, sha256: 92bb1c32f7a7c08c0036d3d84779a3b56b424a1d0319c0f73b812b5cd169fc78)
+    1	.fondo { position: fixed; inset: 0; z-index: 50; background: rgb(20 8 4 / 0.6); }
+
+components/Hoja.tsx — lines 1-1 of 33 (version: 1798159506390, sha256: 0a6cf01e123ca35c9d516b622aac870fd7e7f959b8e225331d61e17e21ac5502)
+    1	import type { ComponentProps, ReactNode } from "react";
+
+components/HojaMesa.module.css — lines 1-1 of 3 (version: 1798159506390, sha256: 1ed5a3cff2aab3c8695376b7f0102670e10755b43341b41e60c5202a14e50bb9)
+    1	.vacia { display: grid; justify-items: center; gap: 0.5rem; padding-block: 1.5rem; color: var(--color-tinta); font-size: 1.25rem; font-weight: 700; }
+
+components/HojaMesa.tsx — lines 1-1 of 52 (version: 1798159506390, sha256: ef97e7f5f11568529af1866a5ab2487e24f123e45a2706aba38aa65e5a3c3a0b)
+    1	import { cartaDeMesa } from "../helpers/codigoQr";
+components/Local.module.css — lines 1-1 of 34 (version: 1798159506390, sha256: 4925cfd419cb8aa773eb3934e4ee6ac83336ab06fc88fa2697a8ee80d35bafb0)
+    1	.local {
+
+components/MesaPintada.module.css — lines 1-1 of 88 (version: 1798159506390, sha256: ece5bd97bc42a968cc901a6b0e74118f6cff17566eb857a8d8802967fd8a17ea)
+    1	/* cqw: un centésimo del ancho de la mesa. Así el dibujo completo crece parejo con la pantalla. */
+
+components/MesaPintada.tsx — lines 1-1 of 51 (version: 1798159506390, sha256: df480c3ae7cbc8fb57add916fafa33f3086e32c589365dc40da19ff5c7b398d5)
+    1	import { AnimatePresence, motion } from "motion/react";
+
+components/Pestanas.module.css — lines 1-1 of 17 (version: 1798159506390, sha256: ef9be57095ce2c64d104798df98fbaed7d3a5d9bd67cf98083eb7f814a845394)
+    1	.pestanas { display: none; }
+
+components/Pestanas.tsx — lines 1-1 of 21 (version: 1798159506390, sha256: 4927bb14af23fef3850ab1374a45e1415693454292aec87eadf10b40b01c0027)
+    1	import styles from "./Pestanas.module.css";
+
+components/Riel.module.css — lines 1-1 of 75 (version: 1798159506390, sha256: 817f381fdd34f80c44901318ab9bf12d1f9c8fae0fe67d4bbd35b4ccddd77b41)
+    1	.pantalla { min-height: calc(100dvh - 3.75rem); display: grid; }
+
+components/Riel.tsx — lines 1-1 of 132 (version: 1798159506390, sha256: be173000d2bc6b88ebc3b4822978038811578770426bab9c947b76aab2ad8fc8)
+    1	import { AnimatePresence, motion } from "motion/react";
+
+endpoints/_realtime/token_POST.ts — lines 1-1 of 37 (version: 1798159506390, sha256: 78c41e20929cae4d5594b0eab125d832790488f913ee0fea5e80fc0d742be9ed)
+    1	import { createToken } from "@floot/realtime";
+
+endpoints/admin/caja_GET.schema.ts — lines 1-1 of 20 (version: 1798159506390, sha256: 4e122d726f17a11bf411c8ae79050d34d6cf6f24113216f7f63b8c626b93c06b)
+    1	import superjson from "superjson";
+
+endpoints/admin/caja_GET.ts — lines 1-1 of 21 (version: 1798159506390, sha256: 6a5509a7be54d9171b024fc632a1131106efe2b2d778bcd10dc989f8a34c2477)
+    1	import superjson from "superjson";
+
+endpoints/admin/caja_POST.schema.ts — lines 1-1 of 18 (version: 1798159506390, sha256: 25d516e1ce16de5f9dda26c5ad81179dff3cd2ff4cb840dbbb82bb2dced6bd5b)
+    1	import superjson from "superjson";
+
+endpoints/admin/caja_POST.ts — lines 1-1 of 26 (version: 1798159506390, sha256: 6c6bd5bc8dfa8d8ac7db74b29f01746d28a946712381f1b5847419346c2cb76e)
+    1	import superjson from "superjson";
+
+endpoints/admin/tablero_POST.ts — lines 1-1 of 31 (version: 1798159506390, sha256: b8e0127cf912468bb9f0cc93e617b367e6769898a52305fae4827e7a49c3c852)
+    1	import superjson from "superjson";
+
+endpoints/admin/update_POST.ts — lines 1-1 of 48 (version: 1798159506390, sha256: 18fd7c6dda1a3621c8c8942e2a4277ef3cfb37ca52a7f68d3123f049d4294251)
+    1	import superjson from "superjson";
+
+endpoints/mesa/cuenta_GET.schema.ts — lines 1-1 of 5 (version: 1798159506390, sha256: e197f3c9fe2fedec8aae9e7bf40e74c742553782eab01bec733e59ebe8c78412)
+    1	import type { CuentaDelCliente } from "../../helpers/cuentaDelCliente";
+
+endpoints/mesa/cuenta_GET.ts — lines 1-1 of 30 (version: 1798159506390, sha256: 107143f1958e3b37b0a4d0c46d80bee07955e89eab1102d97a1a9c570795d6c1)
+    1	// =============================================================================
+
+endpoints/mesa/estado_GET.schema.ts — lines 1-1 of 8 (version: 1798159506390, sha256: 3e8b2be247f1f6205edba1cb50fc941ca607f1616363efa8f8abd1342fecde7e)
+    1	import type { paraElTelefono } from "../../helpers/comanda";
+
+endpoints/mesa/estado_GET.ts — lines 1-1 of 26 (version: 1798159506390, sha256: 90c879beca3f8dc9aeec30959ddcc33bfa7336011d2086c5191c0e341ab30fc8)
+    1	// =============================================================================
+
+endpoints/mesa/llamada_POST.schema.ts — lines 1-1 of 4 (version: 1798159506390, sha256: aef279c47097d590ea4f2e1fc85f4c090bffe55139ef7455c471a58ef9b109f0)
+    1	// Lo llama la página de Cloudflare con JSON normal: { sucursal, mesa, codigo, motivo, como?, con? }.
+
+endpoints/mesa/llamada_POST.ts — lines 1-1 of 25 (version: 1798159506390, sha256: a1c51fd98d60a9c7e07668b34cab841ab4f1e2b10ee1e398a9c7b3e8be7eebc9)
+    1	// =============================================================================
+helpers/aparatos.tsx — lines 1-1 of 110 (version: 1798159506390, sha256: 25fa8cdc4f17f23cce858f7b64567e8375490cb2fd2373d36f2954bd0c0b3dd1)
+    1	// =============================================================================
+
+helpers/caja.tsx — lines 1-1 of 47 (version: 1798159506390, sha256: 54cdb0636a1c43834934a0378e33d9599d1aa0e6f7012bb2597bb4f2a5a09512)
+    1	// =============================================================================
+
+helpers/cobro.spec.tsx — lines 1-1 of 140 (version: 1798159506390, sha256: 15bf825f0ffb6e743a24e8190357fb8b48fa43d13a36cc405a2c6e8bbd245115)
+    1	import type { LineaComanda } from "./comanda";
+
+helpers/cobro.tsx — lines 1-1 of 96 (version: 1798159506390, sha256: df7beaf356552fc88e94068a752258c22a0ff293c178f2664d47af7d0f4e95fb)
+    1	// =============================================================================
+
+helpers/cuentaDelCliente.spec.tsx — lines 1-1 of 106 (version: 1798159506390, sha256: 78d18ff16249c0a63a304d8fd178ba6fae4494db6ea1141374f2b6eff3fc86cb)
+    1	import { cuentaDelCliente, llamadaSchema } from "./cuentaDelCliente";
+
+helpers/cuentaDelCliente.tsx — lines 1-1 of 43 (version: 1798159506390, sha256: 862720b68e5b1b7b9ecd024e4cfb2f69ea3018140936e678a90acf26a443bcb1)
+    1	// =============================================================================
+
+helpers/mesas.tsx — lines 1-1 of 287 (version: 1798159506390, sha256: b719bde1255cc780a4db8190a70354f00cc2f27ca9696ee3962c210436ce77f7)
+    1	// =============================================================================
+
+helpers/pinturas.spec.tsx — lines 1-1 of 74 (version: 1798159506390, sha256: d9159dc748d64d004cdc4624bd80a082616fb92d34e06acb1167851005425064)
+    1	import { loServido, pinturaDe } from "./pinturas";
+
+helpers/puestos.spec.tsx — lines 1-1 of 102 (version: 1798159506390, sha256: ec790b0b2c88bb665e3f4d6fa7dec601806b41573a454d7327399a359c0f4349)
+    1	import { limpiarPase, enDosPartes, pantallasDe, puede, trabajaEn, type Aparato } from "./puestos";
+
+helpers/puestos.tsx — lines 1-1 of 58 (version: 1798159506390, sha256: 8f3cfe9701762e1d73469a7c17e372342c1c71b040dfe0505d3734cfafa26fa6)
+    1	// =============================================================================
+
+helpers/requirePersonal.tsx — lines 1-1 of 14 (version: 1798159506390, sha256: 880459383bce0352294db62f725f1efee75c92c52399fa54ecaf4ce3dfba682f)
+    1	import { aparatoDe } from "./aparatos";
+
+helpers/restauranteDeMuestra.spec.tsx — lines 1-1 of 101 (version: 1798159506390, sha256: 271656014aa9ea360bc1a5539c0e05971f3cd68174acaef4913549cfd526e1e6)
+    1	import superjson from "superjson";
+
+helpers/restauranteDeMuestra.tsx — lines 1-1 of 417 (version: 1798159506390, sha256: a6eb2b0a87b46412e3297b8554a3b920600c0fc70c94d815f9a05d919434dbfe)
+    1	// =============================================================================
+
+helpers/tablero.spec.tsx — lines 1-1 of 482 (version: 1798159506390, sha256: b72707a2239fbbe44189477d21242b9064fd77ff6c929043451d9cf19f2b62a6)
+    1	import type { Metodo, Pago } from "./cobro";
+
+helpers/tablero.tsx — lines 1-1 of 337 (version: 1798159506390, sha256: de0cdf85b428e46672ffbb94750ca879d5d593a7a7b0517865c549e8e0eedb16)
+    1	// =============================================================================
+
+helpers/timbre.spec.tsx — lines 1-1 of 26 (version: 1798159506390, sha256: 051ff5ba4bcdd7759a92dc679b52b8fe9cd536418019052fc7ba31a5850b95fd)
+    1	import { queSuena } from "./timbre";
+
+helpers/timbre.tsx — lines 1-1 of 50 (version: 1798159506390, sha256: a7d9ca1377aec92806cf1e73b030d3f10715e686dba37a401c26b3603fffd559)
+    1	// =============================================================================
+
+helpers/useMesas.tsx — lines 1-1 of 80 (version: 1798159506390, sha256: a68cfb919c413bae15c9b4589f6f3b2bb53fb371d49769fe304c63de3fcaca0e)
+    1	// =============================================================================
+
+helpers/schema.tsx — lines 1-1 of 254 (version: 1798159506390, sha256: 4fd3687ab7f2320495714ff09383186bb9e6798730875947c2942ef22560a4d0)
+    1	/**
+
+static/__dev/migration.js — lines 1-1 of 94 (version: 1798159506390, sha256: 5b190f911e86c5f0508cb99344424610021f9f0bb8f20288a669baf4d418e022)
+    1	// Los cambios de la base de datos de las mesas, la cocina, la barra y los pagos. Floot la corre al unir

@@ -12,6 +12,7 @@ describe("queSuena", () => {
 
   it("si llegan varias a la vez, suena la más urgente", () => {
     expect(queSuena([], ["nueva-1", "lista-2", "llamada-3"])).toBe("llamada");
+    expect(queSuena([], ["nueva-1", "cuenta-4", "lista-2"])).toBe("cuenta");
     expect(queSuena([], ["nueva-1", "lista-2"])).toBe("lista");
   });
 

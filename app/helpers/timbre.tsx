@@ -6,7 +6,7 @@
 // =============================================================================
 
 // Lo más urgente, primero: quien llama está esperando y lo que está listo se enfría
-const TIPOS = ["llamada", "lista", "nueva"] as const;
+const TIPOS = ["llamada", "cuenta", "lista", "nueva"] as const;
 export type Toque = (typeof TIPOS)[number];
 
 /** Qué debe sonar al pasar de unos avisos a otros (son textos como "llamada-9"). Al abrir la pantalla, nada. */
@@ -20,6 +20,7 @@ export function queSuena(antes: string[] | undefined, ahora: string[]): Toque | 
 // Son [nota en hertz, segundo en que suena].
 const TOQUES: Record<Toque, [number, number][]> = {
   llamada: [[1320, 0], [1320, 0.16], [1320, 0.32]], // tin-tin-tin
+  cuenta: [[1568, 0], [2093, 0.09]], // clin-clin, como la caja registradora
   lista: [[880, 0], [1175, 0.2]], // sube: ya está
   nueva: [[988, 0]], // un golpe
 };

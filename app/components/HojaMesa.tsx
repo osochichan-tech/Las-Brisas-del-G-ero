@@ -1,51 +1,30 @@
-import { Drawer } from "vaul";
 import { cartaDeMesa } from "../helpers/codigoQr";
 import { pesos, type Sucursal } from "../helpers/comanda";
 import type { Comanda, Mesa } from "../helpers/tablero";
-import { useMediaQuery } from "../helpers/useMediaQuery";
 import { Boton, BotonEnlace } from "./Boton";
 import { ComandaEditable } from "./ComandaEditable";
+import { CuerpoHoja, PieHoja } from "./Hoja";
 import { Pintura } from "./Pintura";
 import styles from "./HojaMesa.module.css";
 
 type Props = {
-  mesa: Mesa | null; // null: cerrada
+  mesa: Mesa;
   sucursal: Sucursal;
   ahora: number;
-  cerrar: () => void;
-  alCobrar: (mesa: Mesa) => void;
+  alCobrar: () => void;
+  alMandarCuenta: () => void;
   alCorregir: (comanda: Comanda, cantidades: number[]) => void;
   alCancelar: (comanda: Comanda) => void;
   className?: string;
 };
 
-/** Una mesa de cerca, con sus comandas encima. En el teléfono sube desde abajo y se quita jalándola; en la tableta entra por la derecha. */
-export function HojaMesa({ mesa, cerrar, className = "", ...resto }: Props) {
-  const ancha = useMediaQuery("(min-width: 48rem)");
-  return (
-    <Drawer.Root open={mesa !== null} onOpenChange={(abierta) => !abierta && cerrar()} direction={ancha ? "right" : "bottom"}>
-      <Drawer.Portal>
-        <Drawer.Overlay className={styles.fondo} />
-        <Drawer.Content className={`restaurante ${styles.hoja} ${className}`} aria-describedby={undefined}>
-          {!ancha && <Drawer.Handle className={styles.jaladera} />}
-          {mesa && <Cuenta mesa={mesa} {...resto} />}
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
-  );
-}
-
-function Cuenta({ mesa, sucursal, ahora, alCobrar, alCorregir, alCancelar }: Omit<Props, "cerrar" | "className"> & { mesa: Mesa }) {
-  const { numero, codigo, comandas, total } = mesa;
+/** Lo que lleva pedido una mesa, para el mesero. Va dentro de una Hoja. */
+export function HojaMesa({ mesa, sucursal, ahora, alCobrar, alMandarCuenta, alCorregir, alCancelar, className = "" }: Props) {
+  const { numero, codigo, comandas, pagos, falta, cuenta } = mesa;
   const faltan = comandas.filter((c) => c.estado !== "entregado").length;
   return (
     <>
-      <div className={styles.cabeza}>
-        <Drawer.Title className={styles.titulo}>Mesa {numero}</Drawer.Title>
-        <Drawer.Close asChild><Boton tono="tinta">Cerrar</Boton></Drawer.Close>
-      </div>
-
-      <div className={styles.comandas}>
+      <CuerpoHoja className={className}>
         {comandas.length === 0 && (
           <div className={styles.vacia}>
             <Pintura de="cubiertos" className={styles.cubiertos} />
@@ -55,18 +34,19 @@ function Cuenta({ mesa, sucursal, ahora, alCobrar, alCorregir, alCancelar }: Omi
         {comandas.map((c) => (
           <ComandaEditable key={c.id} comanda={c} ahora={ahora} sello alCorregir={(cantidades) => alCorregir(c, cantidades)} alCancelar={() => alCancelar(c)} />
         ))}
-      </div>
+      </CuerpoHoja>
 
-      <div className={styles.pie}>
-        {comandas.length > 0 && (
+      <PieHoja>
+        {faltan > 0 && <p className={styles.falta}>{faltan === 1 ? "Todavía falta entregar una comanda." : `Todavía faltan entregar ${faltan} comandas.`}</p>}
+        {falta !== 0 && (
           <>
-            {comandas.length > 1 && <p className={styles.total}><span>Toda la mesa</span><span>{pesos(total)}</span></p>}
-            {faltan > 0 && <p className={styles.falta}>{faltan === 1 ? "Todavía falta entregar una comanda." : `Todavía faltan entregar ${faltan} comandas.`}</p>}
-            <Boton onClick={() => alCobrar(mesa)}>Ya pagó {pesos(total)}</Boton>
+            {pagos.length > 0 && <p>Pagan entre varios: ya dieron {pesos(mesa.total - falta)} de {pesos(mesa.total)}.</p>}
+            <Boton onClick={alCobrar}>{falta > 0 ? `Cobrar ${pesos(falta)}` : `Regresarles ${pesos(-falta)}`}</Boton>
+            {cuenta ? <p>La cuenta ya está en la barra.</p> : <Boton tono="contorno" onClick={alMandarCuenta}>Mandar la cuenta a la barra</Boton>}
           </>
         )}
         {codigo && <BotonEnlace tono="contorno" href={cartaDeMesa(sucursal, { numero, codigo })} target="_blank" rel="noopener">Tomarle un pedido</BotonEnlace>}
-      </div>
+      </PieHoja>
     </>
   );
 }

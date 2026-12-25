@@ -1,7 +1,7 @@
 // Llena el laboratorio como un sábado a las 3: pasa por los mismos endpoints que usan el teléfono y las pantallas.
-import postgres from "postgres"; import superjson from "superjson";
-const API = "http://localhost:8790/_api"; const sql = postgres(process.env.FLOOT_DATABASE_URL ?? "postgres://postgres@127.0.0.1:5544/floot");
-const galleta = (await fetch("http://localhost:8790/__entrar")).headers.get("set-cookie").split(";")[0];
+import superjson from "superjson"; import { LAB, sql } from "./aparatos.mjs";
+const API = `${LAB}/_api`;
+const galleta = (await fetch(`${LAB}/__entrar`)).headers.get("set-cookie").split(";")[0];
 const admin = async (ruta, cuerpo) => { const r = await fetch(`${API}/admin/${ruta}`, { method: "POST", headers: { cookie: galleta, "content-type": "application/json" }, body: superjson.stringify(cuerpo) }); const d = superjson.parse(await r.text()); if (d.error) throw new Error(d.error); return d; };
 await sql`truncate orders, llamadas, mesas, aparatos restart identity cascade`; await sql`select setval('orders_id_seq', 124)`;
 await admin("codigos", { sucursal: "cubitos", cuantas: 7 }); await admin("codigos", { sucursal: "plutarco", cuantas: 16 });
@@ -14,6 +14,13 @@ const toca = (accion) => admin("tablero", { sucursal: "cubitos", accion });
 const confirma = async (id, hace) => { await toca({ tipo: "confirmar", id, confirmada: true }); await sql`update orders set confirmed_at = now() - ${hace + " minutes"}::interval where id = ${id}`; };
 const termina = async (id, estacion, hace) => { await toca({ tipo: "parte", id, estacion, de: "preparando", estado: "listo" }); const lista = new Date(Date.now() - hace * 60000).toISOString(); await sql`update orders set partes = (select jsonb_agg(case when p->>'estacion' = ${estacion} then p || jsonb_build_object('lista', ${lista}::text) else p end) from jsonb_array_elements(partes) p) where id = ${id}`; };
 const entrega = (id, estacion) => toca({ tipo: "parte", id, estacion, de: "listo", estado: "entregado" });
+// los que ya comieron, pagaron y se fueron: unos en efectivo, y otros entre dos, con un pago que se anotó mal y se quitó
+const yaPagaron = async (mesa, hace, lineas, ...pagos) => {
+  const id = await pide(mesa, hace + 60, ...lineas); await confirma(id, hace + 58); const partes = (await sql`select partes from orders where id = ${id}`)[0].partes; for (const { estacion } of partes) { await termina(id, estacion, hace + 40); await entrega(id, estacion); }
+  for (const [metodo, monto, quien, quitado] of pagos) { const pago = crypto.randomUUID(); await toca({ tipo: "pagar", id: pago, mesa, metodo, monto }); if (quitado) await toca({ tipo: "quitarPago", id: pago }); await sql`update pagos set cobrado_por = ${quien}, quitado_por = ${quitado ? quien : null}, created_at = now() - ${hace + " minutes"}::interval where id = ${pago}`; }
+  await sql`update pagos p set cerrado_at = o.paid_at - ${hace + " minutes"}::interval from orders o where o.id = ${id} and p.cerrado_at = o.paid_at and p.mesa_id = o.mesa_id`; await sql`update orders set paid_at = paid_at - ${hace + " minutes"}::interval where id = ${id}`; };
+await yaPagaron(7, 95, [l(40), l(142, 2)], ["efectivo", 331, "Teléfono de Juan"]);
+await yaPagaron(5, 80, [l(13), l(1, 3)], ["efectivo", 200, "Tableta de la barra", true], ["terminal", 200, "Tableta de la barra"], ["efectivo", 204, "Teléfono de Juan"]);
 // servidas
 let id = await pide(1, 62, l(13), l(142, 4)); await confirma(id, 60); await termina(id, "barra", 56); await entrega(id, "barra");
 id = await pide(2, 48, l(97), l(41), l(137, 1, { tamano: "Jarra" })); await confirma(id, 46); for (const [e, h] of [["barra", 43], ["cocina", 30]]) { await termina(id, e, h); await entrega(id, e); }
