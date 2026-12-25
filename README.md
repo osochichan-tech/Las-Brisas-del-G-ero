@@ -454,8 +454,13 @@ Página (Cloudflare)  ──POST {mensajes}──▶  App de Floot /_api/asisten
   por WhatsApp o Facebook (`assets/img/compartir.jpg`, 1200×630).
 - **JSON-LD** (schema.org `Restaurant`) en el inicio: nombre, teléfono,
   horario, carta y pagos, para que Google entienda que es un restaurante.
+- **JSON-LD** `WebSite`: el nombre que Google pone arriba de la dirección. Sin
+  él usa el del dueño de `pages.dev` y sale "Cloudflare". Lo decide Google, y no
+  lo cambia hasta que vuelve a leer la página. Para pedírselo, en Search Console:
+  *Inspección de URLs* → *Solicitar indexación*. Puede tardar semanas.
 - `sitemap.xml`: la lista de páginas públicas que se entrega en Google
-  Search Console. El panel lleva `noindex` y no aparece en la lista.
+  Search Console, con el día en que cambió cada una (`<lastmod>`). El panel lleva
+  `noindex` y no aparece en la lista.
 - La página se publica en **Cloudflare Pages** (se actualiza sola con cada
   cambio en `main`). Cloudflare quita el `.html` de las direcciones
   (`carta.html` → `/carta`), por eso las direcciones oficiales van sin él.
